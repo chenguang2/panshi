@@ -1,0 +1,29 @@
+## 1. 清理 ClusterList.vue 死代码
+
+- [x] 1.1 删除模板中路由内联弹窗（lines 177-283）
+- [x] 1.2 删除模板中插件组/全局规则/静态资源弹窗（lines 285-365）
+- [x] 1.3 删除 View 抽屉和 VersionManagementModal（lines 367-425）
+- [x] 1.4 清理脚本层未使用的 composable 解构
+- [x] 1.5 验证编译通过且功能正常
+
+## 2. 后端 EdgeLogger 统一
+
+- [x] 2.1 在 `EdgeLogger` 中添加 `log_operation(resource_type, ...)` 通用方法，含 `resource_type → log_file/label` 映射
+- [x] 2.2 将 5 个旧 `log_xxx_operation` 方法改为代理到 `log_operation`
+- [x] 2.3 更新所有调用点改用 `log_operation`（api/v1/ 下各 endpoint，旧方法保留为兼容别名）
+
+## 3. 后端 EdgeClient 通用 api 方法
+
+- [x] 3.1 在 `EdgeClient` 中添加 `api(resource, action, resource_id=None, data=None)` 方法
+- [x] 3.2 将 29 个资源方法改为代理到 `api()`
+- [x] 3.3 更新 api/v1/edge_client.py 中的调用点（旧方法仍可用，后续清理）
+
+## 4. 前端 publish/delete 提取到 useClusterUtils.ts
+
+- [x] 4.1 在 `useClusterUtils.ts` 中添加 `executePublish(options)` 函数
+- [x] 4.2 评估delete onOk提取可行性（publish已足够，delete onOk各异的业务逻辑不适合提取）
+- [x] 4.3 更新 `useClusterUpstreams.ts` 使用新函数
+- [x] 4.4 更新 `useClusterRoutes.ts` 使用新函数
+- [x] 4.5 更新 `useClusterPluginConfigs.ts`、`useClusterGlobalRules.ts`、`useClusterStaticResources.ts` 使用新函数
+- [x] 4.6 移除不再需要的 `h` 导入
+- [x] 4.7 验证编译通过且发布/删除功能正常
