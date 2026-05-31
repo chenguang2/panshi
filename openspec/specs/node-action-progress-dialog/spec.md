@@ -1,37 +1,36 @@
 # node-action-progress-dialog Specification
 
 ## Purpose
-Node action execution progress dialog, showing commands and results in a modal.
+Node action execution progress dialog, showing commands and results in a Drawer with Tab-based organization.
 
 ## Requirements
 
 ### Requirement: Node action executes with progress dialog
 
-When the user clicks "启动", "停止", or "状态查询" on a node, the system SHALL display a modal dialog showing execution progress, commands, and results, following the same pattern as the route publish dialog (`executePublish`).
+When the user clicks "启动", "停止", or "状态查询" on a node, the system SHALL display a **Drawer** showing execution progress, commands, and results, organized into **Tab categories**.
 
-#### Scenario: Start node shows progress dialog
-- **WHEN** the user clicks "启动" on a node
-- **THEN** a modal dialog SHALL open with "节点 启动" as title
-- **THEN** the dialog SHALL display a progress bar and a scrollable log area
+#### Scenario: Start/Stop shows confirmation first
+- **WHEN** the user clicks "启动" or "停止" on a node
+- **THEN** a confirmation dialog SHALL appear first (see node-action-confirm spec)
+- **THEN** after confirmation, a **Drawer** SHALL open with "节点 {启动|停止}" as title
+- **THEN** the Drawer SHALL display a progress bar and tab-organized content
 - **THEN** the "确定" button SHALL be disabled during execution
-- **THEN** the dialog SHALL show the full ansible-playbook command
-- **THEN** the dialog SHALL show the return code (rc)
-- **THEN** the dialog SHALL extract and display key information from stdout (Nginx process status, PID)
-- **THEN** the dialog SHALL show the full stdout and stderr
-- **THEN** the dialog SHALL show either "✅ 节点 启动 成功" or "❌ 节点 启动 失败"
+- **THEN** the Drawer SHALL show the full ansible-playbook command in the "💻 命令" tab
+- **THEN** the Drawer SHALL show the return code (rc) in the "📋 关键信息" tab
+- **THEN** the Drawer SHALL extract and display key information from stdout in the "📋 关键信息" tab
+- **THEN** the Drawer SHALL show the full stdout in the "📄 stdout" tab and stderr in the "❌ stderr" tab
+- **THEN** the Drawer SHALL show either "✅ 成功" or "❌ 失败" in the "📋 关键信息" tab
 - **THEN** on success or failure, the "确定" button SHALL be enabled
 - **AND** the node table SHALL be refreshed after completion
 
-#### Scenario: Stop node shows progress dialog
-- **WHEN** the user clicks "停止" on a node
-- **THEN** the same dialog pattern SHALL apply with action "停止"
-
-#### Scenario: Status query shows progress dialog
+#### Scenario: Status query opens Drawer directly
 - **WHEN** the user clicks "状态查询" on a node
-- **THEN** the dialog SHALL show "正在执行 edge_statistic..." as log
-- **THEN** the dialog SHALL display parsed node statistics (CPU usage, memory usage, Edge version)
+- **THEN** a Drawer SHALL open without confirmation
+- **THEN** the Drawer SHALL show "正在执行 edge_statistic..." as log in the "📋 关键信息" tab
+- **THEN** the Drawer SHALL display parsed node statistics (CPU usage, memory usage, Edge version) in the "📋 关键信息" tab
 
 #### Scenario: Action failure shows error
 - **WHEN** the API call fails or returns non-zero rc
-- **THEN** the dialog SHALL show "❌" and the error message
+- **THEN** the "❌ stderr" tab SHALL be highlighted
+- **THEN** the "📋 关键信息" tab SHALL show "❌" and the error message
 - **THEN** the "确定" button SHALL be enabled for dismissal
