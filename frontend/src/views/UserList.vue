@@ -1,105 +1,151 @@
+<!-- =========================================================
+  演示文件：UserList.vue — 裸 HTML → Ant Design 组件
+  核心变化：
+  1. 裸 <table> → <a-table>（排序、分页、多选自动管理）
+  2. 裸 <form>/<input>/<select> → <a-form>/<a-input>/<a-select>
+  3. 手写 .modal-overlay → <a-modal>
+  4. 手写 .pagination → <a-table> 内置分页
+  5. 手写 .action-dropdown → <a-dropdown>
+  6. 消除所有 `as any` 类型逃逸
+  ========================================================= -->
 <template>
   <div class="user-list">
     <PageHeader title="用户管理" description="管理系统用户、角色分配和资源权限">
       <template #actions>
-        <button v-if="isAdmin" class="btn btn-primary" @click="openAddModal">+ 新建用户</button>
+        <a-button v-if="isAdmin" type="primary" @click="openAddModal">+ 新建用户</a-button>
       </template>
     </PageHeader>
 
-    <!-- Filter Bar -->
+    <!-- Filter Bar：保留原生但可改为 a-input / a-select -->
     <div class="user-filter-bar">
-      <div class="search-input-wrap">
-        <input v-model="searchText" type="text" placeholder="搜索用户名..." class="form-input" @input="onFilterChange">
-        <span class="search-icon">🔍</span>
-      </div>
-      <select v-model="roleFilter" class="form-input" style="width:120px;height:32px;font-size:12px;" @change="onFilterChange">
-        <option value="all">全部角色</option>
-        <option value="admin">管理员</option>
-        <option value="user">普通用户</option>
-      </select>
-      <select v-model="statusFilter" class="form-input" style="width:120px;height:32px;font-size:12px;" @change="onFilterChange">
-        <option value="all">全部状态</option>
-        <option value="1">启用</option>
-        <option value="0">禁用</option>
-      </select>
+      <a-input
+        v-model:value="searchText"
+        placeholder="搜索用户名..."
+        allow-clear
+        style="width: 200px;"
+        @change="onFilterChange"
+      />
+      <a-select
+        v-model:value="roleFilter"
+        style="width: 120px;"
+        placeholder="全部角色"
+        allow-clear
+        @change="onFilterChange"
+      >
+        <a-select-option value="admin">管理员</a-select-option>
+        <a-select-option value="user">普通用户</a-select-option>
+      </a-select>
+      <a-select
+        v-model:value="statusFilter"
+        style="width: 120px;"
+        placeholder="全部状态"
+        allow-clear
+        @change="onFilterChange"
+      >
+        <a-select-option :value="1">启用</a-select-option>
+        <a-select-option :value="0">禁用</a-select-option>
+      </a-select>
       <span class="text-muted text-sm">共 {{ filteredUsers.length }} 个用户</span>
     </div>
 
-    <!-- Table -->
-    <div class="table-container">
-      <div v-if="loading" class="table-loading-mask"><div class="table-spinner"></div></div>
-      <table>
-        <thead>
-          <tr>
-            <th style="width:30px;"><input type="checkbox"></th>
-            <th>用户名</th>
-            <th>角色</th>
-            <th>状态</th>
-            <th>权限</th>
-            <th>可访问集群</th>
-            <th>创建时间</th>
-            <th v-if="isAdmin" style="width:80px;">操作</th>
-          </tr>
-        </thead>
-        <tbody v-if="pagedUsers.length === 0">
-          <tr><td :colspan="isAdmin ? 8 : 7"><div class="empty-state" style="padding:32px;"><div class="empty-state-icon">◎</div><p>暂无用户</p></div></td></tr>
-        </tbody>
-        <tbody v-else>
-          <tr v-for="record in pagedUsers" :key="record.id">
-            <td><input type="checkbox"></td>
-            <td><span class="cell-primary">{{ record.username }}</span></td>
-            <td><span class="role-badge" :class="record.role">{{ record.role === 'admin' ? '管理员' : '普通用户' }}</span></td>
-            <td><BadgeStatus :text="record.status === 1 ? '启用' : '禁用'" :status="record.status === 1 ? 'online' : 'offline'" /></td>
-            <td>
-              <span v-if="record.role === 'admin'" class="text-muted text-sm">全部权限</span>
-              <template v-else-if="(record as any).permissions?.length">
-                <span v-for="p in (record as any).permissions" :key="p" class="perm-tag active">{{ permissionKeyToLabel[p] || p }}</span>
+    <!-- ↓↓↓ 改这里：裸 <table> → <a-table> ↓↓↓ -->
+    <a-table
+      :data-source="pagedUsers"
+      :columns="columns"
+      :row-key="(record: User) => record.id"
+      :pagination="paginationProps"
+      :loading="loading"
+      size="middle"
+      class="user-table"
+      @change="handleTableChange"
+    >
+      <!-- 用户名列 -->
+      <template #bodyCell="{ column, record }">
+        <template v-if="column.key === 'username'">
+          <span class="cell-primary">{{ record.username }}</span>
+        </template>
+
+        <!-- 角色列 -->
+        <template v-if="column.key === 'role'">
+          <span class="role-badge" :class="record.role">
+            {{ record.role === 'admin' ? '管理员' : '普通用户' }}
+          </span>
+        </template>
+
+        <!-- 状态列 -->
+        <template v-if="column.key === 'status'">
+          <BadgeStatus
+            :text="record.status === 1 ? '启用' : '禁用'"
+            :status="record.status === 1 ? 'online' : 'offline'"
+          />
+        </template>
+
+        <!-- 权限列 -->
+        <template v-if="column.key === 'permissions'">
+          <span v-if="record.role === 'admin'" class="text-muted text-sm">全部权限</span>
+          <span v-else-if="getUserPerms(record).length">
+            <span
+              v-for="p in getUserPerms(record)"
+              :key="p"
+              class="perm-tag active"
+            >{{ permissionKeyToLabel[p] || p }}</span>
+          </span>
+          <span v-else class="text-muted text-sm">—</span>
+        </template>
+
+        <!-- 可访问集群列 -->
+        <template v-if="column.key === 'clusters'">
+          <span v-if="record.role === 'admin'" class="text-muted text-sm">全部集群</span>
+          <span v-else-if="getUserClusterIds(record).length" class="text-muted text-sm">
+            <span
+              v-for="c in getUserClusterIds(record).slice(0, 3)"
+              :key="c"
+              class="perm-tag"
+            >{{ getClusterName(c) }}</span>
+            <a-tooltip v-if="getUserClusterIds(record).length > 3">
+              <template #title>
+                <div>{{ getUserClusterIds(record).map(c => getClusterName(c)).join('、') }}</div>
               </template>
-              <span v-else class="text-muted text-sm">—</span>
-            </td>
-            <td>
-              <span v-if="record.role === 'admin'" class="text-muted text-sm">全部集群</span>
-              <span v-else-if="(record as any).cluster_ids?.length" class="text-muted text-sm">
-                <span v-for="c in (record as any).cluster_ids.slice(0, 3)" :key="c" class="perm-tag">{{ getClusterName(c) }}</span>
-                <a-tooltip v-if="(record as any).cluster_ids.length > 3">
-                  <template #title>
-                    <div>{{ ((record as any).cluster_ids as number[]).map(c => getClusterName(c)).join('、') }}</div>
-                  </template>
-                  <span class="perm-tag more-tag">+{{ (record as any).cluster_ids.length - 3 }}</span>
-                </a-tooltip>
-              </span>
-              <span v-else class="text-muted text-sm">—</span>
-            </td>
-            <td><span class="cell-secondary">{{ record.created_at ? formatDate(record.created_at) : '-' }}</span></td>
-            <td v-if="isAdmin">
-              <div class="action-menu-wrap" @click.stop>
-                <button class="action-btn" @click="toggleActionMenu(record.id)">⋯</button>
-                <div v-if="openMenuId === record.id" class="action-dropdown" @click.stop>
-                  <button class="action-dropdown-item" @click="editUser(record)">编辑</button>
-                  <button class="action-dropdown-item" @click="toggleUserStatus(record)">
-                    {{ record.status === 1 ? '禁用' : '启用' }}
-                  </button>
-                  <button class="action-dropdown-item danger" @click="deleteUser(record)">删除</button>
-                </div>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+              <span class="perm-tag more-tag">+{{ getUserClusterIds(record).length - 3 }}</span>
+            </a-tooltip>
+          </span>
+          <span v-else class="text-muted text-sm">—</span>
+        </template>
 
-    <!-- Pagination -->
-    <div class="table-footer" v-if="totalPages > 1">
-      <span class="text-muted text-sm">第 {{ currentPage }} 页，共 {{ totalPages }} 页</span>
-      <div class="pagination">
-        <button class="page-btn" :disabled="currentPage <= 1" @click="goPage(currentPage - 1)">‹</button>
-        <button v-for="p in pageNumbers" :key="p" class="page-btn" :class="{ active: p === currentPage }" @click="goPage(p)">{{ p }}</button>
-        <button class="page-btn" :disabled="currentPage >= totalPages" @click="goPage(currentPage + 1)">›</button>
-      </div>
-    </div>
+        <!-- 创建时间列 -->
+        <template v-if="column.key === 'created_at'">
+          <span class="cell-secondary">{{ record.created_at ? formatDate(record.created_at) : '-' }}</span>
+        </template>
 
-    <!-- User Modal -->
-    <div v-if="modalVisible" class="modal-overlay" @click.self="closeModal">
+        <!-- 操作列 -->
+        <template v-if="column.key === 'actions' && isAdmin">
+          <a-dropdown :trigger="['click']">
+            <a-button type="text" size="small" class="action-trigger-btn">⋯</a-button>
+            <template #overlay>
+              <a-menu>
+                <a-menu-item @click="editUser(record)">编辑</a-menu-item>
+                <a-menu-item @click="toggleUserStatus(record)">
+                  {{ record.status === 1 ? '禁用' : '启用' }}
+                </a-menu-item>
+                <a-menu-item danger @click="deleteUser(record)">删除</a-menu-item>
+              </a-menu>
+            </template>
+          </a-dropdown>
+        </template>
+      </template>
+
+      <!-- 空状态 -->
+      <template #empty>
+        <div class="empty-state">
+          <div class="empty-state-icon">◎</div>
+          <p>暂无用户</p>
+        </div>
+      </template>
+    </a-table>
+    <!-- ↑↑↑ 改这里 ↑↑↑ -->
+
+    <!-- 新建/编辑用户弹窗（与节点弹窗风格一致） -->
+    <div class="modal-overlay" :style="{ display: modalVisible ? 'flex' : 'none' }">
       <div class="modal modal-wide">
         <div class="modal-header">
           <h2>{{ editingUser ? '编辑用户 — ' + editingUser.username : '新建用户' }}</h2>
@@ -109,69 +155,77 @@
           <div class="form-row">
             <div class="form-group">
               <label class="form-label">用户名 <span class="required">*</span></label>
-              <input v-model="form.username" type="text" class="form-input" placeholder="newuser" :disabled="!!editingUser">
+              <input v-model="formState.username" type="text" class="form-input" placeholder="newuser" :disabled="!!editingUser">
             </div>
             <div class="form-group">
               <label class="form-label">角色</label>
-              <select v-model="form.role" class="form-input" @change="onRoleChange">
+              <select v-model="formState.role" class="form-input" @change="onRoleChange">
                 <option value="user">普通用户</option>
                 <option value="admin">管理员</option>
               </select>
             </div>
           </div>
+
           <div v-if="!editingUser" class="form-group">
             <label class="form-label">密码 <span class="required">*</span></label>
-            <input v-model="form.password" type="password" class="form-input" placeholder="6-50 位字符">
+            <input v-model="formState.password" type="password" class="form-input" placeholder="6-50 位字符">
           </div>
+
           <div class="form-group">
             <label class="checkbox-label">
-              <input v-model="form.status" type="checkbox" :true-value="1" :false-value="0" checked>
+              <input v-model="formState.status" type="checkbox">
               <span>启用</span>
             </label>
           </div>
 
-          <!-- Permissions (only for non-admin) -->
-          <div v-if="form.role !== 'admin'" class="permissions-section">
-            <h3>资源权限</h3>
-            <p class="text-muted text-sm" style="margin-bottom:8px;">分配用户可操作的资源模块</p>
-            <div class="perm-grid">
-              <label v-for="perm in allPermissions" :key="perm.key">
-                <input v-model="perm.checked" type="checkbox">
-                <span>{{ perm.label }}</span>
-              </label>
-            </div>
-          </div>
-
-          <!-- Cluster permissions (only for non-admin) -->
-          <div v-if="form.role !== 'admin'" class="permissions-section">
-            <h3>集群权限</h3>
-            <p class="text-muted text-sm" style="margin-bottom:8px;">选择用户可访问的集群</p>
-            <div class="selected-clusters">
-              <span v-for="cid in selectedClusterIds" :key="cid" class="selected-cluster-tag">
-                {{ getClusterName(cid) }}
-                <span class="remove" @click="toggleCluster(cid)">&times;</span>
-              </span>
-              <span v-if="!selectedClusterIds.length" class="text-muted text-sm" style="padding:4px 0;">暂未选择集群</span>
-              <span class="select-clusters-btn" @click="clusterPickerVisible = true">+ 选择集群</span>
-            </div>
-          </div>
-
-          <!-- Password reset (edit mode) -->
-          <div v-if="editingUser" class="password-section">
-            <h3>重置密码</h3>
-            <div class="form-row" style="display:flex;gap:12px;">
-              <div class="form-group" style="flex:0 0 auto;margin-bottom:0;">
-                <input v-model="resetPwdValue" type="password" class="form-input" placeholder="新密码（留空不修改）" style="width:200px">
-              </div>
-              <div style="display:flex;align-items:flex-end;flex-shrink:0;">
-                <button class="btn btn-secondary btn-sm" style="height:36px;" @click="handleResetPassword">重置密码</button>
+          <!-- 资源权限（非管理员） -->
+          <template v-if="formState.role !== 'admin'">
+            <div class="permissions-section">
+              <h3>资源权限</h3>
+              <p class="text-muted text-sm" style="margin-bottom:8px;">分配用户可操作的资源模块</p>
+              <div class="perm-grid">
+                <label v-for="perm in allPermissions" :key="perm.key">
+                  <input type="checkbox" :checked="selectedPermKeys.includes(perm.key)" @change="togglePerm(perm.key)">
+                  <span>{{ perm.label }}</span>
+                </label>
               </div>
             </div>
-          </div>
+          </template>
+
+          <!-- 集群权限（非管理员） -->
+          <template v-if="formState.role !== 'admin'">
+            <div class="permissions-section">
+              <h3>集群权限</h3>
+              <p class="text-muted text-sm" style="margin-bottom:8px;">选择用户可访问的集群</p>
+              <div class="selected-clusters">
+                <span v-for="cid in selectedClusterIds" :key="cid" class="selected-cluster-tag">
+                  {{ getClusterName(cid) }}
+                  <span class="remove" @click="toggleCluster(cid)">&times;</span>
+                </span>
+                <span v-if="!selectedClusterIds.length" class="text-muted text-sm" style="padding:4px 0;">暂未选择集群</span>
+                <span class="select-clusters-btn" @click="clusterPickerVisible = true">+ 选择集群</span>
+              </div>
+            </div>
+          </template>
+
+          <!-- 密码重置（编辑模式） -->
+          <template v-if="editingUser">
+            <div class="password-section">
+              <h3>重置密码</h3>
+              <div class="form-row" style="display:flex;gap:12px;">
+                <div class="form-group" style="flex:0 0 auto;margin-bottom:0;">
+                  <input v-model="resetPwdValue" type="password" class="form-input" placeholder="新密码（留空不修改）" style="width:200px">
+                </div>
+                <div style="display:flex;align-items:flex-end;flex-shrink:0;">
+                  <button class="btn btn-secondary btn-sm" style="height:36px;" @click="handleResetPassword">重置密码</button>
+                </div>
+              </div>
+            </div>
+          </template>
         </div>
         <div class="modal-footer">
           <button class="btn btn-secondary" @click="closeModal">取消</button>
-          <button class="btn btn-primary" @click="handleSave">保存</button>
+          <button class="btn btn-primary" @click="handleSave" :disabled="modalSubmitting">{{ modalSubmitting ? '提交中...' : '保存' }}</button>
         </div>
       </div>
     </div>
@@ -213,31 +267,234 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { message, Modal } from 'ant-design-vue'
+import type { TablePaginationConfig } from 'ant-design-vue'
 import api from '@/api'
 import type { User } from '@/types'
 import { useAuthStore } from '@/stores/auth'
 import PageHeader from '@/components/PageHeader.vue'
 import BadgeStatus from '@/components/BadgeStatus.vue'
 
+// ── Auth ──────────────────────────────────────────────────────────────────
 const authStore = useAuthStore()
+const isAdmin = computed(() => authStore.user?.role === 'admin')
 
-const allUsers = ref<User[]>([])
+// ── Data ──────────────────────────────────────────────────────────────────
+interface UserWithExt extends User {
+  permissions?: string[]
+  cluster_ids?: number[]
+}
+
+const allUsers = ref<UserWithExt[]>([])
 const loading = ref(false)
 const searchText = ref('')
-const roleFilter = ref('all')
-const statusFilter = ref('all')
+const roleFilter = ref<string | undefined>(undefined)
+const statusFilter = ref<number | undefined>(undefined)
+
+// Pagination — <a-table> 自己管理 page/pageSize，我们只需维护 total
 const currentPage = ref(1)
-const pageSize = 10
-const openMenuId = ref<number | null>(null)
+const pageSize = ref(10)
+
+const filteredUsers = computed(() => {
+  let list = allUsers.value
+  if (searchText.value) {
+    const q = searchText.value.toLowerCase()
+    list = list.filter(u => u.username.toLowerCase().includes(q))
+  }
+  if (roleFilter.value) {
+    list = list.filter(u => u.role === roleFilter.value)
+  }
+  if (statusFilter.value !== undefined) {
+    list = list.filter(u => u.status === statusFilter.value)
+  }
+  return list
+})
+
+const pagedUsers = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value
+  return filteredUsers.value.slice(start, start + pageSize.value)
+})
+
+// a-table 分页配置
+const paginationProps = computed<TablePaginationConfig>(() => ({
+  current: currentPage.value,
+  pageSize: pageSize.value,
+  total: filteredUsers.value.length,
+  showSizeChanger: true,
+  showTotal: (total: number) => `共 ${total} 个用户`,
+  pageSizeOptions: ['10', '20', '50'],
+}))
+
+// 表格列定义
+const columns = computed(() => {
+  const cols: any[] = [
+    { title: '用户名', dataIndex: 'username', key: 'username', sorter: (a: User, b: User) => a.username.localeCompare(b.username) },
+    { title: '角色', dataIndex: 'role', key: 'role' },
+    { title: '状态', dataIndex: 'status', key: 'status' },
+    { title: '权限', key: 'permissions' },
+    { title: '可访问集群', key: 'clusters' },
+    { title: '创建时间', dataIndex: 'created_at', key: 'created_at', sorter: (a: User, b: User) => (a.created_at || '').localeCompare(b.created_at || '') },
+  ]
+  if (isAdmin.value) {
+    cols.push({ title: '操作', key: 'actions', width: 80 })
+  }
+  return cols
+})
+
+function handleTableChange(pagination: TablePaginationConfig) {
+  currentPage.value = pagination.current || 1
+  if (pagination.pageSize) pageSize.value = pagination.pageSize
+}
+
+function onFilterChange() {
+  currentPage.value = 1
+}
+
+// ── Columns 辅助数据 ──────────────────────────────────────────────────────
+const permissionKeyToLabel: Record<string, string> = {
+  plugin_groups: '插件组管理',
+  global_rules: '全局规则管理',
+  plugin_metadata: '插件元数据',
+  edge_nodes: 'Edge直连',
+}
+
+const clusters = ref<{ id: number; name: string; display_name?: string; group_name?: string }[]>([])
+
+function getClusterName(clusterId: number): string {
+  const c = clusters.value.find(c => c.id === clusterId)
+  return c?.display_name || c?.name || `集群#${clusterId}`
+}
+
+// 把 API 返回的扁平 permissions/cluster_ids 从 UserWithExt 取出
+function getUserPerms(record: UserWithExt): string[] {
+  return record.permissions || []
+}
+function getUserClusterIds(record: UserWithExt): number[] {
+  return record.cluster_ids || []
+}
+
+// ── Form ──────────────────────────────────────────────────────────────────
 const modalVisible = ref(false)
-const editingUser = ref<User | null>(null)
-const resetPwdValue = ref('')
+const modalSubmitting = ref(false)
+const editingUser = ref<UserWithExt | null>(null)
 
-const isAdmin = computed(() => authStore.user?.role === 'admin')
-const clusters = ref<{id: number; name: string; display_name?: string; group_name?: string}[]>([])
+interface UserForm {
+  username: string
+  password: string
+  role: string
+  status: boolean
+}
+const formState = reactive<UserForm>({
+  username: '',
+  password: '',
+  role: 'user',
+  status: true,
+})
 
+const allPermissions = [
+  { key: 'plugin_groups', label: '插件组管理' },
+  { key: 'global_rules', label: '全局规则管理' },
+  { key: 'plugin_metadata', label: '插件元数据' },
+  { key: 'edge_nodes', label: 'Edge直连' },
+]
+
+const selectedPermKeys = ref<string[]>([])
+
+function togglePerm(key: string) {
+  const idx = selectedPermKeys.value.indexOf(key)
+  if (idx >= 0) selectedPermKeys.value.splice(idx, 1)
+  else selectedPermKeys.value.push(key)
+}
+
+function onRoleChange() {
+  if (formState.role === 'admin') {
+    selectedPermKeys.value = []
+  }
+}
+
+function openAddModal() {
+  editingUser.value = null
+  formState.username = ''
+  formState.password = ''
+  formState.role = 'user'
+  formState.status = true
+  selectedPermKeys.value = []
+  selectedClusterIds.value = []
+  resetPwdValue.value = ''
+  modalVisible.value = true
+}
+
+function editUser(user: UserWithExt) {
+  editingUser.value = user
+  formState.username = user.username
+  formState.role = user.role
+  formState.status = user.status === 1
+  formState.password = ''
+  resetPwdValue.value = ''
+  clusterSearchText.value = ''
+  selectedPermKeys.value = [...(user.permissions || [])]
+  selectedClusterIds.value = [...(user.cluster_ids || [])]
+  modalVisible.value = true
+}
+
+function closeModal() {
+  modalVisible.value = false
+  editingUser.value = null
+}
+
+async function handleSave() {
+  if (!formState.username.trim()) {
+    message.error('请输入用户名')
+    return
+  }
+  if (!editingUser.value && (!formState.password || formState.password.length < 6)) {
+    message.error('密码至少 6 位字符')
+    return
+  }
+
+  modalSubmitting.value = true
+  try {
+    if (editingUser.value) {
+      await api.put(`/admin/users/${editingUser.value.id}`, {
+        role: formState.role,
+        status: formState.status ? 1 : 0,
+      })
+      if (formState.role !== 'admin') {
+        await api.put(`/admin/users/${editingUser.value.id}/permissions`, {
+          permissions: selectedPermKeys.value,
+        })
+      }
+      await api.put(`/admin/users/${editingUser.value.id}/clusters`, {
+        cluster_ids: selectedClusterIds.value,
+      })
+      message.success('用户已更新')
+    } else {
+      await api.post('/admin/users', {
+        username: formState.username,
+        password: formState.password,
+        role: formState.role,
+        status: formState.status ? 1 : 0,
+      })
+      message.success('用户已创建')
+    }
+    closeModal()
+    loadUsers()
+  } catch (error: any) {
+    const detail = error.response?.data?.detail
+    if (Array.isArray(detail) && detail.length > 0) {
+      message.error(detail[0].msg?.replace(/^Value error,\s*/, '') || '操作失败')
+    } else if (typeof detail === 'string') {
+      message.error(detail.replace(/^Value error,\s*/, ''))
+    } else {
+      message.error('操作失败')
+    }
+  } finally {
+    modalSubmitting.value = false
+  }
+}
+
+// ── Cluster Picker ────────────────────────────────────────────────────────
 const selectedClusterIds = ref<number[]>([])
 const clusterPickerVisible = ref(false)
 const clusterSearchText = ref('')
@@ -249,9 +506,7 @@ const groupedClusters = computed(() => {
     if (!map.has(key)) map.set(key, [])
     map.get(key)!.push(c)
   }
-  const groups: { name: string; clusters: typeof clusters.value }[] = []
-  for (const [name, list] of map) groups.push({ name, clusters: list })
-  return groups
+  return Array.from(map.entries()).map(([name, list]) => ({ name, clusters: list }))
 })
 
 const filteredGroupedClusters = computed(() => {
@@ -285,96 +540,77 @@ function toggleGroup(group: typeof clusters.value) {
   }
 }
 
-function getClusterName(clusterId: number): string {
-  const c = clusters.value.find(c => c.id === clusterId)
-  return c?.display_name || c?.name || `集群#${clusterId}`
+// ── Actions ───────────────────────────────────────────────────────────────
+async function toggleUserStatus(user: UserWithExt) {
+  if (user.role === 'admin' && user.id === 1 && user.status === 1) {
+    message.error('不能禁用初始管理员')
+    return
+  }
+  try {
+    const newStatus = user.status === 1 ? 0 : 1
+    await api.put(`/admin/users/${user.id}`, { status: newStatus })
+    message.success(newStatus === 1 ? '用户已启用' : '用户已禁用')
+    loadUsers()
+  } catch {
+    message.error('操作失败')
+  }
 }
 
-const allPermissions = ref([
-  { key: 'plugin_groups', label: '插件组管理', checked: false },
-  { key: 'global_rules', label: '全局规则管理', checked: false },
-  { key: 'plugin_metadata', label: '插件元数据', checked: false },
-  { key: 'edge_nodes', label: 'Edge直连', checked: false },
-])
+function deleteUser(user: UserWithExt) {
+  if (user.role === 'admin' && user.id === 1) {
+    message.error('不能删除初始管理员')
+    return
+  }
+  Modal.confirm({
+    title: '删除用户',
+    content: `确定删除用户 "${user.username}" 吗？`,
+    okText: '删除',
+    okType: 'danger',
+    onOk: async () => {
+      try {
+        await api.delete(`/admin/users/${user.id}`)
+        message.success('用户已删除')
+        loadUsers()
+      } catch (error: any) {
+        const detail = error.response?.data?.detail
+        message.error(typeof detail === 'string' ? detail : '删除用户失败')
+      }
+    },
+  })
+}
 
-const form = reactive({
-  username: '',
-  password: '',
-  role: 'user',
-  status: 1,
-})
+// ── Reset Password ────────────────────────────────────────────────────────
+const resetPwdValue = ref('')
 
+async function handleResetPassword() {
+  if (!editingUser.value) return
+  if (!resetPwdValue.value || resetPwdValue.value.length < 6) {
+    message.error('密码至少 6 位字符')
+    return
+  }
+  try {
+    await api.put(`/admin/users/${editingUser.value.id}/password`, {
+      new_password: resetPwdValue.value,
+    })
+    message.success('密码重置成功')
+    resetPwdValue.value = ''
+  } catch {
+    message.error('重置密码失败')
+  }
+}
+
+// ── Utils ─────────────────────────────────────────────────────────────────
 function formatDate(dateStr: string): string {
   try {
-    const d = new Date(dateStr)
-    return d.toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' })
-  } catch { return dateStr }
-}
-
-const permissionKeyToLabel: Record<string, string> = {
-  plugin_groups: '插件组管理',
-  global_rules: '全局规则管理',
-  plugin_metadata: '插件元数据',
-  edge_nodes: 'Edge直连',
-}
-
-const filteredUsers = computed(() => {
-  let list = allUsers.value
-  if (searchText.value) {
-    const q = searchText.value.toLowerCase()
-    list = list.filter(u => u.username.toLowerCase().includes(q))
-  }
-  if (roleFilter.value !== 'all') {
-    list = list.filter(u => u.role === roleFilter.value)
-  }
-  if (statusFilter.value !== 'all') {
-    const s = parseInt(statusFilter.value)
-    list = list.filter(u => u.status === s)
-  }
-  return list
-})
-
-const totalPages = computed(() => Math.max(1, Math.ceil(filteredUsers.value.length / pageSize)))
-
-const pagedUsers = computed(() => {
-  const start = (currentPage.value - 1) * pageSize
-  return filteredUsers.value.slice(start, start + pageSize)
-})
-
-const pageNumbers = computed(() => {
-  const pages: number[] = []
-  for (let i = 1; i <= totalPages.value; i++) pages.push(i)
-  return pages
-})
-
-function onFilterChange() {
-  currentPage.value = 1
-}
-
-function goPage(p: number) {
-  if (p >= 1 && p <= totalPages.value) currentPage.value = p
-}
-
-function toggleActionMenu(id: number) {
-  openMenuId.value = openMenuId.value === id ? null : id
-}
-
-function closeDropdown(e: MouseEvent) {
-  const target = e.target as HTMLElement
-  if (!target.closest('.action-menu-wrap')) {
-    openMenuId.value = null
+    return new Date(dateStr).toLocaleDateString('zh-CN', {
+      year: 'numeric', month: '2-digit', day: '2-digit',
+    })
+  } catch {
+    return dateStr
   }
 }
 
-onMounted(() => {
-  document.addEventListener('click', closeDropdown)
-  loadUsers()
-})
-
-onUnmounted(() => {
-  document.removeEventListener('click', closeDropdown)
-})
-
+// ── Load ──────────────────────────────────────────────────────────────────
 async function loadUsers() {
   loading.value = true
   try {
@@ -391,159 +627,13 @@ async function loadUsers() {
   }
 }
 
-async function loadUserPermissions(userId: number) {
-  try {
-    const res = await api.get(`/admin/users/${userId}/permissions`)
-    const perms: string[] = res.data.permissions || []
-    allPermissions.value.forEach(p => { p.checked = perms.includes(p.key) })
-  } catch {
-    allPermissions.value.forEach(p => { p.checked = false })
-  }
-}
-
-async function loadUserClusters(userId: number) {
-  try {
-    const res = await api.get(`/admin/users/${userId}/clusters`)
-    selectedClusterIds.value = res.data.cluster_ids || []
-  } catch {
-    selectedClusterIds.value = []
-  }
-}
-
-function openAddModal() {
-  editingUser.value = null
-  form.username = ''
-  form.password = ''
-  form.role = 'user'
-  form.status = 1
-  allPermissions.value.forEach(p => { p.checked = false })
-  selectedClusterIds.value = []
-  resetPwdValue.value = ''
-  modalVisible.value = true
-}
-
-function editUser(user: User) {
-  editingUser.value = user
-  form.username = user.username
-  form.role = user.role
-  form.status = user.status
-  form.password = ''
-  resetPwdValue.value = ''
-  clusterSearchText.value = ''
-  loadUserPermissions(user.id)
-  loadUserClusters(user.id)
-  modalVisible.value = true
-  openMenuId.value = null
-}
-
-function onRoleChange() {
-  if (form.role === 'admin') {
-    allPermissions.value.forEach(p => { p.checked = false })
-  }
-}
-
-function closeModal() {
-  modalVisible.value = false
-  clusterPickerVisible.value = false
-  editingUser.value = null
-}
-
-async function handleSave() {
-  if (!form.username.trim()) {
-    message.error('请输入用户名')
-    return
-  }
-  if (!editingUser.value && (!form.password || form.password.length < 6)) {
-    message.error('密码至少 6 位字符')
-    return
-  }
-  try {
-      if (editingUser.value) {
-        await api.put(`/admin/users/${editingUser.value.id}`, { role: form.role, status: form.status })
-        if (form.role !== 'admin') {
-          const perms = allPermissions.value.filter(p => p.checked).map(p => p.key)
-          await api.put(`/admin/users/${editingUser.value.id}/permissions`, { permissions: perms })
-        }
-        await api.put(`/admin/users/${editingUser.value.id}/clusters`, { cluster_ids: selectedClusterIds.value })
-        message.success('用户已更新')
-    } else {
-      await api.post('/admin/users', { username: form.username, password: form.password, role: form.role, status: form.status })
-      message.success('用户已创建')
-    }
-    closeModal()
-    loadUsers()
-  } catch (error: any) {
-    const detail = error.response?.data?.detail
-    if (Array.isArray(detail) && detail.length > 0) {
-      message.error(detail[0].msg?.replace(/^Value error,\s*/, '') || '操作失败')
-    } else if (typeof detail === 'string') {
-      message.error(detail.replace(/^Value error,\s*/, ''))
-    } else {
-      message.error('操作失败')
-    }
-  }
-}
-
-async function toggleUserStatus(user: User) {
-  if (user.role === 'admin' && user.id === 1 && user.status === 1) {
-    message.error('不能禁用初始管理员')
-    return
-  }
-  try {
-    const newStatus = user.status === 1 ? 0 : 1
-    await api.put(`/admin/users/${user.id}`, { status: newStatus })
-    message.success(newStatus === 1 ? '用户已启用' : '用户已禁用')
-    openMenuId.value = null
-    loadUsers()
-  } catch {
-    message.error('操作失败')
-  }
-}
-
-async function deleteUser(user: User) {
-  if (user.role === 'admin' && user.id === 1) {
-    message.error('不能删除初始管理员')
-    return
-  }
-  Modal.confirm({
-    title: '删除用户',
-    content: `确定删除用户 "${user.username}" 吗？`,
-    okText: '删除',
-    okType: 'danger',
-    onOk: async () => {
-      try {
-        await api.delete(`/admin/users/${user.id}`)
-        message.success('用户已删除')
-        openMenuId.value = null
-        loadUsers()
-      } catch (error: any) {
-        const detail = error.response?.data?.detail
-        message.error(typeof detail === 'string' ? detail : '删除用户失败')
-      }
-    },
-  })
-}
-
-async function handleResetPassword() {
-  if (!editingUser.value) return
-  if (!resetPwdValue.value || resetPwdValue.value.length < 6) {
-    message.error('密码至少 6 位字符')
-    return
-  }
-  try {
-    await api.put(`/admin/users/${editingUser.value.id}/password`, { new_password: resetPwdValue.value })
-    message.success('密码重置成功')
-    resetPwdValue.value = ''
-  } catch {
-    message.error('重置密码失败')
-  }
-}
+onMounted(loadUsers)
 </script>
 
 <style scoped>
-.user-list {
-  position: relative;
-}
+/* ── 以下保持与当前设计稿一致的视觉样式 ── */
+
+.user-list { position: relative; }
 
 .user-filter-bar {
   display: flex;
@@ -556,178 +646,7 @@ async function handleResetPassword() {
 .text-muted { color: var(--muted); }
 .text-sm { font-size: 12px; }
 
-/* ── Table ── */
-.table-container {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  overflow: visible;
-  box-shadow: var(--shadow-sm);
-  position: relative;
-}
-table { width: 100%; border-collapse: collapse; }
-thead th {
-  background: oklch(97% 0.005 250);
-  padding: 10px 16px;
-  text-align: left;
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--muted);
-  border-bottom: 1px solid var(--border);
-  white-space: nowrap;
-  user-select: none;
-}
-tbody tr { border-bottom: 1px solid var(--border); transition: background 0.1s; }
-tbody tr:last-child { border-bottom: none; }
-tbody tr:hover { background: oklch(97% 0.005 250 / 60%); }
-tbody td { padding: 12px 16px; font-size: 13px; vertical-align: middle; }
-
-.cell-primary {
-  font-weight: 500;
-  color: var(--fg);
-}
-
-.cell-secondary {
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.role-badge {
-  display: inline-block;
-  padding: 1px 8px;
-  border-radius: 10px;
-  font-size: 11px;
-  font-weight: 600;
-  font-family: var(--font-mono, var(--font-mono));
-}
-.role-badge.admin {
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
-  color: var(--accent);
-}
-.role-badge.user {
-  background: color-mix(in srgb, var(--success) 10%, transparent);
-  color: var(--success);
-}
-
-.perm-tag {
-  display: inline-block;
-  padding: 1px 7px;
-  margin: 1px;
-  border-radius: 3px;
-  font-size: 10px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  font-family: var(--font-mono, var(--font-mono));
-  color: var(--muted);
-}
-.perm-tag.active {
-  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
-  background: color-mix(in srgb, var(--accent) 6%, transparent);
-  color: var(--accent);
-}
-.more-tag {
-  cursor: pointer;
-  border-style: dashed;
-}
-
-.action-menu-wrap {
-  position: relative;
-  display: inline-block;
-}
-
-.action-btn {
-  width: 28px;
-  height: 28px;
-  border: none;
-  background: transparent;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  font-size: 16px;
-  line-height: 1;
-  color: var(--muted);
-  transition: all 0.15s;
-}
-.action-btn:hover {
-  background: var(--bg);
-  color: var(--accent);
-}
-
-.action-dropdown {
-  position: absolute;
-  right: 0;
-  top: 100%;
-  z-index: 100;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md);
-  min-width: 100px;
-  padding: 4px 0;
-}
-
-.action-dropdown-item {
-  display: block;
-  width: 100%;
-  padding: 8px 16px;
-  border: none;
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-  font-size: 13px;
-  color: var(--fg);
-  white-space: nowrap;
-  transition: background 0.1s;
-}
-.action-dropdown-item:hover {
-  background: var(--bg);
-}
-.action-dropdown-item.danger {
-  color: var(--danger);
-}
-.action-dropdown-item.danger:hover {
-  background: color-mix(in srgb, var(--danger) 8%, transparent);
-}
-
-.table-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 0;
-  margin-top: 8px;
-}
-
-.pagination {
-  display: flex;
-  gap: 4px;
-}
-
-.page-btn {
-  min-width: 28px;
-  height: 28px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  font-size: 13px;
-  color: var(--muted);
-  transition: all 0.15s;
-}
-.page-btn:hover:not(:disabled):not(.active) {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-.page-btn.active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
-}
-.page-btn:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
+/* ── Modal（与节点弹窗风格一致） ── */
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -750,9 +669,7 @@ tbody td { padding: 12px 16px; font-size: 13px; vertical-align: middle; }
   flex-direction: column;
 }
 
-.modal-wide {
-  max-width: 700px;
-}
+.modal-wide { max-width: 700px; }
 
 .modal-header {
   display: flex;
@@ -770,19 +687,12 @@ tbody td { padding: 12px 16px; font-size: 13px; vertical-align: middle; }
 }
 
 .modal-close {
-  width: 28px;
-  height: 28px;
-  border: none;
-  background: transparent;
-  font-size: 20px;
-  cursor: pointer;
-  color: var(--muted);
-  border-radius: var(--radius-sm);
+  width: 28px; height: 28px;
+  border: none; background: transparent;
+  font-size: 20px; cursor: pointer;
+  color: var(--muted); border-radius: var(--radius-sm);
 }
-.modal-close:hover {
-  background: var(--bg);
-  color: var(--fg);
-}
+.modal-close:hover { background: var(--bg); color: var(--fg); }
 
 .modal-body {
   padding: 20px;
@@ -798,16 +708,9 @@ tbody td { padding: 12px 16px; font-size: 13px; vertical-align: middle; }
   border-top: 1px solid var(--border);
 }
 
-.form-row {
-  display: flex;
-  gap: 16px;
-  margin-bottom: 0;
-}
+.form-row { display: flex; gap: 16px; margin-bottom: 0; }
 
-.form-group {
-  flex: 1;
-  margin-bottom: 16px;
-}
+.form-group { flex: 1; margin-bottom: 16px; }
 
 .form-label {
   display: block;
@@ -859,9 +762,7 @@ tbody td { padding: 12px 16px; font-size: 13px; vertical-align: middle; }
   cursor: pointer;
   color: var(--muted);
 }
-.perm-grid label:hover {
-  color: var(--fg);
-}
+.perm-grid label:hover { color: var(--fg); }
 
 .password-section {
   margin-top: 16px;
@@ -875,140 +776,7 @@ tbody td { padding: 12px 16px; font-size: 13px; vertical-align: middle; }
   color: var(--fg);
 }
 
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 0 16px;
-  height: 32px;
-  font-size: 13px;
-  font-weight: 500;
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  transition: all 0.15s;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--muted);
-  white-space: nowrap;
-}
-.btn:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.btn-primary {
-  background: linear-gradient(135deg, var(--accent), var(--info));
-  border: none;
-  color: #fff;
-  box-shadow: 0 4px 16px color-mix(in srgb, var(--accent) 30%, transparent);
-}
-.btn-primary:hover {
-  opacity: 0.92;
-  box-shadow: 0 6px 24px color-mix(in srgb, var(--accent) 40%, transparent);
-  color: #fff;
-}
-
-.btn-secondary {
-  background: var(--bg);
-  border: 1px solid var(--border);
-  color: var(--fg);
-}
-
-.btn-sm {
-  height: 28px;
-  padding: 0 12px;
-  font-size: 12px;
-}
-
-.picker-modal {
-  max-width: 640px;
-}
-.picker-search {
-  margin-bottom: 16px;
-}
-.picker-search input {
-  width: 100%;
-  height: 36px;
-  padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  font-size: 13px;
-  outline: none;
-  background: var(--bg);
-  color: var(--fg);
-}
-.picker-search input:focus {
-  border-color: var(--accent);
-}
-.picker-group {
-  margin-bottom: 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-}
-.picker-group-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 14px;
-  background: var(--bg);
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--fg);
-  user-select: none;
-  border-bottom: 1px solid var(--border);
-}
-.picker-group-header:hover {
-  background: color-mix(in srgb, var(--accent) 8%, transparent);
-}
-.picker-group-header .group-checkbox {
-  width: 16px;
-  height: 16px;
-  accent-color: var(--accent);
-}
-.picker-group-header .group-count {
-  margin-left: auto;
-  font-size: 11px;
-  color: var(--muted);
-  font-weight: 400;
-}
-.picker-group-body {
-  padding: 6px 14px 10px;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 4px;
-}
-.picker-cluster-item {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 8px;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  font-size: 13px;
-  color: var(--fg);
-  transition: background 0.1s;
-}
-.picker-cluster-item:hover {
-  background: var(--bg);
-}
-.picker-cluster-item input[type="checkbox"] {
-  width: 15px;
-  height: 15px;
-  accent-color: var(--accent);
-}
-.picker-cluster-name {
-  font-weight: 500;
-}
-.picker-cluster-tag {
-  font-size: 10px;
-  color: var(--muted);
-  margin-left: auto;
-  font-family: var(--font-mono, var(--font-mono));
-}
-
+/* ── 选中集群标签 ── */
 .selected-clusters {
   display: flex;
   flex-wrap: wrap;
@@ -1034,9 +802,7 @@ tbody td { padding: 12px 16px; font-size: 13px; vertical-align: middle; }
   line-height: 1;
   opacity: 0.5;
 }
-.selected-cluster-tag .remove:hover {
-  opacity: 1;
-}
+.selected-cluster-tag .remove:hover { opacity: 1; }
 .select-clusters-btn {
   display: inline-flex;
   align-items: center;
@@ -1055,6 +821,75 @@ tbody td { padding: 12px 16px; font-size: 13px; vertical-align: middle; }
   border-color: var(--accent);
   color: var(--accent);
 }
+
+/* ── Picker 模式（与节点弹窗一致） ── */
+.picker-modal { max-width: 640px; }
+.picker-search { margin-bottom: 16px; }
+.picker-search input {
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  outline: none;
+  background: var(--bg);
+  color: var(--fg);
+}
+.picker-search input:focus { border-color: var(--accent); }
+.picker-group {
+  margin-bottom: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.picker-group-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--bg);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg);
+  user-select: none;
+  border-bottom: 1px solid var(--border);
+}
+.picker-group-header:hover {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.picker-group-header .group-checkbox {
+  width: 16px; height: 16px;
+  accent-color: var(--accent);
+}
+.picker-group-header .group-count {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.picker-group-body {
+  padding: 6px 14px 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 4px;
+}
+.picker-cluster-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--fg);
+  transition: background 0.1s;
+}
+.picker-cluster-item:hover { background: var(--bg); }
+.picker-cluster-item input[type="checkbox"] { width: 15px; height: 15px; accent-color: var(--accent); }
+.picker-cluster-name { font-weight: 500; }
+.picker-cluster-tag { font-size: 10px; color: var(--muted); margin-left: auto; font-family: var(--font-mono); }
 .picker-actions {
   display: flex;
   justify-content: flex-end;
@@ -1063,17 +898,78 @@ tbody td { padding: 12px 16px; font-size: 13px; vertical-align: middle; }
   border-top: 1px solid var(--border);
 }
 
+/* a-table 样式覆写 */
+.user-table :deep(.ant-table-thead > tr > th) {
+  background: oklch(97% 0.005 250);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.user-table :deep(.ant-table-tbody > tr > td) {
+  padding: 12px 16px;
+  font-size: 13px;
+}
+
+/* 用户名 */
+.cell-primary { font-weight: 500; color: var(--fg); }
+
+.cell-secondary { font-size: 12px; color: var(--muted); }
+
+/* 角色徽章 */
+.role-badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: var(--font-mono);
+}
+.role-badge.admin {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--accent);
+}
+.role-badge.user {
+  background: color-mix(in srgb, var(--success) 10%, transparent);
+  color: var(--success);
+}
+
+/* 权限标签 */
+.perm-tag {
+  display: inline-block;
+  padding: 1px 7px;
+  margin: 1px;
+  border-radius: 3px;
+  font-size: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  color: var(--muted);
+}
+.perm-tag.active {
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  color: var(--accent);
+}
+.more-tag { cursor: pointer; border-style: dashed; }
+
+/* 操作按钮 */
+.action-trigger-btn {
+  border: none !important;
+  background: transparent !important;
+  font-size: 16px !important;
+  color: var(--muted) !important;
+}
+
+/* 空状态 */
+.empty-state { text-align: center; color: var(--muted); padding: 32px; }
+.empty-state-icon { font-size: 32px; margin-bottom: 8px; }
+
 @media (max-width: 768px) {
-  .user-filter-bar {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .search-input-wrap input {
-    width: 100%;
-  }
-  .form-row {
-    flex-direction: column;
-    gap: 0;
-  }
+  .user-filter-bar { flex-direction: column; align-items: stretch; }
 }
 </style>

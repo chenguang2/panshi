@@ -1,6 +1,13 @@
+<!-- =========================================================
+  演示文件：Login.vue 从裸 HTML 改回 Ant Design 组件 + CSS 覆写
+  这个文件仅用于展示改法，不是直接替换源文件。
+  核心思路：用 Ant Design 组件接管行为（验证、加载状态、无障碍），
+  用自定义 CSS 控制视觉效果保持设计稿。
+  ========================================================= -->
 <template>
   <div class="login-body">
     <div class="login-card">
+      <!-- 品牌区域：保留原生 HTML，不是表单行为，不需要 Ant Design -->
       <div class="login-brand">
         <div class="login-brand-icon">磐</div>
         <span class="login-brand-name">磐石 Gateway</span>
@@ -8,57 +15,65 @@
         <div class="login-divider"></div>
       </div>
 
+      <!-- 错误提示：保留原生 HTML，轻量展示与 Ant Design 无关 -->
       <div v-if="errorMsg" class="login-error">
         <span class="login-error-icon">&#x26A0;</span>
         <span>{{ errorMsg }}</span>
       </div>
 
-      <form @submit.prevent="handleLogin">
-        <div class="login-field">
-          <label class="form-label" for="username">用户名 <span class="required">*</span></label>
-          <div class="login-input-wrap">
-            <span class="login-input-icon">&#x1F464;</span>
-            <input
-              id="username"
-              v-model="username"
-              type="text"
-              class="form-input"
-              placeholder="请输入管理员账号"
-              autocomplete="username"
-              required
-            >
-          </div>
+      <!-- ↓↓↓ 改这里：裸 <form> + <input> → Ant Design ↓↓↓ -->
+      <form @submit.prevent="handleLogin" class="login-form">
+        <div class="login-field-wrap">
+          <label class="login-field-label" for="username">用户名</label>
+          <a-input
+            id="username"
+            v-model:value="formState.username"
+            placeholder="请输入管理员账号"
+            autocomplete="username"
+            size="large"
+            :status="fieldErrors.username ? 'error' : undefined"
+          >
+            <template #prefix>
+              <span class="ant-input-icon">&#x1F464;</span>
+            </template>
+          </a-input>
+          <div v-if="fieldErrors.username" class="login-field-error">{{ fieldErrors.username }}</div>
         </div>
 
-        <div class="login-field">
-          <label class="form-label" for="password">密码 <span class="required">*</span></label>
-          <div class="login-input-wrap">
-            <span class="login-input-icon">&#x1F512;</span>
-            <input
-              id="password"
-              v-model="password"
-              type="password"
-              class="form-input"
-              placeholder="请输入密码"
-              autocomplete="current-password"
-              required
-            >
-          </div>
+        <div class="login-field-wrap">
+          <label class="login-field-label" for="password">密码</label>
+          <a-input-password
+            id="password"
+            v-model:value="formState.password"
+            placeholder="请输入密码"
+            autocomplete="current-password"
+            size="large"
+            :status="fieldErrors.password ? 'error' : undefined"
+          >
+            <template #prefix>
+              <span class="ant-input-icon">&#x1F512;</span>
+            </template>
+          </a-input-password>
+          <div v-if="fieldErrors.password" class="login-field-error">{{ fieldErrors.password }}</div>
         </div>
 
         <div class="login-options">
-          <label class="checkbox-label">
-            <input v-model="remember" type="checkbox" checked>
-            <span>记住我</span>
-          </label>
+          <a-checkbox v-model:checked="formState.remember">记住我</a-checkbox>
           <a href="#" class="forgot-link" tabindex="-1">忘记密码?</a>
         </div>
 
-        <button type="submit" class="login-btn btn btn-primary" :class="{ loading }" :disabled="loading">
-          <span class="btn-spinner"></span>
-          <span class="btn-text">登 录</span>
-        </button>
+        <a-button
+          type="primary"
+          html-type="submit"
+          :loading="submitting"
+          block
+          size="large"
+          class="login-btn"
+        >
+          登 录
+        </a-button>
       </form>
+      <!-- ↑↑↑ 改这里 ↑↑↑ -->
 
       <div class="login-token-hint">
         <span>&#x1F511;</span>
@@ -79,47 +94,71 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
 const router = useRouter()
 const authStore = useAuthStore()
 
-const username = ref('')
-const password = ref('')
-const remember = ref(true)
-const loading = ref(false)
+const submitting = ref(false)
 const errorMsg = ref('')
 
-const handleLogin = async () => {
-  if (!username.value.trim() && !password.value.trim()) {
-    errorMsg.value = '请输入用户名和密码'
-    return
-  }
-  if (!username.value.trim()) {
-    errorMsg.value = '请输入用户名'
-    return
-  }
-  if (!password.value.trim()) {
-    errorMsg.value = '请输入密码'
-    return
-  }
+interface LoginForm {
+  username: string
+  password: string
+  remember: boolean
+}
 
-  loading.value = true
+const formState = reactive<LoginForm>({
+  username: '',
+  password: '',
+  remember: true,
+})
+
+const fieldErrors = reactive({ username: '', password: '' })
+
+function validateForm(): boolean {
+  fieldErrors.username = ''
+  fieldErrors.password = ''
+
+  if (!formState.username.trim() && !formState.password.trim()) {
+    errorMsg.value = '请输入用户名和密码'
+    return false
+  }
+  if (!formState.username.trim()) {
+    fieldErrors.username = '请输入用户名'
+    return false
+  }
+  if (!formState.password.trim()) {
+    fieldErrors.password = '请输入密码'
+    return false
+  }
+  return true
+}
+
+async function handleLogin() {
+  fieldErrors.username = ''
+  fieldErrors.password = ''
   errorMsg.value = ''
+
+  if (!validateForm()) return
+
+  submitting.value = true
   try {
-    await authStore.login(username.value.trim(), password.value.trim())
+    await authStore.login(formState.username.trim(), formState.password.trim())
     router.push('/')
   } catch (error: any) {
     errorMsg.value = error.response?.data?.detail || '用户名或密码错误，请重试'
   } finally {
-    loading.value = false
+    submitting.value = false
   }
 }
 </script>
 
 <style scoped>
+/* ── 以下是视觉样式，与当前设计稿完全一致 ── */
+
 .login-body {
   background: var(--sidebar-bg);
   display: flex;
@@ -155,82 +194,51 @@ const handleLogin = async () => {
   to { opacity: 1; transform: translateY(0); }
 }
 
-.login-brand {
-  text-align: center;
-  margin-bottom: 36px;
-}
+.login-brand { text-align: center; margin-bottom: 36px; }
 
 .login-brand-icon {
-  width: 52px;
-  height: 52px;
+  width: 52px; height: 52px;
   background: linear-gradient(135deg, var(--accent), var(--info));
   border-radius: var(--radius-md);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 24px;
-  font-weight: 700;
-  color: #fff;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 24px; font-weight: 700; color: #fff;
   margin-bottom: 14px;
   box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 25%, transparent);
 }
 
 .login-brand-name {
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--fg);
-  display: block;
-  line-height: 1.3;
+  font-size: 22px; font-weight: 700; letter-spacing: -0.02em;
+  color: var(--fg); display: block; line-height: 1.3;
 }
 
 .login-brand-sub {
-  font-size: 12px;
-  color: var(--muted);
-  margin-top: 4px;
-  font-weight: 400;
-  letter-spacing: 0.03em;
+  font-size: 12px; color: var(--muted); margin-top: 4px; font-weight: 400;
 }
 
 .login-divider {
-  width: 32px;
-  height: 2px;
-  background: var(--accent);
-  border-radius: 2px;
-  margin: 16px auto 20px;
-  opacity: 0.5;
+  width: 32px; height: 2px;
+  background: var(--accent); border-radius: 2px;
+  margin: 16px auto 20px; opacity: 0.5;
 }
 
 .login-error {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  display: flex; align-items: center; gap: 8px;
   background: color-mix(in srgb, var(--danger) 8%, transparent);
   border: 1px solid color-mix(in srgb, var(--danger) 18%, transparent);
   border-radius: var(--radius-md);
-  padding: 10px 12px;
-  margin-bottom: 16px;
-  font-size: 12px;
-  color: var(--danger);
-  line-height: 1.4;
+  padding: 10px 12px; margin-bottom: 16px;
+  font-size: 12px; color: var(--danger);
 }
 
-.login-error-icon {
-  flex-shrink: 0;
-  font-size: 14px;
-}
+.login-error-icon { flex-shrink: 0; font-size: 14px; }
 
-.login-field {
+/* ── 表单样式 ── */
+
+.login-field-wrap {
   margin-bottom: 18px;
 }
 
-.login-field .form-input {
-  height: 42px;
-  padding: 0 14px;
-  font-size: 14px;
-}
-
-.form-label {
+.login-field-label {
   display: block;
   margin-bottom: 6px;
   font-size: 13px;
@@ -238,52 +246,35 @@ const handleLogin = async () => {
   font-weight: 500;
 }
 
-.required {
-  color: var(--danger);
+/* a-input / a-input-password 高度和圆角 */
+.login-form :deep(.ant-input-affix-wrapper),
+.login-form :deep(.ant-input) {
+  border-radius: var(--radius-md) !important;
 }
 
-.form-input {
-  width: 100%;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  color: var(--fg);
-  outline: none;
-  transition: border-color 0.25s, box-shadow 0.25s;
+.login-form :deep(.ant-input-affix-wrapper-lg),
+.login-form :deep(.ant-input-lg) {
+  padding: 6px 12px;
 }
 
-.form-input::placeholder {
-  color: var(--muted);
+.login-form :deep(.ant-input-prefix) {
+  margin-right: 8px;
 }
 
-.form-input:hover {
-  border-color: var(--accent);
-}
-
-.form-input:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
-}
-
-.login-input-wrap {
-  position: relative;
-}
-
-.login-input-icon {
-  position: absolute;
-  left: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--muted);
+/* 输入框前缀图标 */
+.ant-input-icon {
   font-size: 15px;
-  pointer-events: none;
   opacity: 0.5;
 }
 
-.login-input-wrap .form-input {
-  padding-left: 36px;
+/* 字段级错误提示 */
+.login-field-error {
+  font-size: 12px;
+  color: var(--danger);
+  margin-top: 4px;
 }
 
+/* 选项行 */
 .login-options {
   display: flex;
   align-items: center;
@@ -291,127 +282,59 @@ const handleLogin = async () => {
   margin-bottom: 22px;
 }
 
-.checkbox-label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--muted);
-  cursor: pointer;
-  user-select: none;
-}
-
-.checkbox-label input[type="checkbox"] {
-  width: 16px;
-  height: 16px;
-  accent-color: var(--accent);
-  cursor: pointer;
-  border-radius: 3px;
-}
-
 .forgot-link {
   font-size: 12px;
-  color: var(--accent);
-  text-decoration: none;
+  color: var(--accent) !important;
   font-weight: 500;
 }
-
 .forgot-link:hover {
   text-decoration: underline;
 }
 
+/* 登录按钮 —— a-button 的视觉完全匹配设计稿 */
 .login-btn {
-  width: 100%;
-  height: 42px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 14px;
-  font-weight: 600;
-  border-radius: var(--radius-md);
-  transition: all 0.15s;
-  cursor: pointer;
-  letter-spacing: 0.02em;
-  border: none;
-  color: #fff;
-  background: linear-gradient(135deg, var(--accent), var(--info));
-  box-shadow: 0 4px 16px color-mix(in srgb, var(--accent) 30%, transparent);
+  height: 42px !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.02em !important;
+  border: none !important;
+  border-radius: var(--radius-md) !important;
+  background: linear-gradient(135deg, var(--accent), var(--info)) !important;
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--accent) 30%, transparent) !important;
 }
-
 .login-btn:hover {
-  opacity: 0.92;
-  box-shadow: 0 6px 24px color-mix(in srgb, var(--accent) 40%, transparent);
+  opacity: 0.92 !important;
+  box-shadow: 0 6px 24px color-mix(in srgb, var(--accent) 40%, transparent) !important;
+  background: linear-gradient(135deg, var(--accent), var(--info)) !important;
 }
-
 .login-btn:active {
-  opacity: 0.85;
+  opacity: 0.85 !important;
 }
 
-.login-btn.loading {
-  pointer-events: none;
-  opacity: 0.85;
-}
-
-.login-btn .btn-spinner {
-  display: none;
-  width: 18px;
-  height: 18px;
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  border-top-color: #fff;
-  border-radius: 50%;
-  animation: spin 0.6s linear infinite;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
-.login-btn.loading .btn-spinner {
-  display: inline-block;
-}
-
-.login-btn.loading .btn-text {
-  display: none;
-}
-
+/* 底部装饰 */
 .login-token-hint {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  margin-top: 18px;
-  font-size: 11px;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  margin-top: 18px; font-size: 11px;
   color: color-mix(in srgb, var(--muted) 50%, transparent);
-  font-family: var(--font-mono, var(--font-mono));
 }
 
 .token-dot {
-  display: inline-block;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: 0.4;
+  display: inline-block; width: 5px; height: 5px;
+  border-radius: 50%; background: currentColor; opacity: 0.4;
 }
 
 .login-footer {
-  text-align: center;
-  margin-top: 28px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
+  text-align: center; margin-top: 28px;
+  padding-top: 16px; border-top: 1px solid var(--border);
 }
 
 .login-footer-version {
-  font-size: 11px;
-  color: var(--muted);
-  font-family: var(--font-mono, var(--font-mono));
-  font-weight: 500;
+  font-size: 11px; color: var(--muted); font-weight: 500;
   letter-spacing: 0.02em;
 }
 
 .login-footer-copy {
-  font-size: 10px;
-  color: color-mix(in srgb, var(--muted) 50%, transparent);
+  font-size: 10px; color: color-mix(in srgb, var(--muted) 50%, transparent);
   margin-top: 4px;
 }
 </style>
