@@ -18,7 +18,7 @@ When the user clicks "启动", "停止", or "状态查询" on a node, the system
 - **THEN** the Drawer SHALL show the full ansible-playbook command in the "💻 命令" tab
 - **THEN** the Drawer SHALL show the return code (rc) in the "📋 关键信息" tab
 - **THEN** the Drawer SHALL extract and display key information from stdout in the "📋 关键信息" tab
-- **THEN** the Drawer SHALL show the full stdout in the "📄 stdout" tab and stderr in the "❌ stderr" tab
+- **THEN** the Drawer SHALL show the full stdout in the "📄 stdout" tab with ANSI color rendered and stderr in the "❌ stderr" tab
 - **THEN** the Drawer SHALL show either "✅ 成功" or "❌ 失败" in the "📋 关键信息" tab
 - **THEN** on success or failure, the "确定" button SHALL be enabled
 - **AND** the node table SHALL be refreshed after completion
@@ -28,6 +28,13 @@ When the user clicks "启动", "停止", or "状态查询" on a node, the system
 - **THEN** a Drawer SHALL open without confirmation
 - **THEN** the Drawer SHALL show "正在执行 edge_statistic..." as log in the "📋 关键信息" tab
 - **THEN** the Drawer SHALL display parsed node statistics (CPU usage, memory usage, Edge version) in the "📋 关键信息" tab
+
+#### Scenario: Status query with colors
+- **WHEN** the user clicks "状态查询" on a node
+- **THEN** a Drawer SHALL open without confirmation
+- **THEN** the Drawer SHALL show "正在执行 edge_statistic..." as log in the "📋 关键信息" tab
+- **THEN** the Drawer SHALL display parsed node statistics (CPU usage, memory usage, Edge version) in the "📋 关键信息" tab
+- **THEN** the "📄 stdout" tab SHALL render ANSI color codes when present
 
 #### Scenario: Action failure shows error
 - **WHEN** the API call fails or returns non-zero rc
