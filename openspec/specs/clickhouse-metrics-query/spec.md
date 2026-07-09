@@ -71,12 +71,12 @@ The metrics monitoring feature SHALL be controlled by the `metrics` feature swit
 
 ### Requirement: List all metric names
 
-The API SHALL provide an endpoint `GET /api/v1/metrics/names` that returns all distinct `metric_name` values from `esapm_metrics.samples_v2`.
+The API SHALL provide an endpoint `GET /api/v1/metrics/names` that returns all distinct `MetricName` values from both `otel_metrics_gauge` and `otel_metrics_sum` (UNION).
 
 #### Scenario: Get metric names
 - **WHEN** a GET request is sent to `/api/v1/metrics/names`
 - **THEN** the response SHALL contain a JSON array of metric names (strings)
-- **AND** each name SHALL be a unique metric_name from the samples_v2 table
+- **AND** each name SHALL be a unique MetricName from the combined set of otel_metrics_gauge and otel_metrics_sum
 
 ### Requirement: Query time-series data
 
@@ -86,9 +86,11 @@ The API SHALL provide an endpoint `GET /api/v1/metrics/{metric_name}` for queryi
 |---|---|---|---|
 | `since` | string | `1h` | Time range: `1h`, `6h`, `24h`, `7d`, or ISO datetime |
 | `interval` | string | `5m` | Aggregation interval: `1m`, `5m`, `15m`, `1h` |
-| `label` | string | (optional) | Label filter in `key:value` format, e.g. `state:active`. Uses `JSONExtractString(labels, 'key') = 'value'` for precise matching. |
+| `label` | string | (optional) | Label filter in `key:value` format, e.g. `state:active`. Uses `Attributes['key'] = 'value'` for precise matching (Map syntax). |
 
 The response SHALL contain an array of buckets with `timestamp`, `avg`, `max`, `min`, `sample_count` fields.
+
+The data source SHALL be `otel_metrics_gauge` for Gauge metrics. Sum/Counter metrics SHALL use `otel_metrics_sum`.
 
 #### Scenario: Query with default parameters
 - **WHEN** a GET request is sent to `/api/v1/metrics/edge_http_requests_total`
@@ -102,15 +104,17 @@ The response SHALL contain an array of buckets with `timestamp`, `avg`, `max`, `
 #### Scenario: Query with label filter
 - **WHEN** a GET request is sent to `/api/v1/metrics/edge_nginx_http_current_connections?label=state:active`
 - **THEN** the response SHALL only include data points where the `state` label equals `active`
+- **AND** the filter SHALL use the `Attributes` Map syntax: `Attributes['state'] = 'active'`
 
 #### Scenario: Counter auto-detection
 - **WHEN** a query is executed
-- **THEN** the backend SHALL determine if the metric is a Counter by checking `temporality = 'Cumulative'` in `time_series_v2`
-- **AND** SHALL calculate rate for Counter metrics: `rate = (max(value) - min(value)) / time_delta_seconds`
-- **AND** SHALL return raw values for Gauge metrics (temporality = 'Unspecified' or others)
+- **THEN** the backend SHALL determine if the metric is a Counter by checking `otel_metrics_sum` for `IsMonotonic = 1 AND AggregationTemporality = 2`
+- **AND** SHALL fall back to Prometheus convention (metric name ends with `_total`) for Counter detection in `otel_metrics_gauge`
+- **AND** SHALL calculate rate for Counter metrics: `rate = (max(Value) - min(Value)) / time_delta_seconds`
+- **AND** SHALL return raw values for Gauge metrics
 
 #### Scenario: Counter rate calculation
-- **WHEN** querying `edge_http_requests_total` (a Counter-type metric with Cumulative temporality)
+- **WHEN** querying `edge_http_requests_total` (a Counter-type metric stored in the gauge table)
 - **THEN** the response SHALL contain rate values (not raw cumulative values)
 - **AND** negative rate values SHALL be clamped to 0
 
@@ -123,7 +127,7 @@ The response SHALL contain an array of buckets with `timestamp`, `avg`, `max`, `
 
 The API SHALL provide an endpoint `GET /api/v1/metrics/summary` that returns the latest value for each metric.
 
-The summary SHALL aggregate by metric_name only (not by label combination), returning the latest sampled value per metric.
+The summary SHALL aggregate by MetricName only (not by label combination), returning the latest sampled value per metric, querying both `otel_metrics_gauge` and `otel_metrics_sum` via UNION ALL.
 
 #### Scenario: Get latest values (aggregated by metric)
 - **WHEN** a GET request is sent to `/api/v1/metrics/summary`
@@ -139,7 +143,7 @@ The page SHALL be controlled by the `metrics` feature switch. When disabled, the
 The summary cards SHALL only display business metrics:
 - `edge_http_requests_total` — total requests
 - `edge_nginx_http_current_connections` — active connections (latest value across all states)
-- `edge_metric_errors` — metric scrape errors
+- `edge_metric_errors_total` — metric scrape errors
 
 Infrastructure metrics (`scrape_*`, `up`, `edge_shared_dict_*`) SHALL NOT appear in summary cards.
 
