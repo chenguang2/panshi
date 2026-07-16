@@ -36,6 +36,24 @@ The system SHALL support starting the PANSHI/Edge process on a single node via `
 - **AND** ansible-runner exceeds job_timeout (60s)
 - **THEN** the system SHALL return HTTP 504 with `{"detail": "节点启动超时"}`
 
+### Requirement: Install OpenResty with file selection
+系统 SHALL 支持用户在安装 OpenResty 时选择安装包版本。`install_openresty.yml` 中的文件名 SHALL 使用 `{{ openresty_file }}` 变量替代。`InstallOpenrestyRequest` SHALL 包含 `openresty_file` 必填字段，`srcpath` 和 `destpath` 由后端自动计算。
+
+所有 openresty tar 包 SHALL 保持相同的内部目录结构——解压后须包含 `install-edge/` 子目录及 `install-edge.sh`。
+
+#### Scenario: 选择版本并安装
+- **WHEN** 用户选择 `openresty-edge-26071515.tar.gz` 并开始安装
+- **AND** 前端发送 `POST /clusters/1/nodes/5/install-openresty`
+- **AND** 请求体包含 `openresty_file: "openresty-edge-26071515.tar.gz"` 和 `prefix`
+- **THEN** 后端 SHALL 从 `PRIVATE_DATA_DIR` 构建 `srcpath`，从 `prefix` 推出 `destpath`
+- **AND** 后端 SHALL 将 `openresty_file` 注入 ansible extravars
+- **AND** Ansible SHALL 使用 `openresty-edge-26071515.tar.gz` 进行传输和解压
+
+#### Scenario: 未传 openresty_file
+- **WHEN** API 请求未包含 `openresty_file` 字段
+- **THEN** 后端 SHALL 返回 422 验证错误
+- **AND** 提示"请选择 OpenResty 安装包"
+
 ### Requirement: Single node stop
 The system SHALL support stopping the process via `POST /clusters/{cluster_id}/nodes/{node_id}/stop`. Tag: `nginx_cmd_run`, extravar: `nginx_cmd: nginx_stop`.
 
