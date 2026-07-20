@@ -1,62 +1,85 @@
 ## Purpose
 
-支持在平台内直接生成 SSL 证书，支持 SM2 国密（含双证书模式）以及 RSA/ECDSA 标准证书，无需通过外部工具手动生成后再上传。生成的证书自动保存为 SSL 证书记录，复用现有的发布、版本历史、回滚、配置比对等基础设施。
+支持在平台内直接生成 SSL 证书，支持 SM2 国密（双证书模式）以及 RSA/ECDSA 标准证书，无需通过外部工具手动生成后再上传。生成的证书自动保存为 SSL 证书记录，复用现有的发布、版本历史、回滚、配置比对等基础设施。
 
 ## Requirements
 
-### Requirement: 生成 SM2 自签名证书
+### Requirement: 生成 SM2 证书
 
-系统 SHALL 提供 API 端点为指定集群生成 SM2 国密自签名证书，支持本地和远程两种生成方式，支持单证书和双证书（加密+签名）模式。
-
-#### Scenario: 生成本地单证书（简易模式）
-- **WHEN** 用户调用生成 API，指定 `algorithm=sm2`、`mode=local`、`dual_cert=false`
-- **THEN** 系统 SHALL 检测本地可用 openssl（bundled Tongsuo 优先，其次系统 PATH），确认 SM2 曲线可用
-- **AND** 执行以下步骤：生成 SM2 密钥对 → 生成 CSR（SM3 摘要）→ 自签名证书（SM3 摘要）
-- **AND** 返回的 `cert` 包含证书 PEM，`key` 包含私钥 PEM
-- **AND** `gm` 设为 `true`，`sign_cert` 和 `sign_key` 为空
-- **AND** `algorithm` 设为 `sm2`
-- **AND** `create_method` 设为 `local_generate`
+系统 SHALL 提供 API 端点为指定集群生成 SM2 国密证书。SM2 **强制双证书模式**（加密+签名），不再支持单证书。SM2 证书必须由 CA 签发，不再支持自签名。
 
 #### Scenario: 生成本地双证书（国密标准模式）
-- **WHEN** 用户调用生成 API，指定 `algorithm=sm2`、`mode=local`、`dual_cert=true`
-- **THEN** 系统 SHALL 执行以下步骤：
-  - 生成加密密钥对 + CSR（SM3 摘要） + 自签名证书 → `enc_cert` + `enc_key`
-  - 生成签名密钥对 + CSR（SM3 摘要） + 自签名证书 → `sign_cert` + `sign_key`
+
+- **WHEN** 用户调用生成 API，指定 `algorithm=sm2`
+- **AND** `dual_cert` 参数被忽略，SM2 始终按双证书生成
+- **AND** 指定 `ca_cert_id`（引用已有 CA 根证书）
+- **THEN** 系统 SHALL 检测本地可用 openssl（bundled Tongsuo 优先，其次系统 PATH），确认 SM2 曲线可用
+- **AND** 使用 CA 签发替代自签名，执行以下步骤：
+  - 生成加密密钥对 + CSR（SM3 摘要）→ CA 签发 → 加密证书
+  - 生成签名密钥对 + CSR（SM3 摘要）→ CA 签发 → 签名证书
 - **AND** 加密证书和签名证书共用同一组 CN、SAN 参数
+- **AND** 签名证书 SHALL 包含扩展：`keyUsage = digitalSignature, nonRepudiation`
+- **AND** 加密证书 SHALL 包含扩展：`keyUsage = keyEncipherment, dataEncipherment`
+- **AND** 终端证书有效期自动截断，不超过 CA 剩余有效期
 - **AND** `cert` 包含加密证书 PEM，`key` 包含加密私钥 PEM
 - **AND** `sign_cert` 包含签名证书 PEM，`sign_key` 包含签名私钥 PEM
-- **AND** `gm` 设为 `true`
-- **AND** `algorithm` 设为 `sm2`
+- **AND** `gm` 设为 `true`，`algorithm` 设为 `sm2`
 - **AND** `create_method` 设为 `local_generate`
 
-#### Scenario: 远程生成双证书
-- **WHEN** 用户调用生成 API，指定 `algorithm=sm2`、`mode=remote`、`node_id=<id>`、`dual_cert=true`
-- **THEN** 系统 SHALL 通过 SSH 连接到指定节点
-- **AND** 在远程节点上执行 SM2 密钥对生成、CSR 签发、自签名证书签发
-- **AND** 返回结果与本地双证书格式一致
-- **AND** `create_method` 设为 `remote_generate`
+#### Scenario: CA 必填验证
+
+- **WHEN** 用户调用生成 API，指定 `algorithm=sm2`
+- **AND** `ca_cert_id` 为空
+- **THEN** 系统 SHALL 返回 400，提示"SM2 证书生成必须指定 CA 根证书"
+- **WHEN** 用户指定 `ca_cert_id`
+- **AND** 对应记录 `is_ca` 不为 `true`
+- **THEN** 系统 SHALL 返回 400，提示"指定的 CA 证书无效"
+- **WHEN** 用户指定 `ca_cert_id`
+- **AND** 对应 CA 记录属于不同集群
+- **THEN** 系统 SHALL 返回 400，提示"CA 证书不属于该集群"
+
+#### Scenario: SM2 强制双证书模式
+
+- **WHEN** 用户调用生成 API，指定 `algorithm=sm2`
+- **THEN** 系统 SHALL **忽略** `dual_cert` 参数，始终按双证书模式生成（加密+签名）
+- **AND** SM2 单证书模式不再支持
+
+#### Scenario: 一次性生成服务端+客户端证书
+
+- **WHEN** 用户调用生成 API，指定 `generate_client_certs=true`
+- **AND** `algorithm=sm2`，`ca_cert_id` 有值
+- **THEN** 系统 SHALL 一次性生成：
+  - 服务端签名证书（由 CA 签发）
+  - 服务端加密证书（由 CA 签发）
+  - 客户端签名证书（由 CA 签发，存入独立 `SslCertificate` 记录，`cert_type=client`）
+  - 客户端加密证书（由 CA 签发，存入同一客户端记录）
 
 #### Scenario: 参数验证
+
 - **WHEN** 用户调用生成 API，不提供 `common_name`
 - **THEN** 系统 SHALL 返回 422，提示"通用名称（CN）为必填"
-- **WHEN** 用户指定 `mode=remote` 但不提供 `node_id`
-- **THEN** 系统 SHALL 返回 422，提示"远程生成时必须指定节点"
-- **WHEN** 用户指定 `algorithm=sm2`、`mode=local` 且本地 openssl 不支持 SM2 曲线
+- **WHEN** 用户指定 `algorithm=sm2` 且本地 openssl 不支持 SM2 曲线
 - **THEN** 系统 SHALL 返回 400，提示"本地 openssl 不支持 SM2 曲线"
-- **WHEN** 用户指定 `algorithm=rsa` 或 `ecc`、`mode=local` 且本地无可用 openssl
+- **WHEN** 用户指定 `algorithm=rsa` 或 `ecc` 且本地无可用 openssl
 - **THEN** 系统 SHALL 返回 400，提示"本地无可用 openssl"
-- **WHEN** 用户指定 `mode=remote` 且指定节点 SSH 不可达
-- **THEN** 系统 SHALL 返回 400，提示"指定节点不可达"
 
 #### Scenario: 参数缺省值
+
 - **WHEN** 用户不提供 `validity_days`
 - **THEN** 系统 SHALL 使用默认值 365 天
 - **WHEN** 用户不提供 `dual_cert`
 - **THEN** 系统 SHALL 默认生成双证书（`dual_cert=true`）
+- **AND** 对于 SM2，`dual_cert` 参数被忽略，始终强制双证书模式
 - **WHEN** 用户不提供 `cert_type`
 - **THEN** 系统 SHALL 默认使用 `server`
 - **WHEN** 用户不提供 `algorithm`
-- **THEN** 系统 SHALL 默认使用 `sm2`（向后兼容）
+- **THEN** 系统 SHALL 默认使用 `sm2`
+
+#### Scenario: 有效期约束
+
+- **WHEN** `validity_days` 大于 CA 证书的剩余有效期
+- **THEN** 终端证书的实际有效期 SHALL 自动截断为 `min(validity_days, CA 有效期)`
+- **AND** 系统 SHALL 在生成日志中记录截断说明
 
 ### Requirement: OpenSSL 版本和参数适配
 
@@ -73,11 +96,6 @@
 - **THEN** 签名操作 SHALL 不添加 `-sigopt` 参数
 - **AND** CSR 和签名操作 SHALL 使用 `-sha256` 而非 `-sm3`
 
-#### Scenario: 远程节点 Tongsuo + SM2 加 sigopt
-- **WHEN** 远程节点 `openssl version` 输出含 "Tongsuo" 或 "BabaSSL"
-- **AND** 当前算法为 SM2
-- **THEN** 签名操作 SHALL 添加 `-sigopt "sm2_id:1234567812345678"` 参数
-
 #### Scenario: 生成的证书签名算法
 - **WHEN** 生成 SM2 证书成功
 - **THEN** 证书的 Signature Algorithm SHALL 为 `SM2-with-SM3`
@@ -93,40 +111,30 @@
 
 系统 SHALL 提供 REST API 端点用于生成证书，支持 SM2、RSA、ECDSA 三种算法。生成过程中执行的所有 openssl 命令 SHALL 被记录并返回。
 
-#### Scenario: 生成端点
+#### Scenario: 生成端点参数
+
 - **WHEN** 用户发送 POST 请求到 `/api/v1/clusters/{cluster_id}/ssl/generate`
-- **AND** 请求体包含 `name`（必填）、`common_name`（必填）、`mode`（必填，local/remote）、`algorithm`（可选，默认 sm2）、`node_id`（remote 时必填）、`dns_sans`（可选数组）、`ip_sans`（可选数组）、`validity_days`（可选，默认 365）、`dual_cert`（可选 bool，默认 true，仅 SM2 模式有效）、`cert_type`（可选，默认 server）
+- **AND** 请求体包含：
+  - `name`（必填）
+  - `common_name`（必填）
+  - `algorithm`（可选，默认 sm2）
+  - `ca_cert_id`（SM2 时必填，RSA/ECC 忽略）
+  - `generate_client_certs`（可选 bool，默认 false，仅 SM2 有效）
+  - `dns_sans`（可选数组）
+  - `ip_sans`（可选数组）
+  - `validity_days`（可选，默认 365）
+  - `dual_cert`（可选 bool，默认 true，仅 RSA/ECC 有效，SM2 忽略此参数始终生成双证书）
+  - `cert_type`（可选，默认 server）
 - **THEN** 系统 SHALL 返回 HTTP 201
-- **AND** 响应体为 `SslCertificateResponse` JSON
-- **AND** 响应体新增 `generate_log` 字段，类型为 `list[CommandLogEntry]`
-- **AND** 每个 `CommandLogEntry` 包含：`step`（步骤名称）、`command`（完整命令行）、`exit_code`（退出码）、`stdout`（标准输出前 500 字符）、`stderr`（标准错误）
-- **WHEN** `cluster_id` 不存在
-- **THEN** 系统 SHALL 返回 HTTP 404
-- **WHEN** 指定 `mode=remote` 且 `node_id` 不属于该集群
-- **THEN** 系统 SHALL 返回 HTTP 400
-- **WHEN** 传入 `algorithm` 值为 `sm2`、`rsa`、`ecc` 之外的字符串
-- **THEN** 系统 SHALL 返回 HTTP 422
+- **AND** 响应体为 `SslCertificateGenerateResponse` JSON，结构为：
+  - `server`: `SslCertificateResponse` — 服务端证书记录（始终有值）
+  - `client`: `SslCertificateResponse | null` — 客户端证书记录（`generate_client_certs=false` 时为 `null`）
+- **AND** `create_method` 设为 `local_generate`
 
 #### Scenario: 本地生成记录每个 openssl 命令
-- **WHEN** 用户指定 `mode=local`
-- **AND** 系统执行本地 openssl 命令生成证书
+- **WHEN** 系统执行本地 openssl 命令生成证书
 - **THEN** `generate_log` SHALL 包含每个 `_run_openssl()` 调用的记录
-- **AND** `command` SHALL 为完整的 openssl 命令字符串（含参数，路径已解析）
-- **AND** `exit_code` SHALL 为 subprocess 的实际退出码
-
-#### Scenario: 探测阶段的命令也记录
-- **WHEN** 用户指定 `mode=local`
-- **AND** 系统调用 `detect_openssl()` 进行 openssl 探测
-- **THEN** 探测阶段的命令（如 `openssl version`、`openssl ecparam -list_curves`）SHALL 也计入 `generate_log`
-- **AND** 探测阶段排在正式生成步骤之前
-- **AND** 即使探测失败（如 openssl 不可用），已执行的探测命令 SHALL 仍然返回给前端
-
-#### Scenario: 远程生成记录 SSH 命令
-- **WHEN** 用户指定 `mode=remote`
-- **AND** 系统通过 SSH 在远程节点执行脚本
-- **THEN** `generate_log` SHALL 包含每一步的远程命令记录
-- **AND** 每个步骤使用 `===PASHI_STEP:xxx===` 和 `===PASHI_EXIT:code===` 标记解析
-- **AND** 每个步骤独立记录退出码
+- **AND** 探测阶段的命令（如 `openssl version`、`openssl ecparam -list_curves`）SHALL 也计入 `generate_log`
 
 #### Scenario: 响应模型增加字段
 - **WHEN** 用户通过生成 API 创建证书
@@ -140,20 +148,18 @@
 
 ### Requirement: 生成 API 根据 algorithm 分发
 
-系统 SHALL 在 `_generate_local()` 和 `_generate_remote()` 中根据 `algorithm` 参数执行不同逻辑。
+系统 SHALL 在 `_generate_local()` 中根据 `algorithm` 参数执行不同逻辑。
 
 #### Scenario: 本地生成非 SM2 不要求 SM2 曲线
-- **WHEN** 用户指定 `algorithm=rsa` 或 `algorithm=ecc`、`mode=local`
+- **WHEN** 用户指定 `algorithm=rsa` 或 `algorithm=ecc`
 - **THEN** 系统 SHALL 不检查 `sm2_supported` 标记
 - **AND** 仅要求 openssl 二进制可用（`available=true`）
 
 #### Scenario: 本地保存时正确设置国密标记
-- **WHEN** 用户指定 `algorithm=rsa` 或 `algorithm=ecc`、`mode=local`
+- **WHEN** 用户指定 `algorithm=rsa` 或 `algorithm=ecc`
 - **THEN** 保存的证书记录 SHALL `gm=false`、`sign_cert=null`、`sign_key=null`
-- **WHEN** 用户指定 `algorithm=sm2`、`dual_cert=true`
-- **THEN** 保存的证书记录 SHALL `gm=true`、`sign_cert` 和 `sign_key` 有值
-- **WHEN** 用户指定 `algorithm=sm2`、`dual_cert=false`
-- **THEN** 保存的证书记录 SHALL `gm=true`、`sign_cert=null`、`sign_key=null`
+- **WHEN** 用户指定 `algorithm=sm2`
+- **THEN** 保存的证书记录 SHALL `gm=true`、`sign_cert` 和 `sign_key` 有值（SM2 始终是双证书）
 
 ### Requirement: 共用函数支持多算法
 
@@ -168,20 +174,30 @@
 - **THEN** CSR 生成和证书签名 SHALL 使用 SM3 摘要（`-sm3`）
 - **AND** Tongsuo flavor 时传递 `-sigopt sm2_id:1234567812345678`
 
-### Requirement: 远程生成按算法分派
+### Requirement: 证书发布时携带 CA 链
 
-远程生成（_remote_generate_single / _remote_generate_dual）SHALL 根据 `algorithm` 使用不同的 openssl 命令模板。
+系统 SHALL 在发布国密双证书到 Edge 时，携带 CA 根证书作为证书链。CA 证书内容通过 `ca_cert_id` JOIN 获取，不冗余存储。
 
-#### Scenario: 远程生成 RSA 证书
-- **WHEN** `algorithm=rsa`、`mode=remote`
-- **THEN** 远程脚本 SHALL 使用 `genrsa -out key 2048` 生成密钥
-- **AND** 使用 `req -new -sha256` 和 `-config openssl.cnf` 生成 CSR 并自签名（避免 Tongsuo 默认路径不存在问题）
-- **AND** 不带 `-sm3` 和 `-sigopt` 参数
+#### Scenario: 发布国密证书携带 CA 链
 
-#### Scenario: 远程生成 ECDSA 证书
-- **WHEN** `algorithm=ecc`、`mode=remote`
-- **THEN** 远程脚本 SHALL 使用 `ecparam -genkey -name prime256v1` 生成密钥
-- **AND** 使用 SHA-256 摘要并传递 `-config openssl.cnf`
+- **WHEN** 用户发布一个 `gm=true` 且 `ca_cert_id` 有值的 SSL 证书
+- **THEN** 系统 SHALL 通过 `ca_cert_id` 查询 CA 记录的 `cert` 字段
+- **AND** 系统 SHALL 检查 CA 证书的 `notAfter`，如果已过期则返回 400，提示"签发该证书的 CA 已过期"
+- **AND** Edge API 请求体 SHALL 额外包含 `cert_chain` 字段
+- **AND** `cert_chain` 内容为 `sign_cert + CA 证书 cert` 拼接的 PEM
+- **AND** 不影响已有发布流程
+
+### Requirement: CA 和客户端证书不发布
+
+#### Scenario: 客户端证书拒绝发布
+- **WHEN** 用户试图发布一个 `cert_type=client` 的 SSL 证书
+- **THEN** 前端 SHALL 不显示"发布"按钮
+- **AND** API 层面 SHALL 返回 400，提示"客户端证书不需要发布到 Edge 节点"
+
+#### Scenario: CA 证书拒绝发布
+- **WHEN** 用户试图发布一个 `is_ca=true` 的 SSL 证书
+- **THEN** 前端 SHALL 不显示"发布"按钮
+- **AND** API 层面 SHALL 返回 400，提示"CA 证书不需要发布到 Edge 节点"
 
 ### Requirement: 上传时自动检测算法
 
@@ -231,8 +247,6 @@
 - **WHEN** 生成本地证书
 - **THEN** 日志 SHALL 记录所有 `_run_openssl()` 调用的命令、退出码和 stderr
 - **AND** 包括 openssl 探测阶段的命令
-- **WHEN** 远程生成证书
-- **THEN** 日志 SHALL 记录每个步骤的 openssl 命令和退出码
 
 ### Requirement: 前端展示真实命令日志
 
@@ -252,6 +266,6 @@
 - **AND** 失败步骤之后的步骤 SHALL 不显示
 
 #### Scenario: 证书详情查看命令日志
-- **WHEN** 用户查看一个通过"生成"方式创建的证书（`create_method` 为 `local_generate` 或 `remote_generate`）
+- **WHEN** 用户查看一个通过"生成"方式创建的证书（`create_method` 为 `local_generate`）
 - **THEN** 查看弹窗 SHALL 包含"生成日志"可折叠区块
 - **AND** 展示该证书生成时的命令执行记录（从 DB 读取）
