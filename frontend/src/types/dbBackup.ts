@@ -146,7 +146,8 @@ export interface DbBackupHistoryCleanupResult {
   remaining: number
 }
 
-/** POST /db-backup/targets/test 载荷（可先于保存测试；未填字段后端回退既有配置语义不适用——按载荷直测） */
+/** POST /db-backup/targets/test 载荷（可先于保存测试）。已存位置的测试入口不带明文密码（前端永不持有），
+ * 带 target_id 时后端回退该位置已存凭据（显式传入字段优先） */
 export interface DbBackupTargetTestPayload {
   host: string
   port?: number | null
@@ -155,6 +156,7 @@ export interface DbBackupTargetTestPayload {
   password?: string | null
   key_path?: string | null
   remote_dir?: string | null
+  target_id?: number | null
 }
 
 export interface DbBackupTestResult {

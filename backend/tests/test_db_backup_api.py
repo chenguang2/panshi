@@ -67,6 +67,27 @@ async def _seed_target_async(name="t1", host="192.0.2.10", enabled=True, retain_
         await s.commit()
 
 
+async def _seed_target_in_api_db(session_factory, name="t1", host="192.0.2.10"):
+    """在 API 同款隔离库（get_db override 的 session_factory）里播种位置行。
+
+    `_seed_target_async` 写的是会话级全局 AsyncSessionLocal 库，与本文件
+    async_authed_client 的 get_db override 库（_isolated_engine_factory("async")）
+    不是同一个库——API 用例播种必须走 isolated_session，否则端点读不到。
+    """
+    from app.core.db_config import encrypt_password
+    from app.models.db_backup import DbBackupTarget
+
+    async with session_factory() as s:
+        row = DbBackupTarget(
+            name=name, host=host, port=22, username="backup", auth_type="password",
+            password_encrypted=encrypt_password("s3cret"),
+            remote_dir="/srv/panshi-dr", retain_count=7, enabled=True,
+        )
+        s.add(row)
+        await s.commit()
+        return row.id
+
+
 def _fake_remote_ok(monkeypatch, calls):
     async def fake_run(argv, **kw):
         calls.append(argv)
@@ -523,6 +544,54 @@ class TestTargetCrud:
         argv = " ".join(calls[0])
         assert "192.0.2.99" in argv
         assert "pw" not in argv  # SSHPASS 环境变量
+
+    async def test_target_test_falls_back_to_stored_password(self, async_authed_client, isolated_session, monkeypatch, tmp_path):
+        """行级测试不带明文密码（前端永不持有）：按 target_id 回读已存加密密码。
+
+        RED（db-backup-target-test-stored-credentials）：密码认证位置曾恒失败——
+        后端拿 password=None 走 BatchMode ssh（禁交互输密码）→ Permission denied，
+        而「能推送成功、测试却失败」（推送走 backup_target_to_service 解密已存密码）。
+        判据：走了密码路径 = argv 以 sshpass 开头（密码经 SSHPASS env）。
+        """
+        cfg = _mkcfg(tmp_path)
+        monkeypatch.setattr(dbc, "load_config", lambda: cfg)
+        tid = await _seed_target_in_api_db(isolated_session, name="t-fallback", host="192.0.2.55")
+        calls = []
+        _fake_remote_ok(monkeypatch, calls)
+        r = await async_authed_client.post("/api/v1/db-backup/targets/test", json={
+            "host": "192.0.2.55", "username": "backup", "auth_type": "password",
+            "key_path": None, "remote_dir": "/srv/panshi-dr", "target_id": tid,
+        })
+        assert r.status_code == 200
+        body = r.json()
+        assert body["ok"] is True, body
+        assert calls and calls[0][0] == "sshpass"  # 已存密码被解密并经 SSHPASS 使用
+
+    async def test_target_test_unknown_target_id_rejected(self, async_authed_client, monkeypatch, tmp_path):
+        cfg = _mkcfg(tmp_path)
+        monkeypatch.setattr(dbc, "load_config", lambda: cfg)
+        calls = []
+        _fake_remote_ok(monkeypatch, calls)
+        r = await async_authed_client.post("/api/v1/db-backup/targets/test", json={
+            "host": "192.0.2.55", "username": "backup", "auth_type": "password", "target_id": 9999,
+        })
+        assert r.status_code == 422
+        assert calls == []  # 不执行 SSH
+
+    async def test_target_test_payload_password_wins_over_stored(self, async_authed_client, isolated_session, monkeypatch, tmp_path):
+        """显式传入的密码优先（编辑抽屉新输入密码 = 测新密码，保存前验证语义）。"""
+        cfg = _mkcfg(tmp_path)
+        monkeypatch.setattr(dbc, "load_config", lambda: cfg)
+        tid = await _seed_target_in_api_db(isolated_session, name="t-win", host="192.0.2.56")
+        calls = []
+        _fake_remote_ok(monkeypatch, calls)
+        r = await async_authed_client.post("/api/v1/db-backup/targets/test", json={
+            "host": "192.0.2.56", "username": "backup", "auth_type": "password",
+            "password": "brand-new-pw", "target_id": tid,
+        })
+        assert r.status_code == 200
+        assert r.json()["ok"] is True
+        assert calls and calls[0][0] == "sshpass"
 
     async def test_non_admin_without_db_backup_permission_forbidden(
         self, async_authed_client, monkeypatch, tmp_path

@@ -192,7 +192,12 @@ class DbBackupHistoryCleanupRequest(BaseModel):
 
 
 class DbBackupTestRequest(BaseModel):
-    """远端连通性测试：字段缺省时回退已存配置（允许先填后测）。"""
+    """远端连通性测试：字段缺省时回退已存配置（允许先填后测）。
+
+    target_id（位置测连专用）：已保存位置的行级/编辑抽屉测试不带明文密码
+    （前端永不持有已存密码），按 target_id 回读位置行回退已存凭据；
+    显式传入的连接字段一律优先。
+    """
 
     host: Optional[str] = None
     port: Optional[int] = Field(None, ge=1, le=65535)
@@ -201,6 +206,7 @@ class DbBackupTestRequest(BaseModel):
     password: Optional[str] = None
     key_path: Optional[str] = None
     remote_dir: Optional[str] = None
+    target_id: Optional[int] = None
 
 
 # ── 恢复向导 ────────────────────────────────────────────────────────────────
