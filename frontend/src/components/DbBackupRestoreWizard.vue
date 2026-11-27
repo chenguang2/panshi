@@ -1,48 +1,52 @@
 <template>
   <Teleport to="body">
     <div class="modal-overlay" :style="{ display: visible ? 'flex' : 'none' }">
-      <div class="modal dbw-modal">
-        <div class="modal-header">
-          <h2>容灾恢复向导</h2>
-          <button class="modal-close" @click="requestClose">&times;</button>
-        </div>
+      <!-- 弹窗壳 = 设计解剖 bk-wizard（720 卡）：三步条 + bk-wbody + bk-wfoot；右上角保留关闭（requestClose 行为不变） -->
+      <div class="modal dbw-modal bk-wizard">
+        <button class="dbw-close" title="关闭向导" @click="requestClose">&times;</button>
 
-        <!-- 步骤指示条 -->
-        <div class="dbw-steps">
-          <div class="dbw-step" :class="{ active: step === 1, done: step > 1 }">
-            <div class="dbw-circle"><span v-if="step > 1" class="dbw-check">&#10003;</span><span v-else>1</span></div>
-            <span class="dbw-label">选择备份来源</span>
-          </div>
-          <div class="dbw-connector" :class="{ done: step > 1 }"></div>
-          <div class="dbw-step" :class="{ active: step === 2, done: step > 2 }">
-            <div class="dbw-circle"><span v-if="step > 2" class="dbw-check">&#10003;</span><span v-else>2</span></div>
+        <!-- 三步条（bk-wsteps：活动步 accent 实心圆 + 完成步绿勾 + bk-wsep 分隔） -->
+        <div class="bk-wsteps dbw-steps">
+          <span class="bk-wstep dbw-step" :class="{ active: step === 1, done: step > 1 }">
+            <span class="n dbw-circle"
+              ><span v-if="step > 1" class="dbw-check">&#10003;</span><span v-else>1</span></span
+            >
+            <span class="dbw-label">备份来源</span>
+          </span>
+          <span class="bk-wsep dbw-connector" :class="{ done: step > 1 }"></span>
+          <span class="bk-wstep dbw-step" :class="{ active: step === 2, done: step > 2 }">
+            <span class="n dbw-circle"
+              ><span v-if="step > 2" class="dbw-check">&#10003;</span><span v-else>2</span></span
+            >
             <span class="dbw-label">选择并校验备份包</span>
-          </div>
-          <div class="dbw-connector" :class="{ done: step > 2 }"></div>
-          <div class="dbw-step" :class="{ active: step === 3, done: restoreDone }">
-            <div class="dbw-circle">
+          </span>
+          <span class="bk-wsep dbw-connector" :class="{ done: step > 2 }"></span>
+          <span class="bk-wstep dbw-step" :class="{ active: step === 3, done: restoreDone }">
+            <span class="n dbw-circle">
               <span v-if="restoreDone" class="dbw-check">&#10003;</span><span v-else>3</span>
-            </div>
-            <span class="dbw-label">确认并执行恢复</span>
-          </div>
+            </span>
+            <span class="dbw-label">确认与执行</span>
+          </span>
         </div>
 
-        <div class="modal-body">
+        <div class="bk-wbody">
           <!-- ═══ 步骤 1：备份来源（已配置位置 / 手动输入） ═══ -->
           <div v-show="step === 1">
             <div class="form-hint dbw-target-hint">
               选择备份包的来源：优先从已配置的备份位置浏览（不修改现有配置）；换机等临时场景可手动输入任意主机与目录。
             </div>
-            <div class="dbw-src-options">
-              <label class="dbw-src-option" :class="{ selected: sourceMode === 'configured' }">
+            <div class="bk-src-grid dbw-src-options">
+              <label
+                class="bk-srccard dbw-src-option"
+                :class="{ selected: sourceMode === 'configured', active: sourceMode === 'configured' }"
+              >
+                <span v-if="sourceMode === 'configured'" class="bk-srchook">已选</span>
                 <input v-model="sourceMode" type="radio" value="configured" class="dbw-src-radio" />
                 <div class="dbw-src-body">
-                  <div class="dbw-src-head">
-                    <span class="dbw-src-name">从已配置位置选择</span>
-                    <span class="dbw-src-desc">浏览已配置备份位置的远端备份包</span>
-                  </div>
+                  <div class="bk-srcname dbw-src-name">从已配置位置选择</div>
+                  <div class="bk-srcmeta dbw-src-desc">浏览已配置备份位置的远端备份包</div>
                   <div class="dbw-src-fields">
-                    <select v-model="selectedTargetId" class="form-input dbw-target-select" :disabled="targetsLoading">
+                    <select v-model="selectedTargetId" class="bk-select dbw-target-select" :disabled="targetsLoading">
                       <option value="all">全部位置</option>
                       <option v-for="t in targets" :key="t.id" :value="String(t.id)">
                         {{ targetOptionLabel(t) }}
@@ -53,74 +57,75 @@
                   </div>
                 </div>
               </label>
-              <label class="dbw-src-option" :class="{ selected: sourceMode === 'manual' }">
+              <label
+                class="bk-srccard dbw-src-option"
+                :class="{ selected: sourceMode === 'manual', active: sourceMode === 'manual' }"
+              >
+                <span v-if="sourceMode === 'manual'" class="bk-srchook">已选</span>
                 <input v-model="sourceMode" type="radio" value="manual" class="dbw-src-radio" />
                 <div class="dbw-src-body">
-                  <div class="dbw-src-head">
-                    <span class="dbw-src-name">手动输入</span>
-                    <span class="dbw-src-desc">临时从任意主机 / 目录拉取备份包，不保存为配置（换机场景）</span>
-                  </div>
-                  <div class="dbw-src-fields dbw-src-manual">
-                    <div class="form-row">
-                      <div class="form-group">
-                        <label class="form-label">主机 <span class="required">*</span></label>
-                        <input v-model="target.host" type="text" class="form-input" placeholder="备份机地址" />
-                      </div>
-                      <div class="form-group">
-                        <label class="form-label">端口</label>
-                        <input
-                          v-model.number="target.port"
-                          type="number"
-                          class="form-input"
-                          min="1"
-                          max="65535"
-                          placeholder="22"
-                        />
-                      </div>
-                    </div>
-                    <div class="form-row">
-                      <div class="form-group">
-                        <label class="form-label">用户名 <span class="required">*</span></label>
-                        <input v-model="target.username" type="text" class="form-input" placeholder="root" />
-                      </div>
-                      <div class="form-group">
-                        <label class="form-label">认证方式</label>
-                        <select v-model="target.auth_type" class="form-input">
-                          <option value="password">密码认证</option>
-                          <option value="key">密钥认证</option>
-                        </select>
-                      </div>
-                    </div>
-                    <div v-if="target.auth_type === 'password'" class="form-group">
-                      <label class="form-label">密码</label>
-                      <div class="dbw-pass-row">
-                        <a-input-password
-                          v-model:value="target.password"
-                          placeholder="SSH 密码"
-                          autocomplete="new-password"
-                        />
-                        <button v-if="target.password" class="btn btn-secondary btn-sm" @click="clearPassword">
-                          清除
-                        </button>
-                      </div>
-                    </div>
-                    <div v-else class="form-group">
-                      <label class="form-label">私钥路径</label>
-                      <input
-                        v-model="target.key_path"
-                        type="text"
-                        class="form-input"
-                        placeholder="/root/.ssh/id_ed25519"
-                      />
-                    </div>
-                    <div class="form-group">
-                      <label class="form-label">远端目录 <span class="required">*</span></label>
-                      <input v-model="target.remote_dir" type="text" class="form-input" placeholder="/srv/panshi-dr" />
-                      <div class="form-hint">备份包所在目录（备份配置中的 remote_dir）</div>
-                    </div>
-                  </div>
+                  <div class="bk-srcname dbw-src-name">手动输入</div>
+                  <div class="bk-srcmeta dbw-src-desc">临时从任意主机 / 目录拉取备份包，不保存为配置（换机场景）</div>
                 </div>
               </label>
+            </div>
+            <!-- 手动连接表单（restore-wizard-stepbar-manual-restyle 定稿②）：移出半幅卡横贯全宽，
+                 选中手动输入后才渲染；控件与 v-model 原样迁移（dbw-manual-fields 断言类名保留） -->
+            <div v-if="sourceMode === 'manual'" class="dbw-conn-block">
+              <div class="dbw-conn-head">连接信息</div>
+              <div class="bk-form-grid dbw-grid-4">
+                <div class="bk-field">
+                  <span class="bk-flabel">主机 <span class="required">*</span></span>
+                  <input v-model="target.host" type="text" class="bk-input" placeholder="备份机地址" />
+                </div>
+                <div class="bk-field">
+                  <span class="bk-flabel">端口</span>
+                  <input
+                    v-model.number="target.port"
+                    type="number"
+                    class="bk-input num"
+                    min="1"
+                    max="65535"
+                    placeholder="22"
+                  />
+                </div>
+                <div class="bk-field">
+                  <span class="bk-flabel">用户名 <span class="required">*</span></span>
+                  <input v-model="target.username" type="text" class="bk-input" placeholder="root" />
+                </div>
+                <div class="bk-field">
+                  <span class="bk-flabel">认证方式</span>
+                  <select v-model="target.auth_type" class="bk-select">
+                    <option value="password">密码认证</option>
+                    <option value="key">密钥认证</option>
+                  </select>
+                </div>
+              </div>
+              <div class="bk-form-grid wizard-grid">
+                <div v-if="target.auth_type === 'password'" class="bk-field">
+                  <span class="bk-flabel">密码</span>
+                  <div class="dbw-pass-row">
+                    <a-input-password
+                      v-model:value="target.password"
+                      placeholder="SSH 密码"
+                      autocomplete="new-password"
+                    />
+                    <button v-if="target.password" class="btn btn-secondary btn-sm" @click="clearPassword">清除</button>
+                  </div>
+                </div>
+                <div v-else class="bk-field">
+                  <span class="bk-flabel">私钥路径</span>
+                  <input v-model="target.key_path" type="text" class="bk-input" placeholder="/root/.ssh/id_ed25519" />
+                </div>
+                <div class="bk-field">
+                  <span class="bk-flabel">远端目录 <span class="required">*</span></span>
+                  <input v-model="target.remote_dir" type="text" class="bk-input" placeholder="/srv/panshi-dr" />
+                  <span class="bk-fhint">备份包所在目录（备份配置中的 remote_dir）</span>
+                </div>
+              </div>
+            </div>
+            <div class="bk-fhint dbw-src-foot-hint">
+              部分位置不可达时，列表可能不完整——可在此单独选择该位置重试后再进入下一步。
             </div>
             <div v-if="listError" class="dbw-error-text">{{ listError }}</div>
           </div>
@@ -379,7 +384,8 @@
           </div>
         </div>
 
-        <div class="modal-footer dbw-footer">
+        <div class="bk-wfoot dbw-footer">
+          <span class="bk-whint">恢复将清空本机数据库并写入所选备份包内容，不可撤销</span>
           <button v-if="step === 1" class="btn btn-secondary" :disabled="busy" @click="requestClose">取消</button>
           <button v-else class="btn btn-secondary" :disabled="busy || restoreDone" @click="prevStep">上一步</button>
           <div class="dbw-footer-right">
@@ -952,92 +958,196 @@ async function initSource(): Promise<void> {
 </script>
 
 <style scoped>
+/* ── 弹窗壳：设计解剖 bk-wizard（720 卡） ── */
 .dbw-modal {
-  max-width: 820px;
+  position: relative;
+  max-width: 720px;
+  background: var(--surface);
+  overflow: hidden;
+  padding: 0;
+}
+/* 表单解剖（bk-field 族）：向导 scoped 自持（D8：跨组件共享形态不入 style.css） */
+.bk-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.bk-field .bk-flabel {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+.bk-input {
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  font-size: 12.5px;
+  color: var(--fg);
+  outline: none;
+  width: 100%;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.bk-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-bg);
+}
+.bk-input.num {
+  width: 100%;
+  font-family: var(--font-mono);
+}
+.bk-select {
+  height: 32px;
+  padding: 0 28px 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%), var(--surface);
+  background-position:
+    calc(100% - 15px) 13px,
+    calc(100% - 10px) 13px;
+  background-size:
+    5px 5px,
+    5px 5px;
+  background-repeat: no-repeat;
+  font-family: inherit;
+  font-size: 12.5px;
+  color: var(--fg);
+  outline: none;
+  appearance: none;
+  width: 100%;
+}
+.bk-fhint {
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.dbw-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--muted);
+  border-radius: var(--radius-sm, 4px);
+  z-index: 1;
+}
+.dbw-close:hover {
+  background: var(--bg);
+  color: var(--fg);
 }
 
-/* ── 步骤指示条 ── */
-.dbw-steps {
+/* ── 三步条（bk-wsteps 解剖 + 既有 dbw-step 断言类名别名） ── */
+.bk-wsteps {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 16px 20px 4px;
+  gap: 10px;
+  /* 右侧 48px 为 × 关闭钮预留区位（restore-wizard-stepbar-manual-restyle 修复①）：
+     弹性分隔线自动收缩，内容任何宽度下不与 absolute 悬浮的 ×（right:12 + 28px）重叠 */
+  padding: 14px 48px 14px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--accent-bg);
 }
 .dbw-step {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
+  font-size: 12.5px;
+  color: var(--muted);
 }
 .dbw-circle {
-  width: 26px;
-  height: 26px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
-  border: 2px solid var(--border);
+  border: 1px solid var(--border);
   background: var(--surface);
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
   flex-shrink: 0;
   transition:
     border-color 0.2s,
     background 0.2s,
     color 0.2s;
 }
-.dbw-step.active .dbw-circle {
-  border-color: var(--accent);
+.dbw-step.active {
   color: var(--accent);
-  background: oklch(56% 0.16 210 / 8%);
+  font-weight: 600;
+}
+.dbw-step.active .dbw-circle {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
 }
 .dbw-step.done .dbw-circle {
-  border-color: var(--success);
-  background: var(--success);
-  color: #fff;
+  background: oklch(55% 0.15 145 / 12%);
+  border-color: oklch(55% 0.15 145 / 35%);
+  color: var(--success);
 }
 .dbw-check {
   font-size: 12px;
   line-height: 1;
 }
 .dbw-label {
-  font-size: 13px;
-  color: var(--muted);
+  font-size: 12.5px;
+  color: inherit;
   white-space: nowrap;
 }
 .dbw-step.active .dbw-label {
-  color: var(--fg);
   font-weight: 600;
 }
-.dbw-connector {
-  width: 48px;
-  height: 2px;
+.bk-wsep {
+  flex: 1;
+  height: 1px;
   background: var(--border);
-  border-radius: 1px;
 }
 .dbw-connector.done {
-  background: var(--success);
+  background: oklch(55% 0.15 145 / 35%);
 }
 
-/* ── 步骤 1 ── */
+/* ── 步骤体（bk-wbody） ── */
+.bk-wbody {
+  padding: 20px;
+  /* 85vh 上限内的滚动层（theme .modal-body 同角色）：修复长列表步骤内容被 overflow:hidden 裁掉的显示不全 */
+  flex: 1;
+  overflow-y: auto;
+}
 .dbw-target-hint {
   margin-bottom: 14px;
 }
 
-/* ── 步骤 1：备份来源单选卡片 ── */
-.dbw-src-options {
-  display: flex;
-  flex-direction: column;
+/* ── 步骤 1：备份来源单选卡（bk-src-grid / bk-srccard 解剖；卡内保留交互字段） ── */
+.bk-src-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 12px;
+  align-items: start;
 }
 .dbw-src-option {
+  position: relative;
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: 14px 16px;
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius-lg, 8px);
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 8px);
   background: var(--surface);
   cursor: pointer;
   transition: all 0.15s;
@@ -1045,34 +1155,37 @@ async function initSource(): Promise<void> {
 .dbw-src-option:hover {
   border-color: oklch(56% 0.16 210 / 50%);
 }
+.dbw-src-option.active,
 .dbw-src-option.selected {
-  border-color: oklch(56% 0.16 210);
-  box-shadow: 0 0 0 3px oklch(56% 0.16 210 / 15%);
-  background: oklch(56% 0.16 210 / 4%);
+  border-color: var(--accent);
+  background: var(--accent-bg);
 }
 .dbw-src-radio {
-  margin-top: 3px;
-  accent-color: var(--accent);
-  flex-shrink: 0;
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
 }
 .dbw-src-body {
   flex: 1;
   min-width: 0;
 }
-.dbw-src-head {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.dbw-src-name {
-  font-size: 14px;
+.bk-srcname {
+  font-size: 13px;
   font-weight: 600;
   color: var(--fg);
 }
-.dbw-src-desc {
-  font-size: 12px;
+.bk-srcmeta {
+  margin-top: 4px;
+  font-size: 11.5px;
   color: var(--muted);
+  line-height: 1.6;
+}
+.bk-srchook {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  font-size: 11px;
+  color: var(--accent);
 }
 .dbw-src-fields {
   margin-top: 10px;
@@ -1081,16 +1194,57 @@ async function initSource(): Promise<void> {
   gap: 10px;
   transition: opacity 0.15s;
 }
-.dbw-src-manual {
-  display: block;
+/* bk-form-grid 基类：display:grid 本体只在 DbBackupCard scoped 内定义（.bk-form-grid 本体），
+   向导此前只有列定义没有 display —— 手动卡旧版「两列」实际一直单列堆叠（本次重构暴露并修复） */
+.bk-form-grid {
+  display: grid;
 }
-/* 未选中的来源卡：内部字段降透明且不可交互（选中卡描边 + 光晕，未选组降透明联动） */
+.bk-form-grid.wizard-grid {
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 12px;
+}
+/* 未选中的来源卡：内部字段降透明且不可交互（选中卡描边 + 淡底，未选组降透明联动） */
 .dbw-src-option:not(.selected) .dbw-src-fields {
   opacity: 0.45;
   pointer-events: none;
 }
+
+/* ── 手动连接信息区（restore-wizard-stepbar-manual-restyle 定稿②）：
+      来源卡只做模式选择，表单移出半幅卡横贯全宽；选中手动输入后渲染 ── */
+.dbw-conn-block {
+  margin-top: 12px;
+  padding: 14px 16px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 8px);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.dbw-conn-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+.dbw-conn-head::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+.dbw-grid-4 {
+  grid-template-columns: 2fr 0.7fr 1.3fr 1fr;
+  gap: 10px 12px;
+}
 .dbw-target-select {
-  max-width: 320px;
+  max-width: 100%;
+}
+.dbw-src-foot-hint {
+  margin-top: 12px;
 }
 .dbw-src-hint {
   font-size: 12px;
@@ -1474,9 +1628,19 @@ async function initSource(): Promise<void> {
   color: var(--success);
 }
 
-/* ── 底部按钮 ── */
-.dbw-footer {
-  justify-content: space-between;
+/* ── 底部按钮区（bk-wfoot：左不可撤销 hint + 右动作组） ── */
+.bk-wfoot {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--border);
+}
+.bk-whint {
+  margin-right: auto;
+  font-size: 11.5px;
+  color: var(--muted);
 }
 .dbw-footer-right {
   display: flex;
