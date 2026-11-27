@@ -43,6 +43,7 @@ const PAGES: Array<[string, string]> = [
   ['EdgeImport.vue', 'edge-import.html'],
   ['DatabaseManagement.vue', 'database-management.html'],
   ['DbMigrationPage.vue', 'db-migration.html'],
+  ['BackupManagement.vue', 'backup-dr.html'],
 ]
 
 function read(file: string): string {
