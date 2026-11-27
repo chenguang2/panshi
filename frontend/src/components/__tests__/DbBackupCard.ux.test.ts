@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
-import { message, Tabs } from 'ant-design-vue'
+import { message } from 'ant-design-vue'
 import { formatDateTime } from '@/utils/format'
 import DbBackupCard from '../DbBackupCard.vue'
 import DbBackupRestoreWizard from '../DbBackupRestoreWizard.vue'
@@ -132,7 +132,7 @@ async function mountCard(
   })
   mockGetHistory.mockResolvedValue(history)
   const wrapper = mount(DbBackupCard, {
-    global: { stubs: { ...stubs, 'a-table': aTableStub }, components: { 'a-tabs': Tabs, 'a-tab-pane': Tabs.TabPane } },
+    global: { stubs: { ...stubs, 'a-table': aTableStub } },
   })
   await flushPromises()
   await flushPromises()
@@ -146,6 +146,14 @@ function findButton(wrapper: ReturnType<typeof mount>, text: string) {
 /** 作用域内按钮查找（常驻层/pane 局部断言用） */
 function btnIn(scope: { findAll(selector: string): Array<{ text(): string }> }, text: string) {
   return scope.findAll('button').filter((b) => b.text().includes(text))[0]
+}
+
+/** 状态筛选 chips（#85 全站形态）点击助手 */
+async function clickStatusChip(wrapper: ReturnType<typeof mount>, label: string): Promise<void> {
+  const chip = wrapper.findAll('.f-chip.chip-status').find((c) => c.text().includes(label))
+  expect(chip, `状态 chip「${label}」应存在`).toBeDefined()
+  await chip!.trigger('click')
+  await flushPromises()
 }
 
 function runConfirm(wrapper: ReturnType<typeof mount>) {
@@ -396,7 +404,7 @@ describe('M9 轮询静默降级与兜底轮询', () => {
       )
       mockGetHistory.mockResolvedValue(emptyHistory)
       const wrapper = mount(DbBackupCard, {
-        global: { stubs, components: { 'a-tabs': Tabs, 'a-tab-pane': Tabs.TabPane } },
+        global: { stubs },
       })
       await tick(0)
       expect(wrapper.find('.dbb-poll-hint').exists()).toBe(false)
@@ -446,7 +454,7 @@ describe('M9 轮询静默降级与兜底轮询', () => {
       mockGetConfig.mockResolvedValue(busyResp)
       mockGetHistory.mockResolvedValue(emptyHistory)
       const wrapper = mount(DbBackupCard, {
-        global: { stubs, components: { 'a-tabs': Tabs, 'a-tab-pane': Tabs.TabPane } },
+        global: { stubs },
       })
       await tick(0)
       const cfgCalls = mockGetConfig.mock.calls.length
@@ -524,33 +532,34 @@ describe('M5 历史筛选与失败原因内联展开', () => {
     expect(text).toContain('连接超时')
   })
 
-  it('筛选：状态=失败 → 2 条；加触发=手动 → 1 条；清状态 → 1 条（页码重置）', async () => {
+  it('筛选：状态=失败 → 2 条；加触发=手动 → 1 条；清状态 → 1 条（页码重置；窗口池挂载期已建，chips 复用不重发请求）', async () => {
     const wrapper = await mountCard({}, mixed)
-    const selects = wrapper.findAll('.dbb-hist-filter')
-    expect(selects.length).toBe(2)
-    await selects[0].setValue('failed')
-    await flushPromises()
+    // 挂载期：loadHistory(1,20) + 窗口池(1,100)（total=3 → 单页补齐，共 2 次调用）
     expect(mockGetHistory).toHaveBeenCalledWith(1, 100)
+    const callsAtMount = mockGetHistory.mock.calls.length
+    await clickStatusChip(wrapper, '失败')
     expect(wrapper.findAll('.dbb-hist-table .ant-table-tbody tr.ant-table-row').length).toBe(2)
-    await selects[1].setValue('manual')
+    // 触发筛选保留下拉
+    await wrapper.find('select.dbb-hist-filter').setValue('manual')
     await flushPromises()
     let rows = wrapper.findAll('.dbb-hist-table .ant-table-tbody tr.ant-table-row')
     expect(rows.length).toBe(1)
     expect(wrapper.find('.dbb-hist-table').text()).toContain('pkg_2.tar.gz')
-    await selects[0].setValue('all')
-    await flushPromises()
+    // 清状态（保留触发筛选）：chips 复用窗口池，不重发历史请求
+    await clickStatusChip(wrapper, '全部')
     rows = wrapper.findAll('.dbb-hist-table .ant-table-tbody tr.ant-table-row')
     expect(rows.length).toBe(1)
     expect(wrapper.find('.dbb-hist-table').text()).toContain('pkg_2.tar.gz')
+    expect(mockGetHistory.mock.calls.length).toBe(callsAtMount)
   })
 
   it('清空全部筛选恢复服务端分页（不再以 200 拉取）', async () => {
     const wrapper = await mountCard({}, mixed)
-    const selects = wrapper.findAll('.dbb-hist-filter')
-    await selects[0].setValue('failed')
+    await clickStatusChip(wrapper, '失败')
+    await wrapper.find('select.dbb-hist-filter').setValue('manual')
     await flushPromises()
-    await selects[0].setValue('all')
-    await selects[1].setValue('all')
+    await clickStatusChip(wrapper, '全部')
+    await wrapper.find('select.dbb-hist-filter').setValue('all')
     await flushPromises()
     const calls = mockGetHistory.mock.calls
     expect(calls[calls.length - 1]).toEqual([1, 20])
@@ -635,7 +644,7 @@ describe('M10 行内停用确认（ux 补充：启用方向直通）', () => {
 describe('M12 保存按钮贴近配置表单', () => {
   it('保存按钮位于策略区标题行，常驻层含主操作但不含保存（Tab 化收口）', async () => {
     const wrapper = await mountCard()
-    const policyPane = wrapper.findAll('.ant-tabs-tabpane')[1]
+    const policyPane = wrapper.find('.dbb-pane-policy')
     const titleRow = policyPane.find('.dbb-section-title.dbb-title-row')
     expect(titleRow.exists()).toBe(true)
     expect(titleRow.text()).toContain('保存全局配置')
@@ -793,20 +802,21 @@ describe('M5 筛选拉取受后端 page_size≤100 约束', () => {
         })),
       },
     })
-    const wrapper = await mountCard()
-    // mountCard 会用默认 lastRun 覆盖实现，须在其后设置分页实现
+    // 分页实现须在挂载前就位：挂载期即拉取 chips 计数窗口池（页齐 100、上限 200）
+    mockGetConfig.mockResolvedValue({ data: { config: makeConfig(), status: makeStatus() } })
     mockGetHistory.mockImplementation((p: number) =>
       Promise.resolve(p === 1 ? page(1, [1, 2]) : p === 2 ? page(2, [3]) : page(3, [])),
     )
-    const selects = wrapper.findAll('.dbb-hist-filter')
-    await selects[0].setValue('failed')
+    const wrapper = mount(DbBackupCard, { global: { stubs: { ...stubs, 'a-table': aTableStub } } })
+    await flushPromises()
     await flushPromises()
     expect(mockGetHistory).toHaveBeenCalledWith(1, 100)
     expect(mockGetHistory).toHaveBeenCalledWith(2, 100)
-    // 150 条 total 但池上限 200：两页后 3 条即停（无更多）
+    // 激活筛选复用窗口池（3 条 failed 全命中），pkg_3 可见
+    await clickStatusChip(wrapper, '失败')
     expect(wrapper.find('.dbb-hist-table').text()).toContain('pkg_3.tar.gz')
-    // 清空筛选 → 恢复服务端分页（impl 第 1 页的 2 条记录），不再显示筛选视图
-    await selects[0].setValue('all')
+    // 清空筛选 → 恢复服务端分页（第 1 页的 2 条记录），不再显示筛选视图
+    await clickStatusChip(wrapper, '全部')
     await flushPromises()
     const t = wrapper.find('.dbb-hist-table')
     expect(t.exists()).toBe(true)
@@ -816,16 +826,14 @@ describe('M5 筛选拉取受后端 page_size≤100 约束', () => {
 
   it('筛选无匹配时显示差异化空态文案', async () => {
     const wrapper = await mountCard()
-    const selects = wrapper.findAll('.dbb-hist-filter')
-    await selects[0].setValue('failed')
-    await flushPromises()
+    await clickStatusChip(wrapper, '失败')
     expect(wrapper.find('.dbb-target-empty').text()).toContain('没有匹配的备份记录')
   })
 })
 
 // ═══════════ 分页双模式接线（a-table change 事件 + paginationProps 工厂） ═══════════
 
-describe('备份历史分页双模式接线', () => {
+describe('备份历史分页双模式接线（外置 ListPager + :pagination="false"）', () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })
@@ -853,67 +861,76 @@ describe('备份历史分页双模式接线', () => {
     }
   }
 
-  it('无筛选翻页走后端：a-table change 写回页码并按新页请求（page=2, page_size=20）', async () => {
-    const wrapper = await mountCard({}, page(1, [1]))
+  async function clickPagerPage(wrapper: ReturnType<typeof mount>, n: string): Promise<void> {
+    const btn = wrapper.findAll('.l5-pager .p-btn').find((b) => b.text() === n)
+    expect(btn, `ListPager 页码「${n}」应存在`).toBeDefined()
+    await btn!.trigger('click')
+    await flushPromises()
+    await flushPromises()
+  }
+
+  it('无筛选翻页走后端：ListPager change 写回页码并按新页请求（page=2, page_size=20）', async () => {
+    mockGetConfig.mockResolvedValue({ data: { config: makeConfig(), status: makeStatus() } })
     mockGetHistory.mockImplementation((p: number) =>
       Promise.resolve(p === 1 ? page(1, [1]) : p === 2 ? page(2, [2]) : page(3, [3])),
     )
-    await wrapper
-      .findAll('.ant-pagination-item')
-      .find((i) => i.text() === '2')!
-      .trigger('click')
+    const wrapper = mount(DbBackupCard, { global: { stubs: { ...stubs, 'a-table': aTableStub } } })
     await flushPromises()
     await flushPromises()
+    await clickPagerPage(wrapper, '2')
     expect(mockGetHistory).toHaveBeenLastCalledWith(2, 20)
     expect(wrapper.find('.dbb-hist-table').text()).toContain('pkg_002.tar.gz')
   })
 
-  it('筛选翻页本地切片：change 只同步受控页码，不重发历史请求', async () => {
+  it('筛选翻页本地切片：ListPager 只同步受控页码，不重发历史请求', async () => {
     const big = page(
       1,
       Array.from({ length: 50 }, (_, i) => i + 1),
       50,
       'failed',
     )
-    const wrapper = await mountCard()
+    mockGetConfig.mockResolvedValue({ data: { config: makeConfig(), status: makeStatus() } })
     mockGetHistory.mockResolvedValue(big)
-    await wrapper.findAll('.dbb-hist-filter')[0].setValue('failed')
+    const wrapper = mount(DbBackupCard, { global: { stubs: { ...stubs, 'a-table': aTableStub } } })
     await flushPromises()
-    // 池 50 条全部命中筛选 → a-table 本地 20/页 切片
+    await flushPromises()
+    // 池 50 条全部命中筛选 → 本地 20/页 切片
+    await clickStatusChip(wrapper, '失败')
     expect(wrapper.findAll('.dbb-hist-table .ant-table-tbody tr.ant-table-row').length).toBe(20)
     const callsAfterPool = mockGetHistory.mock.calls.length
-    await wrapper
-      .findAll('.ant-pagination-item')
-      .find((i) => i.text() === '2')!
-      .trigger('click')
-    await flushPromises()
+    await clickPagerPage(wrapper, '2')
     expect(wrapper.findAll('.dbb-hist-table .ant-table-tbody tr.ant-table-row').length).toBe(20)
     expect(wrapper.find('.dbb-hist-table').text()).toContain('pkg_021.tar.gz')
     expect(mockGetHistory.mock.calls.length).toBe(callsAfterPool)
   })
 })
 
-// ═══════════ Tab 化改版（db-backup-page-tabs）组 1：常驻层与 Tabs 骨架 ═══════════
+// ═══════════ 改版（backup-dr-page-restyle）组 1：常驻层与 bk-tabs 骨架 ═══════════
 
-describe('组1 常驻层与 Tabs 骨架', () => {
+describe('组1 常驻层与 bk-tabs 骨架', () => {
   function tabBar(wrapper: ReturnType<typeof mount>) {
-    return wrapper.findAll('.ant-tabs-tab')
+    return wrapper.findAll('.bk-tab')
   }
 
   async function clickTab(wrapper: ReturnType<typeof mount>, name: string): Promise<void> {
-    const tab = tabBar(wrapper).find((t) => t.text() === name)
+    const tab = tabBar(wrapper).find((t) => t.text().includes(name))
     expect(tab, `Tab「${name}」应存在`).toBeDefined()
     await tab!.trigger('click')
     await settle(wrapper)
   }
 
-  it('1.1 三 Tab 命名正确且默认激活「备份位置」', async () => {
+  it('1.1 三 Tab 命名正确（带计数角标）且默认激活「备份位置」', async () => {
     const wrapper = await mountCard()
-    expect(tabBar(wrapper).map((t) => t.text())).toEqual(['备份位置', '策略与保留', '备份历史'])
-    expect(wrapper.find('.ant-tabs-tab-active').text()).toBe('备份位置')
+    const tabs = tabBar(wrapper).map((t) => t.text())
+    expect(tabs[0]).toContain('备份位置')
+    expect(tabs[1]).toBe('策略与保留')
+    expect(tabs[2]).toContain('备份历史')
+    // 位置计数角标
+    expect(tabs[0]).toContain('2')
+    expect(wrapper.find('.bk-tab.active').text()).toContain('备份位置')
   })
 
-  it('1.1 常驻层包含状态四格、立即备份、刷新、恢复数据主入口（不再有大标题）', async () => {
+  it('1.1 常驻层包含状态四格、全局动作区（立即备份 / 刷新 / 恢复数据）与 zone-hint（不再有大标题）', async () => {
     const wrapper = await mountCard()
     const persistent = wrapper.find('.dbb-persistent')
     expect(persistent.exists()).toBe(true)
@@ -921,6 +938,7 @@ describe('组1 常驻层与 Tabs 骨架', () => {
     expect(btnIn(persistent, '立即备份').exists()).toBe(true)
     expect(btnIn(persistent, '刷新').exists()).toBe(true)
     expect(btnIn(persistent, '恢复数据…').exists()).toBe(true)
+    expect(persistent.find('.bk-zone-hint').exists()).toBe(true)
     expect(persistent.find('h3').exists()).toBe(false)
   })
 
@@ -948,20 +966,65 @@ describe('组1 常驻层与 Tabs 骨架', () => {
     expect(mockShowOverlay).not.toHaveBeenCalled()
   })
 
-  it('1.3 防退化：访问过的 pane 签名内容常驻 DOM（不销毁）', async () => {
+  it('1.3 防退化：三 pane v-show 保活——签名内容常驻 DOM（不销毁）', async () => {
     const wrapper = await mountCard()
     await clickTab(wrapper, '备份历史')
     expect(wrapper.find('.dbb-target-table').exists()).toBe(true)
     expect(wrapper.find('input.dbb-interval-input').exists()).toBe(true)
     expect(wrapper.find('.dbb-hist-filter').exists()).toBe(true)
   })
+
+  it('1.4 状态 chips 带窗口池真实计数（挂载期建池，与列表展示同源）', async () => {
+    const items = [
+      {
+        id: 1,
+        started_at: '2026-09-30T10:00:00',
+        finished_at: null,
+        status: 'success',
+        trigger: 'scheduled',
+        package_name: 'a.tar.gz',
+        file_size: 1,
+        duration_ms: 1,
+        error: null,
+        targets: [],
+      },
+      {
+        id: 2,
+        started_at: '2026-09-30T09:00:00',
+        finished_at: null,
+        status: 'failed',
+        trigger: 'manual',
+        package_name: null,
+        file_size: null,
+        duration_ms: 1,
+        error: 'x',
+        targets: [],
+      },
+      {
+        id: 3,
+        started_at: '2026-09-30T08:00:00',
+        finished_at: null,
+        status: 'partial',
+        trigger: 'manual',
+        package_name: 'c.tar.gz',
+        file_size: 1,
+        duration_ms: 1,
+        error: null,
+        targets: [],
+      },
+    ]
+    const wrapper = await mountCard({}, { data: { total: 3, page: 1, page_size: 20, items } })
+    await clickTab(wrapper, '备份历史')
+    const chips = wrapper.findAll('.f-chip.chip-status').map((c) => c.text())
+    expect(chips).toEqual(['全部3', '成功1', '部分成功1', '失败1'])
+  })
 })
 
-// ═══════════ Tab 化改版（db-backup-page-tabs）组 2：徽标跳回与入口收口 ═══════════
+// ═══════════ 改版（backup-dr-page-restyle）组 2：徽标跳回与入口收口 ═══════════
 
 describe('组2 徽标跳回与入口收口', () => {
   async function makeDirty(wrapper: ReturnType<typeof mount>): Promise<void> {
-    const tab = wrapper.findAll('.ant-tabs-tab').find((t) => t.text() === '策略与保留')
+    const tab = wrapper.findAll('.bk-tab').find((t) => t.text().includes('策略与保留'))
     await tab!.trigger('click')
     await settle(wrapper)
     await wrapper.find('input.dbb-interval-input').setValue('45')
@@ -970,7 +1033,7 @@ describe('组2 徽标跳回与入口收口', () => {
   it('2.1 历史 Tab 下常驻层徽标可见，点击跳回「策略与保留」', async () => {
     const wrapper = await mountCard()
     await makeDirty(wrapper)
-    const histTab = wrapper.findAll('.ant-tabs-tab').find((t) => t.text() === '备份历史')
+    const histTab = wrapper.findAll('.bk-tab').find((t) => t.text().includes('备份历史'))
     await histTab!.trigger('click')
     await settle(wrapper)
     const badge = wrapper.find('.dbb-persistent .dbb-dirty-badge')
@@ -978,13 +1041,13 @@ describe('组2 徽标跳回与入口收口', () => {
     expect(badge.text()).toContain('有未保存修改')
     await badge.trigger('click')
     await settle(wrapper)
-    expect(wrapper.find('.ant-tabs-tab-active').text()).toBe('策略与保留')
+    expect(wrapper.find('.bk-tab.active').text()).toContain('策略与保留')
   })
 
   it('2.1 徽标不在 pane 内（已上提常驻层）', async () => {
     const wrapper = await mountCard()
     await makeDirty(wrapper)
-    expect(wrapper.find('.ant-tabs-tabpane .dbb-dirty-badge').exists()).toBe(false)
+    expect(wrapper.find('.dbb-pane-policy .dbb-dirty-badge').exists()).toBe(false)
     expect(wrapper.find('.dbb-persistent .dbb-dirty-badge').exists()).toBe(true)
   })
 
@@ -996,10 +1059,11 @@ describe('组2 徽标跳回与入口收口', () => {
     expect(wizard.props('visible')).toBe(true)
   })
 
-  it('2.3 页面结构：Tab 容器为 a-tabs 且无手写 v-if Tab（D1 结构钉死）', async () => {
+  it('2.3 页面结构：Tab 容器为 bk-tabs 条带且三 pane v-show 保活（D1 结构钉死）', async () => {
     const wrapper = await mountCard()
-    expect(wrapper.find('.dbb-tabs').exists()).toBe(true)
-    expect(wrapper.findAll('.ant-tabs-tabpane').length).toBe(3)
-    // sticky 为样式表声明，jsdom 不加载组件 CSS——真实页面验收（3.3）核对
+    expect(wrapper.find('.bk-tabs').exists()).toBe(true)
+    expect(wrapper.findAll('.bk-pane').length).toBe(3)
+    expect(wrapper.find('.dbb-tabs').exists()).toBe(false)
+    // sticky 为样式表声明，jsdom 不加载组件 CSS——真机 parity（7.3）核对
   })
 })

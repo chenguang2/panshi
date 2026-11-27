@@ -1,369 +1,474 @@
 <template>
-  <div class="card db-backup-card">
-    <!-- ═══ 常驻状态操作层（任何 Tab 可见；sticky 化，D2/D6：无大标题） ═══ -->
+  <div class="l5-card db-backup-card">
+    <!-- ═══ 工作台卡头：页面私有 bk-tabs 条带（D1：替换 a-tabs；Tab 状态不进 URL） ═══ -->
+    <div class="bk-tabs">
+      <button class="bk-tab" :class="{ active: activeTab === 'targets' }" @click="activeTab = 'targets'">
+        备份位置<span class="bk-tabn">{{ targets.length }}</span>
+      </button>
+      <button class="bk-tab" :class="{ active: activeTab === 'policy' }" @click="activeTab = 'policy'">
+        策略与保留
+      </button>
+      <button class="bk-tab" :class="{ active: activeTab === 'history' }" @click="activeTab = 'history'">
+        备份历史<span
+          v-if="historyDotVisible"
+          class="bk-dot dbb-history-dot"
+          title="最近一次备份失败，点击查看原因"
+        ></span
+        ><span class="bk-tabn">{{ historyTabCount }}</span>
+      </button>
+    </div>
+
+    <!-- ═══ 常驻层（sticky）：全局动作区 bk-tabbar + 四格统计 / 提示行 / 运行 hint / 错误横幅（跨 pane 常驻） ═══ -->
     <div class="dbb-persistent">
-      <div class="dbb-persistent-main">
-        <div class="dbb-stats">
-          <div class="dbb-stat">
-            <div class="dbb-stat-label">最近成功备份</div>
-            <div class="dbb-stat-value" :class="{ 'dbb-muted': !lastSuccessAt }">
+      <div class="bk-tabbar">
+        <span class="bk-zone-hint">每轮备份将同一备份包推送至所有启用位置；单个位置失败不影响其余位置</span>
+        <button
+          v-if="isDirty"
+          class="bk-dirty dbb-dirty-badge"
+          title="有未保存修改，点击返回「策略与保留」"
+          @click="goToPolicyTab"
+        >
+          有未保存修改
+        </button>
+        <span class="t-spacer"></span>
+        <button class="tool-btn" :disabled="configLoading" @click="requestRefresh">
+          <StrokeIcon name="rotate" :size="13" />{{ configLoading ? '刷新中…' : '刷新' }}
+        </button>
+        <!-- 危险流入口：红色描边（向导内最终「执行恢复」为 btn-danger 实心，形成入口→确认的递进） -->
+        <button class="bk-danger-outline" :disabled="running" @click="openWizard">
+          <svg
+            width="12"
+            height="12"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M12 3v12M7 10l5 5 5-5" />
+            <path d="M4 21h16" /></svg
+          >恢复数据…
+        </button>
+        <button
+          class="btn btn-primary btn-sm"
+          :disabled="runDisabled"
+          :title="runBlockedReason"
+          :aria-label="runBlockedReason || undefined"
+          @click="requestRunNow"
+        >
+          <StrokeIcon name="rotate" :size="12" />{{ running ? '备份中…' : '立即备份' }}
+        </button>
+        <span v-if="loaded && enabledTargetCount === 0" class="dbb-run-blocked-hint">{{ runBlockedReason }}</span>
+      </div>
+      <div class="bk-persist-body">
+        <div class="bk-stats dbb-stats">
+          <div class="bk-stat dbb-stat">
+            <span class="bk-slabel dbb-stat-label">最近成功备份</span>
+            <span class="bk-svalue dbb-stat-value" :class="{ 'dbb-muted': !lastSuccessAt }">
               {{ lastSuccessAt ? formatDateTime(lastSuccessAt) : '从未备份' }}
-            </div>
+            </span>
           </div>
-          <div class="dbb-stat">
-            <div class="dbb-stat-label">下一轮预计</div>
-            <div class="dbb-stat-value" :class="{ 'dbb-muted': !nextRunText }">{{ nextRunText }}</div>
+          <div class="bk-stat dbb-stat">
+            <span class="bk-slabel dbb-stat-label">下一轮预计</span>
+            <span class="bk-svalue dbb-stat-value" :class="{ 'dbb-muted': !nextRunText }">{{ nextRunText }}</span>
           </div>
-          <div class="dbb-stat">
-            <div class="dbb-stat-label">最近状态</div>
-            <div class="dbb-stat-value">
+          <div class="bk-stat dbb-stat">
+            <span class="bk-slabel dbb-stat-label">最近状态</span>
+            <span class="bk-svalue dbb-stat-value">
               <span v-if="inProgress" class="badge badge-warning"><span class="dbb-spin"></span>备份进行中</span>
-              <span v-else-if="lastStatus" :class="statusBadgeClass(lastStatus)">{{
-                statusBadgeText(lastStatus)
-              }}</span>
+              <span v-else-if="lastStatus" class="pill" :class="statusPillClass(lastStatus)">
+                <span class="dot"></span>{{ statusBadgeText(lastStatus) }}
+              </span>
               <span v-else class="dbb-muted">尚未运行</span>
-            </div>
+            </span>
           </div>
-          <div class="dbb-stat dbb-stat-schedule">
-            <div class="dbb-stat-label">定时调度</div>
-            <div class="dbb-stat-value">
+          <div class="bk-stat dbb-stat dbb-stat-schedule">
+            <span class="bk-slabel dbb-stat-label">定时调度</span>
+            <span class="bk-svalue dbb-stat-value">
               <span v-if="suspendedReason" class="badge badge-warning">{{ suspendedReason }}</span>
               <span v-else :class="enabled ? 'badge badge-success' : 'badge badge-neutral'">{{
                 enabled ? '已启用' : '未启用'
               }}</span>
-            </div>
+            </span>
           </div>
         </div>
-        <div class="dbb-persistent-ops">
-          <span v-if="statusHint" class="dbb-status-hint">{{ statusHint }}</span>
-          <span v-if="pollHint" class="dbb-poll-hint">{{ pollHint }}</span>
-          <button
-            v-if="isDirty"
-            class="dbb-dirty-badge"
-            title="有未保存修改，点击返回「策略与保留」"
-            @click="goToPolicyTab"
-          >
-            有未保存修改
-          </button>
-          <button class="btn btn-secondary btn-sm" :disabled="configLoading" @click="requestRefresh">
-            {{ configLoading ? '刷新中…' : '刷新' }}
-          </button>
-          <button
-            class="btn btn-primary btn-sm"
-            :disabled="runDisabled"
-            :title="runBlockedReason"
-            :aria-label="runBlockedReason || undefined"
-            @click="requestRunNow"
-          >
-            {{ running ? '备份中…' : '立即备份' }}
-          </button>
-          <span v-if="loaded && enabledTargetCount === 0" class="dbb-run-blocked-hint">{{ runBlockedReason }}</span>
-          <!-- 危险流入口：红色描边（向导内最终「执行恢复」为 btn-danger 实心，形成入口→确认的递进） -->
-          <button class="btn btn-danger-outline btn-sm" @click="openWizard">恢复数据…</button>
+        <div v-if="statusHint || pollHint" class="bk-hints">
+          <span v-if="statusHint" class="dbb-status-hint bk-hint-warn">{{ statusHint }}</span>
+          <span v-if="pollHint" class="dbb-poll-hint bk-hint-muted">{{ pollHint }}</span>
         </div>
-      </div>
-      <div v-if="running" class="form-hint dbb-run-expectation">
-        正在打包并推送到 {{ enabledTargetCount }} 个启用位置，约需 1–2 分钟，请勿离开页面
-      </div>
-      <div v-if="config?.last_error" class="dbb-error" :class="{ expanded: errorExpanded }">
-        <div
-          class="dbb-error-head"
-          role="button"
-          tabindex="0"
-          @click="toggleError"
-          @keydown.enter.prevent="toggleError"
-          @keydown.space.prevent="toggleError"
-        >
-          <span class="dbb-error-flag">&#9888;</span>
-          <span class="dbb-error-line">{{ errorHead }}</span>
-          <span class="dbb-error-toggle">{{ errorExpanded ? '收起' : '展开' }}</span>
+        <div v-if="running" class="bk-run-hint dbb-run-expectation">
+          <StrokeIcon name="rotate" :size="13" />正在打包并推送到 {{ enabledTargetCount }} 个启用位置，约需 1–2
+          分钟，请勿离开页面
         </div>
-        <pre v-if="errorExpanded" class="dbb-error-detail">{{ config.last_error }}</pre>
+        <div v-if="config?.last_error" class="bk-errbar dbb-error" :class="{ expanded: errorExpanded }">
+          <div
+            class="bk-errhead dbb-error-head"
+            role="button"
+            tabindex="0"
+            @click="toggleError"
+            @keydown.enter.prevent="toggleError"
+            @keydown.space.prevent="toggleError"
+          >
+            <span class="bk-errflag dbb-error-flag">&#9888;</span>
+            <span class="bk-errline dbb-error-line">{{ errorHead }}</span>
+            <span class="bk-errtoggle dbb-error-toggle">{{ errorExpanded ? '收起' : '展开' }}</span>
+          </div>
+          <pre v-if="errorExpanded" class="dbb-error-detail">{{ config.last_error }}</pre>
+        </div>
       </div>
     </div>
 
-    <div class="card-body">
-      <!-- 适用性空态：注册表中无 SQLite 连接时整卡不适用 -->
-      <div v-if="loaded && !applicable" class="empty-state">
+    <!-- 适用性空态：注册表中无 SQLite 连接时整卡不适用 -->
+    <div v-if="loaded && !applicable" class="bk-pane">
+      <div class="empty-state">
         <div class="empty-state-icon">&#128190;</div>
         <p>
           不适用（无已注册的 SQLite 数据库）<template v-if="statusReason">——{{ statusReason }}</template>
         </p>
       </div>
+    </div>
 
-      <template v-else>
-        <!-- ═══ Tab 化内容区（D1：a-tabs 默认行为 pane 不销毁；D4：默认「备份位置」，Tab 状态不进 URL） ═══ -->
-        <a-tabs v-model:activeKey="activeTab" class="dbb-tabs">
-          <a-tab-pane key="targets" tab="备份位置" force-render>
-            <!-- ═══ 备份位置 Tab（默认页） ═══ -->
-            <div class="dbb-section-title dbb-title-row">
-              <span class="dbb-title-row-text">
-                备份位置<span class="section-count">{{ targets.length }}</span>
-              </span>
-              <button class="btn btn-primary btn-sm" @click="openCreateTarget">新增位置</button>
-            </div>
-            <div class="dbb-zone-hint">每轮备份将同一备份包推送至所有启用位置；单个位置失败不影响其余位置</div>
-            <div v-if="targets.length === 0" class="dbb-target-empty">
-              尚未配置备份位置——点击「＋ 新增位置」添加第一个远端目标
-            </div>
-            <template v-else>
-              <div class="table-shell">
-                <table class="grid dbb-target-table">
-                  <thead>
-                    <tr>
-                      <th class="col-enable">启用</th>
-                      <th>名称</th>
-                      <th>地址 : 端口</th>
-                      <th>远端目录</th>
-                      <th>最近推送</th>
-                      <th class="num col-retain">保留份数</th>
-                      <th class="col-actions">操作</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="t in targets" :key="t.id" :class="{ 'row-disabled': !t.enabled }">
-                      <td>
-                        <label
-                          class="toggle dbb-row-toggle"
-                          :title="t.enabled ? '停用后该位置不再接收新备份' : '启用后参与每轮备份推送'"
-                        >
-                          <input
-                            type="checkbox"
-                            :checked="t.enabled"
-                            :disabled="togglingId === t.id"
-                            @change="onTargetToggleChange(t, $event)"
-                          />
-                          <span class="toggle-slider"></span>
-                        </label>
-                      </td>
-                      <td class="dbb-tgt-name">{{ t.name }}</td>
-                      <td class="mono dbb-tgt-addr">{{ t.host }} : {{ t.port }}</td>
-                      <td class="mono dbb-tgt-dir" :title="t.remote_dir">{{ t.remote_dir }}</td>
-                      <td class="dbb-tgt-health">
-                        <span
-                          class="dbb-health-dot"
-                          :class="healthDotClass(t.name)"
-                          :title="healthTooltip(t.name)"
-                        ></span>
-                        <span v-if="healthRelative(t.name)" class="cell-meta dbb-tgt-pushat">{{
-                          healthRelative(t.name)
-                        }}</span>
-                        <span v-else class="cell-meta t-muted">—</span>
-                      </td>
-                      <td class="num mono dbb-tgt-retain">{{ t.retain_count }}</td>
-                      <td>
-                        <div class="table-actions">
-                          <button class="btn btn-secondary btn-sm" @click="openEditTarget(t)">编辑</button>
-                          <button
-                            class="btn btn-secondary btn-sm"
-                            :disabled="rowTestingId === t.id"
-                            title="仅校验 SSH 连通与凭据，不含目录可写与磁盘空间"
-                            @click="testTargetRow(t)"
-                          >
-                            {{ rowTestingId === t.id ? '测试中…' : '测试' }}
-                          </button>
-                          <button class="btn btn-danger-outline btn-sm" @click="confirmDeleteTarget(t)">删除</button>
-                        </div>
-                        <!-- L2：行级测试结果与触发行视觉关联（沿用既有类名供测试断言） -->
-                        <div
-                          v-if="rowTestResult && rowTestResult.name === t.name"
-                          class="dbb-target-testbar"
-                          :class="rowTestResult.ok ? 'ok' : 'fail'"
-                        >
-                          「{{ t.name }}」{{ rowTestResult.ok ? '✓' : '✗' }} {{ rowTestResult.message }}
-                        </div>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
+    <template v-else>
+      <!-- ═══ pane：备份位置（v-show 保活，等价原 a-tabs pane 不销毁语义） ═══ -->
+      <div v-show="activeTab === 'targets'" class="bk-pane dbb-pane-targets">
+        <div class="bk-sec-title dbb-section-title dbb-title-row">
+          <h4>备份位置</h4>
+          <span class="t-spacer"></span>
+          <button class="btn btn-primary btn-sm" @click="openCreateTarget">新增位置</button>
+        </div>
+        <div v-if="targets.length === 0" class="dbb-target-empty">
+          尚未配置备份位置——点击「新增位置」添加第一个远端目标
+        </div>
+        <template v-else>
+          <a-table
+            class="dbb-target-table grid-table"
+            :data-source="targets"
+            :columns="targetColumns"
+            row-key="id"
+            :pagination="false"
+            :scroll="{ x: 1193 }"
+            :table-layout="'fixed'"
+            :row-class-name="targetRowClass"
+          >
+            <template #bodyCell="{ column, record, index }">
+              <template v-if="column.key === 'index'">
+                <span class="c-idx">{{ index + 1 }}</span>
+              </template>
+              <template v-else-if="column.key === 'enable'">
+                <label
+                  class="toggle dbb-row-toggle"
+                  :title="record.enabled ? '停用后该位置不再接收新备份' : '启用后参与每轮备份推送'"
+                >
+                  <input
+                    type="checkbox"
+                    :checked="record.enabled"
+                    :disabled="togglingId === record.id"
+                    @change="onTargetToggleChange(record, $event)"
+                  />
+                  <span class="toggle-slider"></span>
+                </label>
+              </template>
+              <template v-else-if="column.key === 'name'">
+                <span class="c-strong dbb-tgt-name">{{ record.name }}</span>
+              </template>
+              <template v-else-if="column.key === 'addr'">
+                <span class="c-mono dbb-tgt-addr">{{ record.host }} : {{ record.port }}</span>
+              </template>
+              <template v-else-if="column.key === 'dir'">
+                <span class="c-mono c-dim dbb-tgt-dir" :title="record.remote_dir">{{ record.remote_dir }}</span>
+              </template>
+              <template v-else-if="column.key === 'health'">
+                <span class="bk-health dbb-tgt-health">
+                  <span
+                    class="bk-hdot dbb-health-dot"
+                    :class="healthDotClass(record.name)"
+                    :title="healthTooltip(record.name)"
+                  ></span>
+                  <span v-if="healthRelative(record.name)" class="bk-hwhen dbb-tgt-pushat">{{
+                    healthRelative(record.name)
+                  }}</span>
+                  <span v-else class="bk-hwhen c-dim">—</span>
+                </span>
+              </template>
+              <template v-else-if="column.key === 'retain'">
+                <span class="c-mono dbb-tgt-retain">{{ record.retain_count }}</span>
+              </template>
+              <template v-else-if="column.key === 'actions'">
+                <div class="ops">
+                  <button class="op-btn" title="编辑位置（抽屉内保存）" @click="openEditTarget(record)">
+                    <svg
+                      width="12"
+                      height="12"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M12 20h9" />
+                      <path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z" /></svg
+                    >编辑
+                  </button>
+                  <button
+                    class="op-btn"
+                    :disabled="rowTestingId === record.id"
+                    title="仅校验 SSH 连通与凭据，不含目录可写与磁盘空间"
+                    @click="testTargetRow(record)"
+                  >
+                    <svg
+                      width="12"
+                      height="12"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M22 11.08V12a10 10 0 11-5.93-9.14" />
+                      <path d="M22 4L12 14.01l-3-3" /></svg
+                    >{{ rowTestingId === record.id ? '测试中…' : '测试' }}
+                  </button>
+                  <button class="op-btn danger" title="删除位置" @click="confirmDeleteTarget(record)">
+                    <svg
+                      width="12"
+                      height="12"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13" /></svg
+                    >删除
+                  </button>
+                </div>
+                <!-- L2：行级测试结果与触发行视觉关联（沿用既有类名供测试断言） -->
+                <div
+                  v-if="rowTestResult && rowTestResult.name === record.name"
+                  class="bk-target-testbar dbb-target-testbar"
+                  :class="rowTestResult.ok ? 'ok' : 'fail'"
+                >
+                  「{{ record.name }}」{{ rowTestResult.ok ? '✓' : '✗' }} {{ rowTestResult.message }}
+                </div>
+              </template>
             </template>
-            <div class="form-hint dbb-actions-hint">位置的新增 / 编辑在抽屉内完成并独立保存</div>
-          </a-tab-pane>
-          <a-tab-pane key="policy" tab="策略与保留" force-render>
-            <!-- ═══ 策略与保留（原全局配置区；dirty 徽标已上提常驻层） ═══ -->
-            <div class="dbb-section-title dbb-title-row">
-              <span class="dbb-title-row-text"> 备份配置（全局） </span>
+          </a-table>
+        </template>
+        <div class="bk-table-hint dbb-actions-hint">
+          位置的新增 / 编辑在抽屉内完成并独立保存；「测试」仅校验 SSH 连通与凭据，不含目录可写与磁盘空间
+        </div>
+      </div>
+
+      <!-- ═══ pane：策略与保留（dirty 跟踪/保存/校验零改动） ═══ -->
+      <div v-show="activeTab === 'policy'" class="bk-pane dbb-pane-policy">
+        <div class="bk-sec-title dbb-section-title dbb-title-row">
+          <h4>备份配置（全局）</h4>
+          <span class="t-spacer"></span>
+          <button
+            class="btn btn-sm"
+            :class="isDirty ? 'btn-primary' : 'btn-secondary'"
+            :disabled="saving || configLoading"
+            @click="handleSave"
+          >
+            {{ saving ? '保存中…' : '保存全局配置' }}
+          </button>
+        </div>
+        <div class="bk-form-grid">
+          <div class="bk-field">
+            <span class="bk-flabel">定时备份</span>
+            <div class="bk-inline dbb-inline-fields">
+              <label class="toggle dbb-toggle">
+                <input type="checkbox" v-model="form.enabled" />
+                <span class="toggle-slider"></span>
+              </label>
+              <span class="dbb-enabled-text">{{ form.enabled ? '定时备份已启用' : '定时备份未启用' }}</span>
+              <span class="bk-fhint dbb-inline-hint">「立即备份」不依赖此开关</span>
+            </div>
+          </div>
+          <div class="bk-field">
+            <span class="bk-flabel">备份间隔（分钟）</span>
+            <div>
+              <input
+                v-model.number="form.interval_minutes"
+                type="number"
+                class="bk-input num dbb-interval-input"
+                min="1"
+                max="10080"
+                placeholder="60"
+              />
+            </div>
+            <span class="bk-fhint">建议 5–1440 分钟；上限 10080 分钟（7 天）</span>
+          </div>
+          <div class="bk-field">
+            <span class="bk-flabel">来源标识</span>
+            <div>
+              <a-input
+                v-model:value="form.source_name"
+                class="dbb-source-input"
+                :maxlength="64"
+                placeholder="留空自动解析（保存后回显）"
+              />
+            </div>
+            <span class="bk-fhint">
+              多机共享同一备份目录时，各机必须配置唯一标识；首字符须为字母或数字，可用 . _ -，最长 64 字符
+            </span>
+          </div>
+          <div class="bk-field">
+            <span class="bk-flabel">附加数据段</span>
+            <div class="bk-checks dbb-segments-fields">
+              <label class="bk-check checkbox-label dbb-segment-check">
+                <input type="checkbox" v-model="form.include_static" />
+                <span>静态资源</span>
+              </label>
+              <label class="bk-check checkbox-label dbb-segment-check">
+                <input type="checkbox" v-model="form.include_task_scripts" />
+                <span>任务脚本</span>
+              </label>
+              <label class="bk-check checkbox-label dbb-segment-check">
+                <input type="checkbox" v-model="form.include_task_logs" />
+                <span>任务日志</span>
+              </label>
+            </div>
+            <span class="bk-fhint">勾选后一并打包，恢复时将覆盖本机对应目录</span>
+          </div>
+        </div>
+        <div class="bk-policy-note dbb-policy-note">
+          保留策略<b>按位置生效</b>：每个位置保留最近 N 份备份包，整体可回溯时间跨度 ≈ 份数 × 备份间隔。
+          停用位置不参与新推送，但其远端已存在的备份包不受影响。
+        </div>
+      </div>
+
+      <!-- ═══ pane：备份历史（状态 chips + 触发下拉 + grid-table + 受控 chevron 展开 + 外置 ListPager） ═══ -->
+      <div v-show="activeTab === 'history'" class="bk-pane dbb-pane-history">
+        <div class="dbb-history">
+          <div class="bk-chipbar l5-chiprow">
+            <span class="chiprow-label">状态</span>
+            <div class="f-chips status-chips">
               <button
-                class="btn btn-sm"
-                :class="isDirty ? 'btn-primary' : 'btn-secondary'"
-                :disabled="saving || configLoading"
-                @click="handleSave"
+                v-for="c in statusChips"
+                :key="c.value"
+                type="button"
+                class="f-chip chip-status"
+                :class="{ active: historyFilter.status === c.value, empty: c.count === 0 }"
+                :aria-pressed="historyFilter.status === c.value ? 'true' : 'false'"
+                @click="selectStatusFilter(c.value)"
               >
-                {{ saving ? '保存中…' : '保存全局配置' }}
+                {{ c.label }}<span v-if="c.count !== null" class="f-count">{{ c.count }}</span>
               </button>
             </div>
-            <div class="form-row">
-              <div class="form-group">
-                <label class="form-label">定时备份</label>
-                <div class="dbb-inline-fields">
-                  <label class="toggle dbb-toggle">
-                    <input type="checkbox" v-model="form.enabled" />
-                    <span class="toggle-slider"></span>
-                  </label>
-                  <span class="dbb-enabled-text">{{ form.enabled ? '定时备份已启用' : '定时备份未启用' }}</span>
-                  <span class="form-hint dbb-inline-hint">「立即备份」不依赖此开关</span>
-                </div>
-              </div>
-              <div class="form-group">
-                <label class="form-label">备份间隔（分钟）</label>
-                <input
-                  v-model.number="form.interval_minutes"
-                  type="number"
-                  class="form-input dbb-interval-input"
-                  min="1"
-                  max="10080"
-                  placeholder="60"
-                />
-                <div class="form-hint">建议 5–1440 分钟；上限 10080 分钟（7 天）</div>
-              </div>
-            </div>
-            <div class="form-row">
-              <div class="form-group">
-                <label class="form-label">来源标识</label>
-                <a-input
-                  v-model:value="form.source_name"
-                  class="dbb-source-input"
-                  :maxlength="64"
-                  placeholder="留空自动解析（保存后回显）"
-                />
-                <div class="form-hint">
-                  多机共享同一备份目录时，各机必须配置唯一标识；首字符须为字母或数字，可用 . _ -，最长 64 字符
-                </div>
-              </div>
-              <div class="form-group">
-                <label class="form-label">附加数据段</label>
-                <div class="dbb-inline-fields dbb-segments-fields">
-                  <label class="checkbox-label dbb-segment-check">
-                    <input type="checkbox" v-model="form.include_static" />
-                    <span>静态资源</span>
-                  </label>
-                  <label class="checkbox-label dbb-segment-check">
-                    <input type="checkbox" v-model="form.include_task_scripts" />
-                    <span>任务脚本</span>
-                  </label>
-                  <label class="checkbox-label dbb-segment-check">
-                    <input type="checkbox" v-model="form.include_task_logs" />
-                    <span>任务日志</span>
-                  </label>
-                </div>
-                <div class="form-hint">勾选后一并打包，恢复时将覆盖本机对应目录</div>
-              </div>
-            </div>
-            <div class="dbb-policy-note">
-              保留策略按位置生效：每个位置保留最近 N 份备份包，整体可回溯时间跨度 ≈ 份数 × 备份间隔。
-              停用位置不参与新推送，但其远端已存在的备份包不受影响。
-            </div>
-          </a-tab-pane>
-          <a-tab-pane key="history" force-render>
-            <template #tab>
-              <span class="dbb-history-tab">备份历史</span>
-              <span v-if="historyDotVisible" class="dbb-history-dot" title="最近一次备份失败，点击查看原因"></span>
-            </template>
-            <!-- ═══ 历史区 ═══ -->
-            <div class="dbb-history">
-              <div class="dbb-history-header">
-                <h4>备份历史</h4>
-                <div class="dbb-hist-toolbar">
-                  <span class="dbb-history-count">{{ historyCountText }}</span>
-                  <span class="dbb-hist-limit">仅筛选最近 {{ FILTER_FETCH_LIMIT }} 条</span>
-                  <select v-model="historyFilter.status" class="form-input dbb-hist-filter">
-                    <option value="all">全部状态</option>
-                    <option value="success">成功</option>
-                    <option value="partial">部分成功</option>
-                    <option value="failed">失败</option>
-                  </select>
-                  <select v-model="historyFilter.trigger" class="form-input dbb-hist-filter">
-                    <option value="all">全部触发</option>
-                    <option value="scheduled">定时</option>
-                    <option value="manual">手动</option>
-                  </select>
-                  <button class="btn btn-secondary btn-sm dbb-cleanup-btn" @click="openCleanupConfirm">清理历史</button>
-                </div>
-              </div>
-              <div v-if="historyLoading" class="dbb-hist-loading">加载中…</div>
-              <div v-else-if="displayedHistory.length === 0" class="dbb-target-empty">
-                {{ filterActive ? '没有匹配的备份记录，请调整筛选条件' : '暂无备份历史' }}
-              </div>
-              <template v-else>
-                <a-table
-                  class="dbb-hist-table"
-                  size="small"
-                  :data-source="displayedHistory"
-                  :columns="histColumns"
-                  row-key="id"
-                  :pagination="historyPagination"
-                  :row-expandable="histExpandable"
-                  @change="onHistoryTableChange"
-                  @expand="onHistoryExpand"
-                >
-                  <template #bodyCell="{ column, record }">
-                    <template v-if="column.key === 'started_at'">
-                      <span class="mono t-muted">{{ formatDateTime(record.started_at) }}</span>
-                    </template>
-                    <template v-else-if="column.key === 'trigger'">
-                      <span class="dbb-trigger">{{ record.trigger === 'scheduled' ? '定时' : '手动' }}</span>
-                    </template>
-                    <template v-else-if="column.key === 'status'">
-                      <span class="dbb-hist-status">
-                        <span :class="statusBadgeClass(record.status)">{{ statusBadgeText(record.status) }}</span>
-                        <span v-if="histSubCount(record) > 0" class="cell-meta dbb-hist-counts"
-                          >{{ histOkCount(record) }}/{{ histSubCount(record) }} 目标</span
-                        >
-                      </span>
-                    </template>
-                    <template v-else-if="column.key === 'package_name'">
-                      <span class="dbb-pkgname">{{ record.package_name || '-' }}</span>
-                      <button
-                        v-if="canRestoreFromRecord(record)"
-                        class="btn btn-secondary btn-sm dbb-restore-pkg-btn"
-                        @click="openWizardForPackage(record)"
-                      >
-                        恢复此包
-                      </button>
-                      <div v-else-if="record.package_name" class="dbb-restore-blocked">
-                        该备份包未成功推送到任何备份位置，无法在线恢复
-                      </div>
-                      <div v-else class="dbb-restore-blocked">本次备份构建失败，未生成备份包</div>
-                    </template>
-                    <template v-else-if="column.key === 'file_size'">
-                      <span class="mono t-muted">
-                        {{ record.file_size != null ? formatFileSize(record.file_size) : '-' }}
-                      </span>
-                    </template>
-                    <template v-else-if="column.key === 'duration_ms'">
-                      <span class="mono t-muted">{{ formatDurationMs(record.duration_ms) }}</span>
-                    </template>
-                  </template>
-                  <template #expandedRowRender="{ record }">
-                    <div class="hist-expand">
-                      <template v-if="record.error">
-                        <div class="hist-expand-title">失败原因</div>
-                        <pre class="hist-error-detail">{{ record.error }}</pre>
-                      </template>
-                      <template v-if="histSubCount(record) > 0">
-                        <div class="hist-expand-title">分目标结果</div>
-                        <ul class="target-results">
-                          <li
-                            v-for="sub in record.targets || []"
-                            :key="sub.target_id ?? sub.target_name"
-                            :class="sub.status === 'success' ? 'tr-ok' : 'tr-fail'"
-                          >
-                            <span class="tr-ico">{{ sub.status === 'success' ? '✓' : '✗' }}</span>
-                            <span class="tr-name">{{ sub.target_name }}</span>
-                            <span class="tr-meta">{{ histSubMeta(sub) }}</span>
-                          </li>
-                        </ul>
-                      </template>
-                    </div>
-                  </template>
-                </a-table>
+            <span class="dbb-hist-limit">仅筛选最近 {{ FILTER_FETCH_LIMIT }} 条</span>
+            <span class="t-spacer"></span>
+            <select v-model="historyFilter.trigger" class="bk-select dbb-hist-filter">
+              <option value="all">全部触发</option>
+              <option value="scheduled">定时</option>
+              <option value="manual">手动</option>
+            </select>
+            <button class="btn btn-secondary btn-sm dbb-cleanup-btn" @click="openCleanupConfirm">清理历史</button>
+          </div>
+          <div v-if="historyLoading" class="dbb-hist-loading">加载中…</div>
+          <div v-else-if="displayedHistory.length === 0" class="dbb-target-empty">
+            {{ filterActive ? '没有匹配的备份记录，请调整筛选条件' : '暂无备份历史' }}
+          </div>
+          <template v-else>
+            <a-table
+              class="dbb-hist-table grid-table"
+              size="middle"
+              :data-source="displayedHistory"
+              :columns="histColumns"
+              row-key="id"
+              :pagination="false"
+              :scroll="{ x: 1007 }"
+              :table-layout="'fixed'"
+              :column-width="52"
+              :row-expandable="histExpandable"
+              :expanded-row-keys="expandedKeys"
+              :custom-row="onRowClick"
+              :expand-icon="renderExpandIcon"
+              @expand="onHistoryExpand"
+            >
+              <template #bodyCell="{ column, record, index }">
+                <template v-if="column.key === 'index'">
+                  <span class="c-idx">{{ histIndexBase + index + 1 }}</span>
+                </template>
+                <template v-else-if="column.key === 'started_at'">
+                  <span class="c-mono c-dim">{{ formatDateTime(record.started_at) }}</span>
+                </template>
+                <template v-else-if="column.key === 'trigger'">
+                  <span class="c-dim dbb-trigger">{{ record.trigger === 'scheduled' ? '定时' : '手动' }}</span>
+                </template>
+                <template v-else-if="column.key === 'status'">
+                  <span class="dbb-hist-status">
+                    <span class="pill" :class="statusPillClass(record.status)">
+                      <span class="dot"></span>{{ statusBadgeText(record.status) }}
+                    </span>
+                    <span v-if="histSubCount(record) > 0" class="c-mono c-dim dbb-hist-counts"
+                      >{{ histOkCount(record) }}/{{ histSubCount(record) }} 目标</span
+                    >
+                  </span>
+                </template>
+                <template v-else-if="column.key === 'package_name'">
+                  <span class="bk-pkg">
+                    <span class="bk-pkgname dbb-pkgname">{{ record.package_name || '-' }}</span>
+                    <button
+                      v-if="canRestoreFromRecord(record)"
+                      class="op-pub dbb-restore-pkg-btn"
+                      @click.stop="openWizardForPackage(record)"
+                    >
+                      恢复此包
+                    </button>
+                    <span v-else-if="record.package_name" class="bk-blocked dbb-restore-blocked">
+                      该备份包未成功推送到任何备份位置，无法在线恢复
+                    </span>
+                    <span v-else class="bk-blocked dbb-restore-blocked">本次备份构建失败，未生成备份包</span>
+                  </span>
+                </template>
+                <template v-else-if="column.key === 'file_size'">
+                  <span class="c-mono c-dim">
+                    {{ record.file_size != null ? formatFileSize(record.file_size) : '-' }}
+                  </span>
+                </template>
+                <template v-else-if="column.key === 'duration_ms'">
+                  <span class="c-mono c-dim">{{ formatDurationMs(record.duration_ms) }}</span>
+                </template>
               </template>
-            </div>
-          </a-tab-pane>
-        </a-tabs>
-      </template>
-    </div>
+              <template #expandedRowRender="{ record }">
+                <div class="hist-expand bk-exp">
+                  <template v-if="record.error">
+                    <div class="hist-expand-title bk-elabel">失败原因</div>
+                    <pre class="hist-error-detail">{{ record.error }}</pre>
+                  </template>
+                  <template v-if="histSubCount(record) > 0">
+                    <div class="hist-expand-title bk-elabel">分目标结果</div>
+                    <ul class="target-results">
+                      <li
+                        v-for="sub in record.targets || []"
+                        :key="sub.target_id ?? sub.target_name"
+                        :class="sub.status === 'success' ? 'tr-ok' : 'tr-fail'"
+                      >
+                        <span class="tr-ico">{{ sub.status === 'success' ? '✓' : '✗' }}</span>
+                        <span class="tr-name">{{ sub.target_name }}</span>
+                        <span class="tr-meta">{{ histSubMeta(sub) }}</span>
+                      </li>
+                    </ul>
+                  </template>
+                </div>
+              </template>
+            </a-table>
+            <ListPager
+              :page="historyPagerPage"
+              :page-size="historyPageSize"
+              :total="historyPagerTotal"
+              unit="条"
+              @change="onHistoryPagerChange"
+            />
+          </template>
+        </div>
+      </div>
+    </template>
   </div>
 
   <DbBackupRestoreWizard
@@ -373,7 +478,7 @@
     @restored="handleRestored"
   />
 
-  <!-- ═══ 新增 / 编辑位置抽屉（470px 右侧） ═══ -->
+  <!-- ═══ 新增 / 编辑位置抽屉（480px 右侧；认证方式/密钥路径为既有表单字段） ═══ -->
   <Teleport to="body">
     <div v-if="drawerOpen" class="dbb-drawer-overlay">
       <div class="dbb-drawer-overlay-dim" @click="closeDrawer"></div>
@@ -383,52 +488,47 @@
           <button class="dbb-drawer-close" @click="closeDrawer">&times;</button>
         </div>
         <div class="dbb-drawer-body">
-          <div class="form-group">
-            <label class="form-label">名称 <span class="required">*</span></label>
+          <div class="bk-field">
+            <span class="bk-flabel">名称 <span class="required">*</span></span>
             <input
               v-model="drawerForm.name"
               type="text"
-              class="form-input dbb-tf-name"
+              class="bk-input dbb-tf-name"
               maxlength="64"
               placeholder="如 局内DR（允许中文）"
             />
-            <div class="form-hint">显示在备份位置列表与历史记录的分目标结果中</div>
+            <span class="bk-fhint">显示在备份位置列表与历史记录的分目标结果中</span>
           </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label">地址 <span class="required">*</span></label>
-              <input
-                v-model="drawerForm.host"
-                type="text"
-                class="form-input dbb-tf-host"
-                placeholder="如 192.168.1.20"
-              />
+          <div class="bk-form-grid drawer-grid">
+            <div class="bk-field">
+              <span class="bk-flabel">地址 <span class="required">*</span></span>
+              <input v-model="drawerForm.host" type="text" class="bk-input dbb-tf-host" placeholder="如 192.168.1.20" />
             </div>
-            <div class="form-group">
-              <label class="form-label">端口</label>
+            <div class="bk-field">
+              <span class="bk-flabel">端口</span>
               <input
                 v-model.number="drawerForm.port"
                 type="number"
-                class="form-input dbb-tf-port"
+                class="bk-input num dbb-tf-port"
                 min="1"
                 max="65535"
                 placeholder="22"
               />
             </div>
           </div>
-          <div class="form-group">
-            <label class="form-label">用户名 <span class="required">*</span></label>
-            <input v-model="drawerForm.username" type="text" class="form-input dbb-tf-username" placeholder="root" />
+          <div class="bk-field">
+            <span class="bk-flabel">用户名 <span class="required">*</span></span>
+            <input v-model="drawerForm.username" type="text" class="bk-input dbb-tf-username" placeholder="root" />
           </div>
-          <div class="form-group">
-            <label class="form-label">认证方式</label>
-            <select v-model="drawerForm.auth_type" class="form-input dbb-tf-auth">
+          <div class="bk-field">
+            <span class="bk-flabel">认证方式</span>
+            <select v-model="drawerForm.auth_type" class="bk-select dbb-tf-auth">
               <option value="password">密码认证</option>
               <option value="key">密钥认证</option>
             </select>
           </div>
-          <div v-if="drawerForm.auth_type === 'password'" class="form-group">
-            <label class="form-label">密码</label>
+          <div v-if="drawerForm.auth_type === 'password'" class="bk-field">
+            <span class="bk-flabel">密码</span>
             <a-input-password
               v-model:value="drawerForm.password"
               class="dbb-tf-password"
@@ -436,40 +536,47 @@
               autocomplete="new-password"
             />
           </div>
-          <div v-else class="form-group">
-            <label class="form-label">私钥路径</label>
+          <div v-else class="bk-field">
+            <span class="bk-flabel">密钥路径</span>
             <input
               v-model="drawerForm.key_path"
               type="text"
-              class="form-input dbb-tf-keypath"
+              class="bk-input dbb-tf-keypath"
               placeholder="/root/.ssh/id_ed25519"
             />
           </div>
-          <div class="form-group">
-            <label class="form-label">远端目录 <span class="required">*</span></label>
+          <div class="bk-field">
+            <span class="bk-flabel">远端目录 <span class="required">*</span></span>
             <input
               v-model="drawerForm.remote_dir"
               type="text"
-              class="form-input dbb-tf-dir"
+              class="bk-input dbb-tf-dir"
               placeholder="/srv/panshi-dr"
             />
-            <div class="form-hint">备份包推送到该目录并按保留份数滚动清理</div>
+            <span class="bk-fhint">备份包推送到该目录并按保留份数滚动清理</span>
           </div>
-          <div class="form-group">
-            <label class="form-label">保留份数</label>
+          <div class="bk-field">
+            <span class="bk-flabel">保留份数</span>
             <input
               v-model.number="drawerForm.retain_count"
               type="number"
-              class="form-input dbb-tf-retain"
+              class="bk-input num dbb-tf-retain"
               min="1"
               placeholder="7"
             />
-            <div class="form-hint">
+            <span class="bk-fhint">
               时间跨度 ≈ 份数 × 间隔（当前间隔 {{ form.interval_minutes || '?' }} 分钟）；仅清理本来源标识的备份包
-            </div>
+            </span>
+          </div>
+          <div class="bk-inline">
+            <label class="toggle">
+              <input v-model="drawerForm.enabled" type="checkbox" />
+              <span class="toggle-slider"></span>
+            </label>
+            <span class="dbb-enabled-text">启用该位置</span>
           </div>
           <div v-if="drawerError" class="dbb-drawer-error">{{ drawerError }}</div>
-          <div class="form-hint dbb-drawer-test-hint">
+          <div class="bk-fhint dbb-drawer-test-hint">
             「测试连接」仅校验 SSH 连通与凭据正确性，不校验远端目录可写性与磁盘空间
           </div>
           <div v-if="drawerTestResult" class="dbb-drawer-testbar" :class="drawerTestResult.ok ? 'ok' : 'fail'">
@@ -523,8 +630,10 @@
         </div>
         <div class="modal-body">
           <div class="dbb-runmodal-summary">
-            <span :class="statusBadgeClass(runResult.status)">{{ statusBadgeText(runResult.status) }}</span>
-            <span v-if="runSubCount(runResult) > 0" class="cell-meta dbb-hist-counts"
+            <span class="pill" :class="statusPillClass(runResult.status)">
+              <span class="dot"></span>{{ statusBadgeText(runResult.status) }}
+            </span>
+            <span v-if="runSubCount(runResult) > 0" class="c-mono c-dim dbb-hist-counts"
               >{{ runOkCount(runResult) }}/{{ runSubCount(runResult) }} 目标</span
             >
             <span v-if="runResult.duration_ms != null" class="cell-meta"
@@ -532,7 +641,7 @@
             >
             <span v-if="runResult.file_size != null" class="cell-meta">{{ formatFileSize(runResult.file_size) }}</span>
           </div>
-          <div v-if="runResult.package_name" class="dbb-runmodal-pkg mono">{{ runResult.package_name }}</div>
+          <div v-if="runResult.package_name" class="dbb-runmodal-pkg c-mono">{{ runResult.package_name }}</div>
           <div v-if="runSubCount(runResult) > 0" class="hist-expand">
             <div class="hist-expand-title">分目标结果</div>
             <ul class="target-results">
@@ -576,7 +685,7 @@
               <input
                 v-model.number="cleanupKeepLast"
                 type="number"
-                class="form-input dbb-cleanup-keep"
+                class="bk-input num dbb-cleanup-keep"
                 min="1"
                 :disabled="cleanupMode !== 'keep_last'"
               />
@@ -587,7 +696,7 @@
               <span>清空全部（{{ cleanupTotal }} 条）</span>
             </label>
           </div>
-          <div class="form-hint dbb-cleanup-estimate">本次将删除 {{ cleanupEstimate }} 条记录</div>
+          <div class="bk-fhint dbb-cleanup-estimate">本次将删除 {{ cleanupEstimate }} 条记录</div>
         </div>
         <div class="modal-footer">
           <button class="btn btn-secondary" @click="closeCleanupConfirm">取消</button>
@@ -601,13 +710,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted, watch, h } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import { message } from 'ant-design-vue'
-import type { TablePaginationConfig } from 'ant-design-vue'
 import DbBackupRestoreWizard from '@/components/DbBackupRestoreWizard.vue'
+import ListPager from '@/components/ListPager.vue'
+import StrokeIcon from '@/components/StrokeIcon.vue'
 import { showOverlayModal } from '@/composables/useOverlayModal'
-import { paginationProps } from '@/composables/usePagination'
 import { PAGE_SIZE_TABLE } from '@/constants'
 import { formatDateTime, formatFileSize, formatRelativeTime } from '@/utils/format'
 import {
@@ -637,12 +746,17 @@ const props = defineProps<{
   initialWizard?: boolean
 }>()
 
+/** 页头统计徽标数据上提（backup-dr-page-restyle D7）：位置数 + 推送异常的启用位置数 */
+const emit = defineEmits<{
+  metrics: [payload: { targetCount: number; unhealthyCount: number }]
+}>()
+
 // ── 配置与状态 ──
 const config = ref<DbBackupConfig | null>(null)
 const configLoading = ref(false)
 const loaded = ref(false)
 const errorExpanded = ref(false)
-// ── Tab 化（D4）：页内三内容页，默认「备份位置」；Tab 状态不进 URL ──
+// ── Tab 化（D1）：页内三内容页，默认「备份位置」；Tab 状态不进 URL；pane v-show 保活 ──
 const activeTab = ref<'targets' | 'policy' | 'history'>('targets')
 
 /** D2：常驻层 dirty 徽标点击跳回「策略与保留」Tab（pane 不销毁，表单态保留，无拦截弹窗） */
@@ -726,21 +840,87 @@ const errorHead = computed(() => {
   return err.length > 120 ? err.slice(0, 120) + '…' : err
 })
 
-// ── 备份历史（a-table + paginationProps 工厂；无筛选=后端分页，筛选=池化本地切片） ──
+// ── 备份历史（a-table + 外置 ListPager；无筛选=后端分页，筛选=池化本地切片） ──
 const history = ref<DbBackupHistoryPage>({ total: 0, page: 1, page_size: PAGE_SIZE_TABLE, items: [] })
 const historyLoading = ref(false)
 const historyPage = ref(1)
 const historyPageSize = ref(PAGE_SIZE_TABLE)
 
-/** 备份历史列定义（列内容与改造前原生表一致；大小/耗时右对齐） */
-const histColumns = [
-  { title: '开始时间', key: 'started_at', width: 175 },
-  { title: '触发', key: 'trigger', width: 70 },
-  { title: '状态', key: 'status', width: 150 },
-  { title: '包名', key: 'package_name' },
-  { title: '大小', key: 'file_size', width: 90, align: 'right' as const },
-  { title: '耗时', key: 'duration_ms', width: 90, align: 'right' as const },
+/** 卡头「备份历史」Tab 的记录数角标 */
+const historyTabCount = computed(() => history.value.total)
+
+/**
+ * 备份位置表列定义（backup-dr-page-restyle D4）：a-table + grid-table 解剖，
+ * 设计列宽 45/64/190/176/230/172/92/224 = 1193（:scroll x 1193 + fixed layout + 全量渲染）。
+ */
+const targetColumns = [
+  { title: '#', key: 'index', width: 45 },
+  { title: '启用', key: 'enable', width: 64 },
+  { title: '名称', key: 'name', width: 190 },
+  { title: '地址 : 端口', key: 'addr', width: 176 },
+  { title: '远端目录', key: 'dir', width: 230 },
+  { title: '最近推送', key: 'health', width: 172 },
+  { title: '保留份数', key: 'retain', width: 92 },
+  { title: '操作', key: 'actions', width: 224 },
 ]
+
+/** 停用位置整行淡化（设计 bk-row-disabled；经 a-table rowClassName 派发到行） */
+function targetRowClass(record: DbBackupTarget): string {
+  return record.enabled ? '' : 'bk-row-disabled'
+}
+
+/**
+ * 历史表列定义（backup-dr-page-restyle D3）：chevron 展开列（:column-width 52）+
+ * # 45 + 设计列宽 150/76/170/316/104/88 = 1007（:scroll x 1007 + fixed layout）。
+ */
+const histColumns = [
+  { title: '#', key: 'index', width: 45 },
+  { title: '开始时间', key: 'started_at', width: 150 },
+  { title: '触发', key: 'trigger', width: 76 },
+  { title: '状态', key: 'status', width: 170 },
+  { title: '备份包', key: 'package_name', width: 316 },
+  { title: '文件大小', key: 'file_size', width: 104 },
+  { title: '耗时', key: 'duration_ms', width: 88 },
+]
+
+/** 展开行受控键（迁移历史表同款形态）：整行可点切换，chevron 为纯指示器 */
+const expandedKeys = ref<Array<string | number>>([])
+
+function onRowClick(record: DbBackupHistoryItem): { onClick: () => void } {
+  return {
+    onClick: () => {
+      const isExpanded = expandedKeys.value.includes(record.id)
+      expandedKeys.value = isExpanded
+        ? expandedKeys.value.filter((k) => k !== record.id)
+        : [...expandedKeys.value, record.id]
+      if (!isExpanded) markFailedHistoryRead(record)
+    },
+  }
+}
+
+/** 展开触发器：chevron 纯指示形态（自身不绑 click，避免与行点击双重切换；样式见 :deep 段） */
+function renderExpandIcon({ expanded }: { expanded: boolean }): ReturnType<typeof h> {
+  return h('span', { class: ['v-chevron', { open: expanded }] }, [h(StrokeIcon, { name: 'chevronDown', size: 14 })])
+}
+
+/** 已读键：展开任一 failed 历史行时记下当时的 config.last_run_at */
+const historyReadAt = ref<string | null | undefined>(undefined)
+
+const historyDotVisible = computed(
+  () => lastStatus.value === 'failed' && historyReadAt.value !== (config.value?.last_run_at ?? null),
+)
+
+/** M8/D8：failed 行展开 = 已读该失败证据（记下当前 last_run_at；下次失败时间变化红点重现） */
+function markFailedHistoryRead(record: DbBackupHistoryItem): void {
+  if (record?.status === 'failed' && config.value?.last_run_at) {
+    historyReadAt.value = config.value.last_run_at
+  }
+}
+
+/** a-table @expand：真实表格 chevron 点击时仅做红点已读（键切换由 customRow 行点击负责） */
+function onHistoryExpand(expanded: boolean, record: DbBackupHistoryItem): void {
+  if (expanded) markFailedHistoryRead(record)
+}
 
 // ── 操作进行中标记 ──
 const saving = ref(false)
@@ -789,12 +969,12 @@ function toInt(v: number | string | null | undefined, fallback: number): number 
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : fallback
 }
 
-function statusBadgeClass(s: string): string {
-  if (s === 'success') return 'badge badge-success'
-  if (s === 'partial') return 'badge badge-warning'
-  if (s === 'failed') return 'badge badge-danger'
-  if (s === 'running') return 'badge badge-info'
-  return 'badge badge-neutral'
+/** 状态语义胶囊（backup-dr-page-restyle D3：成功 pill-run / 部分成功 pill-warn / 失败 pill-stop） */
+function statusPillClass(s: string): string {
+  if (s === 'success') return 'pill-run'
+  if (s === 'partial') return 'pill-warn'
+  if (s === 'failed') return 'pill-stop'
+  return 'pill-unknown'
 }
 
 function statusBadgeText(s: string): string {
@@ -916,10 +1096,12 @@ watch(
       void loadHistory()
       return
     }
-    void loadFilteredHistory()
+    // 窗口池已在挂载期建立（供 chips 计数）时直接复用为筛选数据源，不重复拉取
+    if (filteredPool.value === null) void loadFilteredHistory()
   },
 )
 
+/** 拉取筛选窗口池（最近 200 条）：挂载期建池供状态 chips 计数，激活筛选时复用 */
 async function loadFilteredHistory(): Promise<void> {
   historyLoading.value = true
   try {
@@ -944,6 +1126,30 @@ async function loadFilteredHistory(): Promise<void> {
   }
 }
 
+/** 状态 chips（backup-dr-page-restyle D2/#85）：计数 = 筛选窗口（200）内真实分布，与列表展示同源；
+ *  池未就绪时不渲染计数（不冒充库内全量，窗口语义由「仅筛选最近 200 条」披露兜底） */
+interface StatusChip {
+  value: string
+  label: string
+  count: number | null
+}
+
+const statusChips = computed<StatusChip[]>(() => {
+  const pool = filteredPool.value
+  const countOf = (v: string) => (pool ? pool.filter((it) => it.status === v).length : 0)
+  return [
+    { value: 'all', label: '全部', count: pool ? pool.length : null },
+    { value: 'success', label: '成功', count: pool ? countOf('success') : null },
+    { value: 'partial', label: '部分成功', count: pool ? countOf('partial') : null },
+    { value: 'failed', label: '失败', count: pool ? countOf('failed') : null },
+  ]
+})
+
+/** 状态 chip 点击：既有筛选语义不变（all = 清状态走服务端分页） */
+function selectStatusFilter(value: string): void {
+  historyFilter.status = value
+}
+
 const filteredMatches = computed<DbBackupHistoryItem[]>(() => {
   const items = filteredPool.value || []
   return items.filter((it) => {
@@ -954,49 +1160,286 @@ const filteredMatches = computed<DbBackupHistoryItem[]>(() => {
 })
 
 /**
- * 双模式数据源：无筛选=当前页 items（后端分页）；筛选=池化匹配数组全量交给 a-table 本地切片。
+ * 双模式数据源（:pagination="false" 后由本组件自行切页）：
+ * 无筛选 = 当前页 items（后端分页）；筛选 = 池化匹配数组按受控页码本地切片。
  */
 const displayedHistory = computed<DbBackupHistoryItem[]>(() => {
   if (!filterActive.value) return history.value.items
-  return filteredMatches.value
+  const start = (filteredPage.value - 1) * historyPageSize.value
+  return filteredMatches.value.slice(start, start + historyPageSize.value)
 })
 
-/** a-table 内置分页（paginationProps 工厂）：total 随模式取后端总数或池长度 */
-const historyPagination = computed<TablePaginationConfig>(() =>
-  paginationProps(
-    filterActive.value
-      ? { page: filteredPage.value, pageSize: historyPageSize.value, total: filteredMatches.value.length }
-      : { page: historyPage.value, pageSize: historyPageSize.value, total: history.value.total },
-  ),
-)
+/** 外置 ListPager 的页码/总数：随模式取后端总数或池内匹配数 */
+const historyPagerPage = computed(() => (filterActive.value ? filteredPage.value : historyPage.value))
+const historyPagerTotal = computed(() => (filterActive.value ? filteredMatches.value.length : history.value.total))
 
-/** 分页变化：筛选视图仅同步受控页码（数据已池化在本地）；否则写回页码/条数并重新请求后端 */
-function onHistoryTableChange(pagination: TablePaginationConfig): void {
-  if (pagination.pageSize) historyPageSize.value = pagination.pageSize
+/** # 序号列跨页连续公式基准（#59：后端分页表格 (page-1)*pageSize+index+1） */
+const histIndexBase = computed(() => (historyPagerPage.value - 1) * historyPageSize.value)
+
+/** 分页变化（ListPager）：筛选视图仅同步受控页码（数据已池化在本地）；否则写回页码/条数并重新请求后端 */
+function onHistoryPagerChange(page: number, pageSize: number): void {
+  historyPageSize.value = pageSize
   if (filterActive.value) {
-    filteredPage.value = pagination.current || 1
+    filteredPage.value = page
     return
   }
-  historyPage.value = pagination.current || 1
+  historyPage.value = page
   void loadHistory()
 }
 
-const historyCountText = computed(() =>
-  filterActive.value ? `${filteredMatches.value.length} 条匹配` : `${history.value.total} 条`,
+// ── 位置行级操作 ──
+
+/** H5：位置健康信号——从已加载 history 的位置子结果按名称快照聚合（items 最新在前，首个出现 = 最新） */
+interface TargetHealth {
+  pushOk: boolean
+  pushAt: string | null
+  pushError: string | null
+}
+
+const targetHealth = computed<Map<string, TargetHealth>>(() => {
+  const map = new Map<string, TargetHealth>()
+  for (const item of history.value.items) {
+    for (const sub of item.targets || []) {
+      if (!map.has(sub.target_name)) {
+        map.set(sub.target_name, {
+          pushOk: sub.status === 'success',
+          pushAt: item.started_at,
+          pushError: sub.error,
+        })
+      }
+    }
+  }
+  return map
+})
+
+/** D7：启用位置中最近一次推送失败的个数（页头「K 个位置推送异常」与健康点同源） */
+const unhealthyTargetCount = computed(
+  () =>
+    targets.value.filter((t) => {
+      const hv = targetHealth.value.get(t.name)
+      return t.enabled && !!hv && !hv.pushOk
+    }).length,
 )
 
-// ── D8 前端半：最近状态为 failed 时「备份历史」Tab 红点角标（查看失败展开原因或下次成功后清除） ──
-/** 已读键：展开任一 failed 历史行时记下当时的 config.last_run_at */
-const historyReadAt = ref<string | null | undefined>(undefined)
-
-const historyDotVisible = computed(
-  () => lastStatus.value === 'failed' && historyReadAt.value !== (config.value?.last_run_at ?? null),
+// 页头徽标数据上提：targets / targetHealth 任一变化即上报（挂载期立即发一次初值）
+watch(
+  () => [targets.value, targetHealth.value] as const,
+  () => {
+    emit('metrics', { targetCount: targets.value.length, unhealthyCount: unhealthyTargetCount.value })
+  },
+  { immediate: true },
 )
 
-/** a-table @expand：展开 failed 行 = 已读该失败证据（记下当前 last_run_at；下次失败时间变化红点重现） */
-function onHistoryExpand(expanded: boolean, record: DbBackupHistoryItem): void {
-  if (expanded && record?.status === 'failed' && config.value?.last_run_at) {
-    historyReadAt.value = config.value.last_run_at
+function healthDotClass(name: string): string {
+  const hv = targetHealth.value.get(name)
+  if (!hv) return 'none'
+  return hv.pushOk ? 'ok' : 'fail'
+}
+
+function healthTooltip(name: string): string {
+  const hv = targetHealth.value.get(name)
+  if (!hv) return '最近推送：暂无记录（当前已加载历史内）'
+  const outcome = hv.pushOk ? '成功' : `失败${hv.pushError ? `：${hv.pushError}` : ''}`
+  return `最近推送：${hv.pushAt ? formatDateTime(hv.pushAt) : '—'} · ${outcome}`
+}
+
+/** D9：推送列相对时间（健康点旁）；无推送记录返回空串（模板以「—」占位） */
+function healthRelative(name: string): string {
+  const hv = targetHealth.value.get(name)
+  return hv?.pushAt ? formatRelativeTime(hv.pushAt) : ''
+}
+
+function targetToPayload(t: DbBackupTarget): DbBackupTargetCreate {
+  return {
+    name: t.name,
+    host: t.host,
+    port: t.port,
+    username: t.username,
+    auth_type: t.auth_type,
+    key_path: t.key_path,
+    remote_dir: t.remote_dir,
+    retain_count: t.retain_count,
+    enabled: t.enabled,
+  }
+}
+
+async function toggleTargetEnabled(t: DbBackupTarget, enabled: boolean): Promise<void> {
+  togglingId.value = t.id
+  try {
+    await updateDbBackupTarget(t.id, { ...targetToPayload(t), enabled })
+    await loadConfig()
+  } catch (err: unknown) {
+    message.error(errDetail(err, '切换启用状态失败'))
+    await loadConfig()
+  } finally {
+    togglingId.value = null
+  }
+}
+
+/** M10：停用位置 = 容灾能力降级，需确认；启用方向直通 */
+function onTargetToggleChange(t: DbBackupTarget, e: Event): void {
+  const checked = (e.target as HTMLInputElement).checked
+  if (t.enabled && !checked) {
+    showOverlayModal({
+      title: '停用备份位置',
+      content: `停用「${t.name}」后，该位置将不再接收新备份，容灾能力下降（远端已有的备份包不受影响）。确定停用？`,
+      okText: '停用',
+      okDanger: true,
+      onOk: () => {
+        void toggleTargetEnabled(t, false)
+      },
+    })
+    return
+  }
+  void toggleTargetEnabled(t, true)
+}
+
+async function testTargetRow(t: DbBackupTarget): Promise<void> {
+  rowTestingId.value = t.id
+  rowTestResult.value = null
+  try {
+    const res = await testDbBackupTarget({
+      host: t.host,
+      port: t.port,
+      username: t.username,
+      auth_type: t.auth_type,
+      key_path: t.key_path,
+      remote_dir: t.remote_dir,
+      // 行级测试不带明文密码（前端永不持有已存密码），按 target_id 回退已存凭据
+      target_id: t.id,
+    })
+    rowTestResult.value = { name: t.name, ok: res.data.ok, message: res.data.message }
+  } catch (err: unknown) {
+    const msg = errDetail(err, '测试失败')
+    rowTestResult.value = { name: t.name, ok: false, message: msg }
+  } finally {
+    rowTestingId.value = null
+  }
+}
+
+function confirmDeleteTarget(t: DbBackupTarget): void {
+  showOverlayModal({
+    title: '删除备份位置',
+    content: `确定删除「${t.name}」吗？该位置将不再接收备份；远端已推送的备份包将原样保留、不再自动滚动清理；如不再需要请登录备份机手工删除。`,
+    okText: '删除',
+    okDanger: true,
+    onOk: async () => {
+      try {
+        await deleteDbBackupTarget(t.id)
+        message.success('备份位置已删除')
+        await loadConfig()
+      } catch (err: unknown) {
+        message.error(errDetail(err, '删除失败'))
+      }
+    },
+  })
+}
+
+async function doRunNow(): Promise<void> {
+  runLoading.value = true
+  try {
+    const res = await runDbBackupNow()
+    // D2 前端半：success / partial / failed 三态一律 200 + 结构化结果，统一走结果弹窗
+    runResult.value = res.data
+    await loadConfig()
+    await loadHistory()
+    // 状态 chips 计数窗口池同步刷新（保持与列表展示同源）
+    void loadFilteredHistory()
+  } catch (err: unknown) {
+    // 仅 409 冲突（已有任务进行中）/ 422 / 网络异常走 toast 兜底，不静默
+    message.error(errDetail(err, '备份触发失败，请稍后重试'))
+    await loadConfig()
+  } finally {
+    runLoading.value = false
+  }
+}
+
+/** H2：立即备份守卫——0 启用位置/进行中/加载中不触发；存在未保存修改时先弹三选确认 */
+function requestRunNow(): void {
+  if (runDisabled.value) return
+  if (isDirty.value) {
+    runConfirmOpen.value = true
+    return
+  }
+  void doRunNow()
+}
+
+function cancelRunConfirm(): void {
+  if (saving.value) return
+  runConfirmOpen.value = false
+}
+
+async function runWithSavedConfig(): Promise<void> {
+  if (saving.value) return
+  runConfirmOpen.value = false
+  message.info('将按服务端已保存配置执行备份，屏幕上的未保存修改不会生效')
+  await doRunNow()
+}
+
+async function saveThenRun(): Promise<void> {
+  if (saving.value) return
+  const ok = await performSave()
+  runConfirmOpen.value = false
+  if (ok) await doRunNow()
+}
+
+function closeRunResult(): void {
+  runResult.value = null
+}
+
+// ── D12：历史清理（组件内联确认弹窗；物理删除不可恢复，MUST NOT 有绕过确认的路径） ──
+const CLEANUP_KEEP_DEFAULT = 50
+const cleanupOpen = ref(false)
+const cleanupMode = ref<'keep_last' | 'purge_all'>('keep_last')
+const cleanupKeepLast = ref<number>(CLEANUP_KEEP_DEFAULT)
+const cleanupBusy = ref(false)
+
+const cleanupTotal = computed(() => history.value.total)
+
+/** 将删除条数实时计算：保留 N → max(0, total - N)；清空 → total */
+const cleanupEstimate = computed(() => {
+  if (cleanupMode.value === 'purge_all') return cleanupTotal.value
+  return Math.max(0, cleanupTotal.value - toInt(cleanupKeepLast.value, 0))
+})
+
+function openCleanupConfirm(): void {
+  cleanupMode.value = 'keep_last'
+  cleanupKeepLast.value = CLEANUP_KEEP_DEFAULT
+  cleanupBusy.value = false
+  cleanupOpen.value = true
+}
+
+function closeCleanupConfirm(): void {
+  if (cleanupBusy.value) return
+  cleanupOpen.value = false
+}
+
+async function performCleanup(): Promise<void> {
+  if (cleanupBusy.value) return
+  const keep = toInt(cleanupKeepLast.value, 0)
+  if (cleanupMode.value === 'keep_last' && keep < 1) {
+    message.error('保留条数必须不小于 1')
+    return
+  }
+  cleanupBusy.value = true
+  try {
+    const payload = cleanupMode.value === 'purge_all' ? { purge_all: true } : { keep_last: keep }
+    const res = await cleanupDbBackupHistory(payload)
+    message.success(`已清理 ${res.data.deleted} 条备份记录`)
+    cleanupOpen.value = false
+    // 列表与状态（含位置健康聚合）随清理刷新；窗口池同步刷新保持 chips 计数同源
+    historyPage.value = 1
+    filteredPage.value = 1
+    if (filterActive.value) await loadFilteredHistory()
+    else {
+      await loadHistory()
+      void loadFilteredHistory()
+    }
+    await loadConfig()
+  } catch (err: unknown) {
+    message.error(errDetail(err, '清理失败，请稍后重试'))
+  } finally {
+    cleanupBusy.value = false
   }
 }
 
@@ -1021,6 +1464,8 @@ function canRestoreFromRecord(item: DbBackupHistoryItem): boolean {
 function refreshAll(): void {
   void loadConfig()
   void loadHistory()
+  // 状态 chips 计数窗口池随刷新重建
+  void loadFilteredHistory()
 }
 
 async function performSave(): Promise<boolean> {
@@ -1258,249 +1703,16 @@ async function testTargetDrawer(): Promise<void> {
   }
 }
 
-// ── 位置行级操作 ──
-
-/** H5：位置健康信号——从已加载 history 的位置子结果按名称快照聚合（items 最新在前，首个出现 = 最新） */
-interface TargetHealth {
-  pushOk: boolean
-  pushAt: string | null
-  pushError: string | null
-}
-
-const targetHealth = computed<Map<string, TargetHealth>>(() => {
-  const map = new Map<string, TargetHealth>()
-  for (const item of history.value.items) {
-    for (const sub of item.targets || []) {
-      if (!map.has(sub.target_name)) {
-        map.set(sub.target_name, {
-          pushOk: sub.status === 'success',
-          pushAt: item.started_at,
-          pushError: sub.error,
-        })
-      }
-    }
-  }
-  return map
-})
-
-function healthDotClass(name: string): string {
-  const h = targetHealth.value.get(name)
-  if (!h) return 'none'
-  return h.pushOk ? 'ok' : 'fail'
-}
-
-function healthTooltip(name: string): string {
-  const h = targetHealth.value.get(name)
-  if (!h) return '最近推送：暂无记录（当前已加载历史内）'
-  const outcome = h.pushOk ? '成功' : `失败${h.pushError ? `：${h.pushError}` : ''}`
-  return `最近推送：${h.pushAt ? formatDateTime(h.pushAt) : '—'} · ${outcome}`
-}
-
-/** D9：推送列相对时间（健康点旁）；无推送记录返回空串（模板以「—」占位） */
-function healthRelative(name: string): string {
-  const h = targetHealth.value.get(name)
-  return h?.pushAt ? formatRelativeTime(h.pushAt) : ''
-}
-
-function targetToPayload(t: DbBackupTarget): DbBackupTargetCreate {
-  return {
-    name: t.name,
-    host: t.host,
-    port: t.port,
-    username: t.username,
-    auth_type: t.auth_type,
-    key_path: t.key_path,
-    remote_dir: t.remote_dir,
-    retain_count: t.retain_count,
-    enabled: t.enabled,
-  }
-}
-
-async function toggleTargetEnabled(t: DbBackupTarget, enabled: boolean): Promise<void> {
-  togglingId.value = t.id
-  try {
-    await updateDbBackupTarget(t.id, { ...targetToPayload(t), enabled })
-    await loadConfig()
-  } catch (err: unknown) {
-    message.error(errDetail(err, '切换启用状态失败'))
-    await loadConfig()
-  } finally {
-    togglingId.value = null
-  }
-}
-
-/** M10：停用位置 = 容灾能力降级，需确认；启用方向直通 */
-function onTargetToggleChange(t: DbBackupTarget, e: Event): void {
-  const checked = (e.target as HTMLInputElement).checked
-  if (t.enabled && !checked) {
-    showOverlayModal({
-      title: '停用备份位置',
-      content: `停用「${t.name}」后，该位置将不再接收新备份，容灾能力下降（远端已有的备份包不受影响）。确定停用？`,
-      okText: '停用',
-      okDanger: true,
-      onOk: () => {
-        void toggleTargetEnabled(t, false)
-      },
-    })
-    return
-  }
-  void toggleTargetEnabled(t, true)
-}
-
-async function testTargetRow(t: DbBackupTarget): Promise<void> {
-  rowTestingId.value = t.id
-  rowTestResult.value = null
-  try {
-    const res = await testDbBackupTarget({
-      host: t.host,
-      port: t.port,
-      username: t.username,
-      auth_type: t.auth_type,
-      key_path: t.key_path,
-      remote_dir: t.remote_dir,
-      // 行级测试不带明文密码（前端永不持有已存密码），按 target_id 回退已存凭据
-      target_id: t.id,
-    })
-    rowTestResult.value = { name: t.name, ok: res.data.ok, message: res.data.message }
-  } catch (err: unknown) {
-    const msg = errDetail(err, '测试失败')
-    rowTestResult.value = { name: t.name, ok: false, message: msg }
-  } finally {
-    rowTestingId.value = null
-  }
-}
-
-function confirmDeleteTarget(t: DbBackupTarget): void {
-  showOverlayModal({
-    title: '删除备份位置',
-    content: `确定删除「${t.name}」吗？该位置将不再接收备份；远端已推送的备份包将原样保留、不再自动滚动清理；如不再需要请登录备份机手工删除。`,
-    okText: '删除',
-    okDanger: true,
-    onOk: async () => {
-      try {
-        await deleteDbBackupTarget(t.id)
-        message.success('备份位置已删除')
-        await loadConfig()
-      } catch (err: unknown) {
-        message.error(errDetail(err, '删除失败'))
-      }
-    },
-  })
-}
-
-async function doRunNow(): Promise<void> {
-  runLoading.value = true
-  try {
-    const res = await runDbBackupNow()
-    // D2 前端半：success / partial / failed 三态一律 200 + 结构化结果，统一走结果弹窗
-    runResult.value = res.data
-    await loadConfig()
-    await loadHistory()
-  } catch (err: unknown) {
-    // 仅 409 冲突（已有任务进行中）/ 422 / 网络异常走 toast 兜底，不静默
-    message.error(errDetail(err, '备份触发失败，请稍后重试'))
-    await loadConfig()
-  } finally {
-    runLoading.value = false
-  }
-}
-
-/** H2：立即备份守卫——0 启用位置/进行中/加载中不触发；存在未保存修改时先弹三选确认 */
-function requestRunNow(): void {
-  if (runDisabled.value) return
-  if (isDirty.value) {
-    runConfirmOpen.value = true
-    return
-  }
-  void doRunNow()
-}
-
-function cancelRunConfirm(): void {
-  if (saving.value) return
-  runConfirmOpen.value = false
-}
-
-async function runWithSavedConfig(): Promise<void> {
-  if (saving.value) return
-  runConfirmOpen.value = false
-  message.info('将按服务端已保存配置执行备份，屏幕上的未保存修改不会生效')
-  await doRunNow()
-}
-
-async function saveThenRun(): Promise<void> {
-  if (saving.value) return
-  const ok = await performSave()
-  runConfirmOpen.value = false
-  if (ok) await doRunNow()
-}
-
-function closeRunResult(): void {
-  runResult.value = null
-}
-
-// ── D12：历史清理（组件内联确认弹窗；物理删除不可恢复，MUST NOT 有绕过确认的路径） ──
-const CLEANUP_KEEP_DEFAULT = 50
-const cleanupOpen = ref(false)
-const cleanupMode = ref<'keep_last' | 'purge_all'>('keep_last')
-const cleanupKeepLast = ref<number>(CLEANUP_KEEP_DEFAULT)
-const cleanupBusy = ref(false)
-
-const cleanupTotal = computed(() => history.value.total)
-
-/** 将删除条数实时计算：保留 N → max(0, total - N)；清空 → total */
-const cleanupEstimate = computed(() => {
-  if (cleanupMode.value === 'purge_all') return cleanupTotal.value
-  return Math.max(0, cleanupTotal.value - toInt(cleanupKeepLast.value, 0))
-})
-
-function openCleanupConfirm(): void {
-  cleanupMode.value = 'keep_last'
-  cleanupKeepLast.value = CLEANUP_KEEP_DEFAULT
-  cleanupBusy.value = false
-  cleanupOpen.value = true
-}
-
-function closeCleanupConfirm(): void {
-  if (cleanupBusy.value) return
-  cleanupOpen.value = false
-}
-
-async function performCleanup(): Promise<void> {
-  if (cleanupBusy.value) return
-  const keep = toInt(cleanupKeepLast.value, 0)
-  if (cleanupMode.value === 'keep_last' && keep < 1) {
-    message.error('保留条数必须不小于 1')
-    return
-  }
-  cleanupBusy.value = true
-  try {
-    const payload = cleanupMode.value === 'purge_all' ? { purge_all: true } : { keep_last: keep }
-    const res = await cleanupDbBackupHistory(payload)
-    message.success(`已清理 ${res.data.deleted} 条备份记录`)
-    cleanupOpen.value = false
-    // 列表与状态（含位置健康聚合）随清理刷新；池化筛选视图也需重拉
-    historyPage.value = 1
-    filteredPage.value = 1
-    if (filterActive.value) await loadFilteredHistory()
-    else await loadHistory()
-    await loadConfig()
-  } catch (err: unknown) {
-    message.error(errDetail(err, '清理失败，请稍后重试'))
-  } finally {
-    cleanupBusy.value = false
-  }
+/** 恢复成功后：本页数据已整体变化，刷新可见状态 */
+function handleRestored(): void {
+  void loadConfig()
+  void loadHistory()
 }
 
 function openWizard(): void {
   preselectPkgName.value = null
   preselectTargetId.value = null
   wizardOpen.value = true
-}
-
-/** 恢复成功后：本页数据已整体变化，刷新可见状态 */
-function handleRestored(): void {
-  void loadConfig()
-  void loadHistory()
 }
 
 // ── 轮询策略（M9）：执行期 5s 静默降级轮询；空闲期 60s 兜底轻刷 status（两者互斥） ──
@@ -1601,39 +1813,157 @@ defineExpose({ onHistoryExpand })
 </script>
 
 <style scoped>
-/* ── 状态区：四格统计条 ── */
-.dbb-stats {
+/* ══ 工作台卡头：bk-tabs 条带（D1，备份与容灾页私有解剖） ══ */
+.bk-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--border);
+}
+.bk-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 42px;
+  padding: 0 14px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    color 0.12s,
+    background 0.12s;
+}
+.bk-tab:hover {
+  color: var(--fg);
+  background: var(--bg);
+}
+.bk-tab.active {
+  color: var(--accent);
+  font-weight: 600;
+}
+.bk-tab.active::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: -1px;
+  height: 2px;
+  background: var(--accent);
+  border-radius: 2px 2px 0 0;
+}
+.bk-tab .bk-tabn {
+  font-size: 10.5px;
+  color: oklch(50% 0.018 240 / 60%);
+  margin-left: 5px;
+  font-family: var(--font-mono);
+  line-height: 1;
+}
+/* D8：最近状态为 failed 时「备份历史」Tab 红点角标 */
+.bk-tab .bk-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--danger);
+  margin-left: 5px;
+}
+
+/* ══ 常驻层：全局动作区 bk-tabbar + 四格统计（sticky） ══ */
+.dbb-persistent {
+  position: sticky;
+  top: 56px;
+  z-index: 20;
+  background: var(--surface);
+}
+.bk-tabbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.bk-tabbar .t-spacer {
+  flex: 1 1 12px;
+}
+.bk-zone-hint {
+  font-size: 12px;
+  color: var(--muted);
+}
+.bk-danger-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid oklch(55% 0.18 28 / 35%);
+  background: transparent;
+  color: var(--danger);
+  border-radius: var(--radius-md);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.12s;
+  white-space: nowrap;
+}
+.bk-danger-outline:hover {
+  background: oklch(55% 0.18 28 / 8%);
+}
+.bk-danger-outline:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+/* H1 dirty 徽标（bk-dirty 解剖 + 既有断言类名） */
+.bk-dirty {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid oklch(65% 0.15 85 / 32%);
+  background: oklch(65% 0.15 85 / 10%);
+  color: var(--warning);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.bk-persist-body {
+  padding: 12px 16px;
+}
+
+/* ══ 四格统计格条（bk-stats，database-management .db-stats 同族） ══ */
+.bk-stats {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg, 8px);
+  border-radius: var(--radius-md);
   background: var(--bg);
   overflow: hidden;
+  margin-bottom: 12px;
 }
-.dbb-stat {
-  padding: 12px 16px;
+.bk-stat {
+  padding: 9px 14px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   border-right: 1px solid var(--border);
 }
-.dbb-stat:last-child {
+.bk-stat:last-child {
   border-right: none;
 }
-.dbb-stat-label {
-  font-size: 11px;
+.bk-stat .bk-slabel {
+  font-size: 10.5px;
   font-weight: 600;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
 }
-.dbb-stat-value {
-  font-size: 13px;
+.bk-stat .bk-svalue {
+  font-size: 12.5px;
   color: var(--fg);
   display: flex;
   align-items: center;
   gap: 6px;
-  min-height: 22px;
+  min-height: 20px;
 }
 .dbb-muted {
   color: var(--muted);
@@ -1657,515 +1987,350 @@ defineExpose({ onHistoryExpand })
     transform: rotate(360deg);
   }
 }
+
+/* ══ 提示行 / 运行 hint / 错误横幅（样张态 token 化） ══ */
+.bk-hints {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
 .dbb-status-hint {
-  margin-top: 8px;
   font-size: 12px;
   color: var(--warning);
+}
+.dbb-poll-hint {
+  font-size: 12px;
+  color: var(--muted);
 }
 /* D3：0 启用位置时「立即备份」旁注（title/aria-label 同文案） */
 .dbb-run-blocked-hint {
-  margin-top: 8px;
   font-size: 12px;
   color: var(--warning);
 }
-
-/* ── H1 dirty 徽标 / H2 运行预期 / M9 轮询提示 / H2 三选弹窗 ── */
-.dbb-dirty-badge {
-  font-size: 11px;
-  line-height: 1;
-  color: oklch(50% 0.13 85);
-  background: oklch(70% 0.15 85 / 12%);
-  border: 1px solid oklch(70% 0.15 85 / 45%);
-  border-radius: 999px;
-  padding: 3px 9px;
-  margin-left: 8px;
-  font-weight: 500;
-}
-.dbb-run-expectation {
-  margin-left: 4px;
-}
-.dbb-poll-hint {
-  margin-top: 8px;
-  font-size: 12px;
-  color: var(--muted);
-}
-.dbb-run-confirm {
-  max-width: 480px;
-}
-.dbb-run-confirm-desc {
-  margin: 0 0 8px;
-  font-size: 13px;
-  color: var(--fg);
-}
-.dbb-run-confirm-list {
-  margin: 0;
-  padding-left: 18px;
-  font-size: 13px;
-  color: var(--muted);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-/* ── H5 健康列 ── */
-.dbb-tgt-health {
-  white-space: nowrap;
-}
-.dbb-health-dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  margin-right: 6px;
-  vertical-align: middle;
-}
-.dbb-health-dot.ok {
-  background: var(--success);
-  box-shadow: 0 0 0 3px oklch(55% 0.15 145 / 15%);
-}
-.dbb-health-dot.fail {
-  background: var(--danger);
-  box-shadow: 0 0 0 3px oklch(55% 0.18 28 / 15%);
-}
-.dbb-health-dot.none {
-  background: var(--border);
-}
-
-/* ── M5 历史筛选 / 失败原因展开 ── */
-.dbb-hist-toolbar {
+.bk-run-hint {
   display: flex;
   align-items: center;
   gap: 8px;
+  margin-top: 10px;
+  padding: 9px 14px;
+  border: 1px solid oklch(56% 0.16 210 / 25%);
+  background: var(--accent-bg);
+  border-radius: var(--radius-md);
+  font-size: 12.5px;
+  color: var(--accent);
 }
-.dbb-error-head:focus-visible {
+.bk-errbar {
+  margin-top: 10px;
+  border: 1px solid oklch(65% 0.15 85 / 32%);
+  background: oklch(65% 0.15 85 / 8%);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.bk-errhead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  font-size: 12.5px;
+  color: var(--warning);
+  cursor: pointer;
+}
+.bk-errhead:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
   border-radius: 4px;
 }
-.dbb-hist-filter {
-  width: auto;
-  padding: 4px 8px;
-  font-size: 12px;
-}
-/* D10：筛选上限常驻披露（与筛选是否激活无关） */
-.dbb-hist-limit {
-  font-size: 11px;
-  color: var(--muted);
-  white-space: nowrap;
-}
-.hist-error-detail {
-  margin: 4px 0 0;
-  padding: 8px 12px;
-  background: oklch(55% 0.18 28 / 6%);
-  border: 1px solid oklch(55% 0.18 28 / 25%);
-  border-radius: 6px;
-  font-size: 12px;
-  color: var(--danger);
-  white-space: pre-wrap;
-  word-break: break-all;
-  font-family: var(--font-mono);
-}
-
-/* ── M8 恢复此包入口 ── */
-.dbb-restore-pkg-btn {
-  display: inline-flex;
-  margin-top: 4px;
-}
-/* D6：全败/构建失败记录的替代说明（muted，替代「恢复此包」按钮） */
-.dbb-restore-blocked {
-  margin-top: 4px;
-  font-size: 11px;
-  line-height: 1.5;
-  color: var(--muted);
-  max-width: 260px;
-}
-
-/* ── M10 行内开关 ── */
-.dbb-row-toggle {
-  vertical-align: middle;
-}
-
-/* ── 上次错误（可折叠） ── */
-.dbb-error {
-  margin-top: 12px;
-  border: 1px solid oklch(55% 0.18 28 / 30%);
-  border-radius: 8px;
-  background: oklch(55% 0.18 28 / 5%);
-  overflow: hidden;
-}
-.dbb-error-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  cursor: pointer;
-  font-size: 13px;
-  color: var(--danger);
-}
-.dbb-error-flag {
+.bk-errflag {
+  font-weight: 700;
   flex-shrink: 0;
 }
-.dbb-error-line {
+.bk-errline {
   flex: 1;
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.dbb-error-toggle {
-  flex-shrink: 0;
-  font-size: 12px;
+.bk-errtoggle {
   color: var(--muted);
+  font-size: 11.5px;
+  flex-shrink: 0;
 }
-.dbb-error-detail {
+.bk-errbar pre {
   margin: 0;
-  padding: 10px 12px;
-  border-top: 1px solid oklch(55% 0.18 28 / 20%);
-  font-size: 12px;
+  padding: 10px 14px;
+  border-top: 1px solid oklch(65% 0.15 85 / 25%);
   font-family: var(--font-mono);
-  color: var(--fg);
+  font-size: 11.5px;
+  color: var(--warning);
   white-space: pre-wrap;
   word-break: break-all;
-  max-height: 180px;
-  overflow-y: auto;
+  max-height: 160px;
+  overflow: auto;
 }
 
-/* ── 配置区 ── */
-.dbb-section-title {
-  margin: 20px 0 12px;
-  padding-left: 10px;
-  border-left: 3px solid oklch(56% 0.16 210);
-  font-size: 14px;
-  font-weight: 600;
+/* ══ pane 公共内距 ══ */
+.bk-pane {
+  padding: 14px 16px 16px;
 }
-.dbb-title-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-left: 10px;
-}
-.dbb-title-row-text {
-  display: inline-flex;
-  align-items: center;
-}
-.section-count {
-  font-size: 12px;
-  line-height: 1;
-  color: var(--muted);
-  background: oklch(56% 0.16 210 / 8%);
-  border: 1px solid oklch(56% 0.16 210 / 18%);
-  border-radius: 999px;
-  padding: 3px 9px;
-  font-weight: 500;
-  margin-left: 8px;
-}
-.dbb-inline-fields {
+
+/* ══ pane 段标题（bk-sec-title：标题 + spacer + 动作） ══ */
+.bk-sec-title {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 36px;
-  flex-wrap: wrap;
+  margin-bottom: 12px;
 }
-.dbb-inline-hint {
-  margin-top: 0;
+.bk-sec-title h4 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg);
 }
-.dbb-interval-input {
-  max-width: 140px;
+.bk-sec-title .t-spacer {
+  flex: 1 1 12px;
 }
-.dbb-segments-fields {
-  gap: 16px;
-}
-.dbb-segment-check {
-  margin-bottom: 0;
-}
-.checkbox-label {
+
+/* ══ 备份位置 pane ══ */
+.bk-health {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--fg);
-  cursor: pointer;
+  gap: 7px;
 }
-.checkbox-label input[type='checkbox'] {
-  accent-color: var(--accent);
-}
-.dbb-enabled-text {
-  font-size: 13px;
-  font-weight: 500;
-}
-/* ── Tab 化：常驻状态操作层（sticky，D3：top = DefaultLayout .app-header 高度） ── */
-.dbb-persistent {
-  position: sticky;
-  top: 56px;
-  z-index: 20;
-  background: var(--surface);
-  /* 底部留呼吸空间：统计条/提示行与常驻层分割条不再贴死（wrap 换行时同理） */
-  padding: 12px 20px 12px;
-  border-bottom: 1px solid var(--border);
-}
-.dbb-persistent-main {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-.dbb-persistent-ops {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.bk-health .bk-hdot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
   flex-shrink: 0;
-  flex-wrap: wrap;
 }
-.dbb-persistent-ops .dbb-status-hint,
-.dbb-persistent-ops .dbb-poll-hint {
-  margin: 0;
+.bk-hdot.ok {
+  background: oklch(55% 0.15 145);
 }
-.dbb-persistent .dbb-dirty-badge {
-  cursor: pointer;
+.bk-hdot.bad,
+.bk-hdot.fail {
+  background: oklch(55% 0.18 28);
 }
-.dbb-persistent .dbb-run-expectation {
-  margin: 0;
-  padding: 2px 0 4px;
+.bk-hdot.idle,
+.bk-hdot.none {
+  background: oklch(50% 0.018 240 / 30%);
 }
-.dbb-persistent .dbb-error {
-  margin: 10px 0 0;
-}
-
-/* ── Tab 化：内容区 Tabs 与策略说明 ── */
-.dbb-tabs {
-  margin-top: 4px;
-}
-
-/* ── Tab 头部 folder 风格（视觉对齐 SslList 的 .dtabs/.dt；保 a-tabs 结构，pane 仍常驻挂载） ──
-   几何：停用 AntDV 自带分隔线（.ant-tabs-nav::before）与墨条（ink-bar），分隔线改画在
-   .ant-tabs-nav 的 border-bottom 上；每个 tab 底边下探 1px（margin-bottom: -1px）压住分隔线——
-   非激活 tab 底边用 --border 与分隔线无缝衔接，激活 tab 底边用 --surface 盖住分隔线形成 folder 效果。 */
-.dbb-tabs :deep(.ant-tabs-nav) {
-  margin: 0 0 16px;
-  padding: 8px 0 0;
-  border-bottom: 1px solid var(--border);
-}
-.dbb-tabs :deep(.ant-tabs-nav::before) {
-  display: none;
-}
-/* 激活页签需下探 1px 叠住分隔线，不能被 wrap 裁剪（三枚短页签无横向溢出，滚动遮罩不受影响） */
-.dbb-tabs :deep(.ant-tabs-nav-wrap) {
-  overflow: visible;
-}
-.dbb-tabs :deep(.ant-tabs-ink-bar) {
-  display: none;
-}
-.dbb-tabs :deep(.ant-tabs-tab) {
-  margin: 0 0 -1px;
-  padding: 7px 14px;
-  border: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
-  border-radius: 8px 8px 0 0;
-  background: var(--bg);
+.bk-health .bk-hwhen {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
   color: var(--muted);
-  font-size: 13px;
-  white-space: nowrap;
-  position: relative;
-  user-select: none;
-  transition: all 0.2s;
 }
-.dbb-tabs :deep(.ant-tabs-tab + .ant-tabs-tab) {
-  margin-left: 4px;
+/* 停用位置整行淡化（a-table rowClassName 派发 bk-row-disabled） */
+.dbb-target-table :deep(tr.bk-row-disabled td) {
+  color: oklch(50% 0.018 240 / 55%);
 }
-.dbb-tabs :deep(.ant-tabs-tab .ant-tabs-tab-btn) {
-  font-size: 13px;
-  color: var(--muted);
-  transition: color 0.2s;
+.dbb-target-testbar {
+  margin-top: 6px;
+  font-size: 12px;
+  border-radius: var(--radius-sm);
+  padding: 4px 10px;
 }
-.dbb-tabs :deep(.ant-tabs-tab:hover .ant-tabs-tab-btn) {
-  color: var(--accent);
+.dbb-target-testbar.ok {
+  color: var(--success);
+  background: oklch(55% 0.15 145 / 8%);
+  border: 1px solid oklch(55% 0.15 145 / 25%);
 }
-.dbb-tabs :deep(.ant-tabs-tab:hover) {
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 8%, transparent);
-  border-color: var(--accent);
+.dbb-target-testbar.fail {
+  color: var(--danger);
+  background: oklch(55% 0.18 28 / 8%);
+  border: 1px solid oklch(55% 0.18 28 / 25%);
 }
-.dbb-tabs :deep(.ant-tabs-tab.ant-tabs-tab-active) {
-  color: var(--accent);
-  background: var(--surface);
-  border-color: var(--border);
-  border-bottom: 1px solid var(--surface);
-  font-weight: 600;
-  box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.04);
-  z-index: 1;
-}
-.dbb-tabs :deep(.ant-tabs-tab.ant-tabs-tab-active)::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 8px;
-  right: 8px;
-  height: 2px;
-  background: var(--accent);
-  border-radius: 0 0 1px 1px;
-}
-.dbb-tabs :deep(.ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn) {
-  color: var(--accent);
-  font-weight: 600;
-}
-.dbb-policy-note {
-  margin: 12px 0 4px;
-  padding: 10px 14px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: oklch(0% 0 0 / 3%);
+.bk-table-hint {
+  margin-top: 10px;
   font-size: 12px;
   color: var(--muted);
-  line-height: 1.7;
 }
-
-/* ── 位置表格 ── */
-.dbb-zone-hint {
+/* ══ 表格密度对齐设计 .l5-table 解剖（th 9px 12px / td 10px 12px / 11px 表头） ══ */
+.dbb-target-table :deep(.ant-table-thead > tr > th),
+.dbb-hist-table :deep(.ant-table-thead > tr > th) {
+  padding: 9px 12px;
   font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
   color: var(--muted);
-  margin: -4px 0 12px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+.dbb-target-table :deep(.ant-table-tbody > tr > td),
+.dbb-hist-table :deep(.ant-table-tbody > tr > td) {
+  padding: 10px 12px;
+  font-size: 13px;
+  color: var(--fg);
 }
 .dbb-target-empty {
   padding: 18px 0;
   font-size: 13px;
   color: var(--muted);
 }
-.table-shell {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg, 8px);
-  overflow: hidden;
-  box-shadow: var(--shadow-sm, 0 1px 2px oklch(0% 0 0 / 6%));
-}
-table.grid {
-  width: 100%;
-  border-collapse: collapse;
-}
-table.grid th {
-  background: oklch(56% 0.16 210 / 10%);
-  padding: 12px 10px;
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--muted);
-  white-space: nowrap;
-  text-align: left;
-  border-bottom: 2px solid var(--accent);
-  user-select: none;
-}
-table.grid td {
-  padding: 12px 10px;
-  font-size: 13px;
-  white-space: nowrap;
-  border-bottom: 1px solid var(--border);
-  color: var(--fg);
-  vertical-align: middle;
-}
-table.grid tr:last-child td {
-  border-bottom: none;
-}
-table.grid tbody tr:hover td {
-  background: oklch(97% 0.005 250 / 60%);
-}
-td.num,
-th.num {
-  text-align: right;
-}
-.mono {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-.t-muted {
-  color: var(--muted);
-}
-.cell-meta {
-  font-size: 11px;
-  color: var(--muted);
-  font-family: var(--font-mono);
-  margin-left: 6px;
-}
-.table-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-tr.row-disabled td {
-  color: var(--muted);
-}
-.col-enable {
-  width: 44px;
-}
-.col-retain {
-  width: 76px;
-}
-.col-actions {
-  width: 200px;
-}
-.dbb-tgt-name {
-  font-weight: 500;
-}
 .dbb-tgt-dir {
-  max-width: 220px;
+  display: block;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.dbb-target-testbar {
-  margin-top: 8px;
-  padding: 8px 12px;
-  border-radius: var(--radius-md, 6px);
-  font-size: 12px;
-  font-family: var(--font-mono);
+.dbb-tgt-health {
+  white-space: nowrap;
 }
-.dbb-target-testbar.ok {
-  border: 1px solid oklch(55% 0.15 145 / 35%);
-  background: oklch(55% 0.15 145 / 6%);
-  color: var(--success);
-}
-.dbb-target-testbar.fail {
-  border: 1px solid oklch(55% 0.18 28 / 35%);
-  background: oklch(55% 0.18 28 / 6%);
-  color: var(--danger);
+.dbb-row-toggle {
+  vertical-align: middle;
 }
 
-/* ── 历史区 ── */
-.dbb-history {
-  margin-top: 24px;
+/* ══ 策略与保留 pane（bk-form-grid 两列栅格） ══ */
+.bk-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 24px;
 }
-.dbb-history-header {
+.bk-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.bk-field .bk-flabel {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+.bk-inline {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-  padding-left: 10px;
-  border-left: 3px solid oklch(56% 0.16 210);
+  gap: 10px;
+  flex-wrap: wrap;
 }
-.dbb-history-header h4 {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
+.bk-input {
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  font-size: 12.5px;
+  color: var(--fg);
+  outline: none;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
 }
-.dbb-history-count {
-  font-size: 12px;
-  line-height: 1;
+.bk-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-bg);
+}
+.bk-input.num {
+  width: 120px;
+  font-family: var(--font-mono);
+}
+.bk-fhint {
+  font-size: 11.5px;
   color: var(--muted);
-  background: oklch(56% 0.16 210 / 8%);
-  border: 1px solid oklch(56% 0.16 210 / 18%);
-  border-radius: 999px;
-  padding: 3px 9px;
+  line-height: 1.6;
 }
-/* D8：最近状态为 failed 时「备份历史」Tab 标签的红点角标 */
-.dbb-history-dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-left: 6px;
-  border-radius: 50%;
-  background: var(--danger);
-  box-shadow: 0 0 0 3px oklch(55% 0.18 28 / 15%);
-  vertical-align: middle;
+.bk-checks {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.bk-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--fg);
+  cursor: pointer;
+}
+.bk-check input {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--accent);
+}
+.bk-policy-note {
+  margin-top: 14px;
+  padding: 9px 12px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.bk-policy-note b {
+  color: var(--fg);
+}
+/* 策略 pane 局部：来源标识输入宽度（a-input） */
+.dbb-source-input {
+  max-width: 240px;
+}
+.checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--fg);
+  cursor: pointer;
+}
+.checkbox-label input[type='checkbox'] {
+  accent-color: var(--accent);
+  margin: 0;
+}
+.dbb-enabled-text {
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+/* ══ 备份历史 pane（bk-chipbar + grid-table + ListPager） ══ */
+.bk-chipbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 0 10px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 12px;
+  background: transparent;
+  white-space: nowrap;
+  flex-wrap: wrap;
+}
+.bk-chipbar .t-spacer {
+  flex: 1 1 12px;
+}
+/* 触发筛选下拉：设计宽 120 */
+.dbb-hist-filter {
+  width: 120px;
+}
+/* D10：筛选上限常驻披露（窗口语义） */
+.dbb-hist-limit {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.bk-select {
+  height: 32px;
+  padding: 0 28px 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%), var(--surface);
+  background-position:
+    calc(100% - 15px) 13px,
+    calc(100% - 10px) 13px;
+  background-size:
+    5px 5px,
+    5px 5px;
+  background-repeat: no-repeat;
+  font-family: inherit;
+  font-size: 12.5px;
+  color: var(--fg);
+  outline: none;
+  appearance: none;
+}
+.dbb-history {
+  min-height: 0;
 }
 .dbb-hist-loading {
   padding: 14px 0;
@@ -2174,36 +2339,79 @@ tr.row-disabled td {
 }
 .dbb-trigger {
   font-size: 12px;
-  color: var(--muted);
-  background: oklch(55% 0.01 250 / 8%);
-  border-radius: 4px;
-  padding: 2px 8px;
-}
-.dbb-pkgname {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  word-break: break-all;
 }
 .dbb-hist-status {
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 .dbb-hist-counts {
   white-space: nowrap;
 }
-/* a-table 展开行：内容区留白与浅底（图标列缩进由 ant-table-expanded-row 自带） */
+.bk-pkg {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+}
+.bk-pkg .bk-pkgname {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--fg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bk-blocked {
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+/* 历史展开 chevron 纯指示器（迁移历史表同款）：muted、行悬停转 accent、展开态旋转 180° */
+.dbb-hist-table :deep(.v-chevron) {
+  display: inline-flex;
+  color: var(--muted);
+  transition:
+    transform 0.15s,
+    color 0.12s;
+}
+.dbb-hist-table :deep(.ant-table-tbody > tr:hover .v-chevron) {
+  color: var(--accent);
+}
+.dbb-hist-table :deep(.v-chevron.open) {
+  transform: rotate(180deg);
+}
+/* a-table 展开行：内容区浅底 */
 .dbb-hist-table :deep(.ant-table-expanded-row) {
   background: var(--bg);
 }
 .hist-expand {
-  padding: 4px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px 2px;
+  font-size: 12.5px;
 }
 .hist-expand-title {
   font-size: 11px;
   font-weight: 600;
   color: var(--muted);
-  text-transform: uppercase;
   letter-spacing: 0.04em;
-  margin-bottom: 8px;
+  margin-bottom: 2px;
+}
+.hist-error-detail {
+  margin: 0;
+  padding: 8px 12px;
+  background: oklch(55% 0.18 28 / 6%);
+  border: 1px solid oklch(55% 0.18 28 / 20%);
+  border-radius: var(--radius-md);
+  font-size: 11.5px;
+  font-family: var(--font-mono);
+  color: var(--danger);
+  white-space: pre-wrap;
+  word-break: break-all;
 }
 .target-results {
   list-style: none;
@@ -2217,7 +2425,7 @@ tr.row-disabled td {
   display: flex;
   align-items: baseline;
   gap: 10px;
-  font-size: 13px;
+  font-size: 12.5px;
 }
 .tr-ico {
   font-family: var(--font-mono);
@@ -2249,7 +2457,7 @@ tr.row-disabled td {
   color: var(--danger);
 }
 
-/* ── 编辑抽屉 ── */
+/* ══ 位置抽屉（480px 右滑，自管 inline drawer 既有形态） ══ */
 .dbb-drawer-overlay {
   position: fixed;
   inset: 0;
@@ -2265,7 +2473,7 @@ tr.row-disabled td {
   top: 0;
   right: 0;
   bottom: 0;
-  width: 470px;
+  width: 480px;
   max-width: 100vw;
   background: var(--surface);
   border-left: 1px solid var(--border);
@@ -2290,7 +2498,6 @@ tr.row-disabled td {
   justify-content: space-between;
   padding: 14px 20px;
   border-bottom: 1px solid var(--border);
-  background: oklch(56% 0.16 210 / 10%);
 }
 .dbb-drawer-header h2 {
   font-size: 14px;
@@ -2300,6 +2507,9 @@ tr.row-disabled td {
 .dbb-drawer-close {
   width: 28px;
   height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border: none;
   background: transparent;
   font-size: 20px;
@@ -2313,20 +2523,35 @@ tr.row-disabled td {
   color: var(--fg);
 }
 .dbb-drawer-body {
-  padding: 20px;
+  padding: 16px 20px 18px;
   overflow-y: auto;
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.dbb-drawer-body .bk-input {
+  width: 100%;
+}
+.dbb-drawer-body .bk-input.num {
+  width: 120px;
+}
+.dbb-drawer-body .bk-form-grid.drawer-grid {
+  grid-template-columns: 1fr 120px;
+}
+.dbb-drawer-body .bk-select {
+  width: 100%;
 }
 .dbb-drawer-footer {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
   gap: 8px;
   padding: 12px 20px;
   border-top: 1px solid var(--border);
   background: var(--surface);
 }
 .dbb-drawer-error {
-  margin-top: 4px;
   padding: 8px 12px;
   border: 1px solid oklch(55% 0.18 28 / 35%);
   border-radius: var(--radius-md, 6px);
@@ -2335,7 +2560,6 @@ tr.row-disabled td {
   font-size: 12px;
 }
 .dbb-drawer-testbar {
-  margin-top: 4px;
   padding: 8px 12px;
   border-radius: var(--radius-md, 6px);
   font-size: 12px;
@@ -2352,7 +2576,24 @@ tr.row-disabled td {
   color: var(--danger);
 }
 
-/* ── 立即备份结果弹窗 ── */
+/* ══ 立即备份三选确认 / 结果弹窗 ══ */
+.dbb-run-confirm {
+  max-width: 480px;
+}
+.dbb-run-confirm-desc {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--fg);
+}
+.dbb-run-confirm-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
 .dbb-runmodal {
   max-width: 640px;
 }
@@ -2391,9 +2632,9 @@ tr.row-disabled td {
   word-break: break-all;
 }
 
-/* ── D12 历史清理确认弹窗 ── */
+/* ══ D12 历史清理确认弹窗（双模式形态） ══ */
 .dbb-cleanup-modal {
-  max-width: 460px;
+  max-width: 440px;
 }
 .dbb-cleanup-desc {
   margin: 0 0 12px;
@@ -2418,8 +2659,9 @@ tr.row-disabled td {
   accent-color: var(--accent);
 }
 .dbb-cleanup-keep {
-  width: 88px;
+  width: 90px;
   padding: 4px 8px;
+  height: 28px;
 }
 .dbb-cleanup-estimate {
   margin-top: 12px;
@@ -2427,13 +2669,13 @@ tr.row-disabled td {
 
 /* 窄屏时统计条退化为两列 */
 @media (max-width: 900px) {
-  .dbb-stats {
+  .bk-stats {
     grid-template-columns: repeat(2, 1fr);
   }
-  .dbb-stat:nth-child(2) {
+  .bk-stat:nth-child(2) {
     border-right: none;
   }
-  .dbb-stat:nth-child(-n + 2) {
+  .bk-stat:nth-child(-n + 2) {
     border-bottom: 1px solid var(--border);
   }
 }

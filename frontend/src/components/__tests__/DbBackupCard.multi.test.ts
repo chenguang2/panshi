@@ -3,6 +3,26 @@ import { mount, flushPromises } from '@vue/test-utils'
 import DbBackupCard from '../DbBackupCard.vue'
 import { aTableStub } from './helpers/aTableStub'
 
+/**
+ * aTableStub 的本地增强副本（rowClassName 透传）：DbBackupCard 位置表经 a-table
+ * rowClassName 派发停用行淡化类（bk-row-disabled），共享 aTableStub 无该 prop——
+ * 仅本文件使用，其余消费者不受影响。
+ */
+const gridStub = {
+  ...aTableStub,
+  props: { ...aTableStub.props, rowClassName: { type: Function, default: null } },
+  methods: {
+    ...aTableStub.methods,
+    rowClass(this: any, r: Record<string, unknown>): string {
+      return typeof this.rowClassName === 'function' ? this.rowClassName(r) : ''
+    },
+  },
+  template: aTableStub.template.replace(
+    '<tr v-else class="ant-table-row">',
+    '<tr v-else class="ant-table-row" :class="rowClass(r)">',
+  ),
+}
+
 const mockGetConfig = vi.fn()
 const mockUpdateConfig = vi.fn()
 const mockRunNow = vi.fn()
@@ -105,7 +125,7 @@ const emptyHistory = { data: { total: 0, page: 1, page_size: 10, items: [] } }
 async function mountCard(configOverrides: Record<string, unknown> = {}, history = emptyHistory) {
   mockGetConfig.mockResolvedValue({ data: { config: makeConfig(configOverrides), status: statusInfo } })
   mockGetHistory.mockResolvedValue(history)
-  const wrapper = mount(DbBackupCard, { global: { stubs: { ...stubs, 'a-table': aTableStub } } })
+  const wrapper = mount(DbBackupCard, { global: { stubs: { ...stubs, 'a-table': gridStub } } })
   await flushPromises()
   await flushPromises()
   return wrapper
@@ -136,11 +156,11 @@ describe('DbBackupCard 位置表格', () => {
     expect(actions).toContain('删除')
   })
 
-  it('停用位置整行 muted', async () => {
+  it('停用位置整行淡化（a-table rowClassName → bk-row-disabled）', async () => {
     const wrapper = await mountCard()
     const rows = wrapper.findAll('.dbb-target-table tbody tr')
-    expect(rows[0].classes()).not.toContain('row-disabled')
-    expect(rows[1].classes()).toContain('row-disabled')
+    expect(rows[0].classes()).not.toContain('bk-row-disabled')
+    expect(rows[1].classes()).toContain('bk-row-disabled')
   })
 
   it('行内启用开关：停用先弹确认，确认后 PUT enabled=false（M10）', async () => {
@@ -190,7 +210,7 @@ describe('DbBackupCard 编辑抽屉', () => {
     const wrapper = await mountCard()
     await openCreate(wrapper)
     expect(wrapper.find('.dbb-drawer').exists()).toBe(true)
-    const labels = wrapper.findAll('.dbb-drawer .form-label').map((l) => l.text())
+    const labels = wrapper.findAll('.dbb-drawer .bk-flabel').map((l) => l.text())
     const order = ['名称', '地址', '端口', '用户名', '认证方式', '远端目录', '保留份数'].map((f) =>
       labels.findIndex((l) => l.includes(f)),
     )
@@ -314,13 +334,13 @@ describe('DbBackupCard 历史三态与展开行', () => {
     }
   }
 
-  it('partial 记录显示黄徽章「部分成功」+ N/M 目标小注', async () => {
+  it('partial 记录显示黄胶囊「部分成功」+ N/M 目标小注', async () => {
     const wrapper = await mountCard(
       {},
       { data: { total: 1, page: 1, page_size: 10, items: [histItem({ status: 'partial' })] } },
     )
     const statusCell = wrapper.find('.dbb-hist-table .ant-table-tbody tr.ant-table-row .dbb-hist-status')
-    expect(statusCell.find('.badge-warning').exists()).toBe(true)
+    expect(statusCell.find('.pill-warn').exists()).toBe(true)
     expect(statusCell.text()).toContain('部分成功')
     expect(statusCell.find('.dbb-hist-counts').text()).toBe('1/2 目标')
   })

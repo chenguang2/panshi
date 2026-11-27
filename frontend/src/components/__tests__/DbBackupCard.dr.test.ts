@@ -309,7 +309,7 @@ describe('4.4 D2 立即备份三态归一', () => {
     await settle(wrapper)
     const modal = wrapper.find('.dbb-runmodal')
     expect(modal.exists()).toBe(true)
-    expect(modal.find('.badge-danger').text()).toBe('失败')
+    expect(modal.find('.pill-stop').text()).toBe('失败')
     const errBlock = modal.find('.dbb-tr-error')
     expect(errBlock.exists()).toBe(true)
     expect(errBlock.text()).toContain('连接被拒绝')
@@ -477,12 +477,19 @@ describe('4.7 D6 恢复此包入口按推送结果屏蔽', () => {
 
 // ═══════════ 4.8（D10 筛选上限披露） ═══════════
 
+/** 状态筛选 chips（#85 全站形态）点击助手 */
+async function clickStatusChip(wrapper: ReturnType<typeof mount>, label: string): Promise<void> {
+  const chip = wrapper.findAll('.f-chip.chip-status').find((c) => c.text().includes(label))
+  expect(chip, `状态 chip「${label}」应存在`).toBeDefined()
+  await chip!.trigger('click')
+  await flushPromises()
+}
+
 describe('4.8 D10 筛选上限披露', () => {
-  it('历史工具行常驻显示「仅筛选最近 200 条」（筛选激活与否均在）', async () => {
+  it('chips 行常驻显示「仅筛选最近 200 条」（筛选激活与否均在）', async () => {
     const wrapper = await mountCard()
     expect(wrapper.find('.dbb-hist-limit').text()).toBe('仅筛选最近 200 条')
-    await wrapper.findAll('.dbb-hist-filter')[0].setValue('failed')
-    await flushPromises()
+    await clickStatusChip(wrapper, '失败')
     expect(wrapper.find('.dbb-hist-limit').exists()).toBe(true)
     expect(wrapper.find('.dbb-hist-limit').text()).toBe('仅筛选最近 200 条')
   })

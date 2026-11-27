@@ -21,6 +21,7 @@
 | 监控 | ClickHouse 配置 | `proposal-c/clickhouse-config.html` | 配置管理页（健康卡四态 + 连接列表 + 弹窗） | `views/ClickHouseConfig.vue` |
 | 系统 | 数据库管理 | `proposal-c/database-management.html` | 配置管理页（当前库 hero + 连接列表 + 备份/迁移摘要双卡 + 弹窗） | `views/DatabaseManagement.vue` |
 | 系统 | 数据迁移 | `proposal-c/db-migration.html` | 工作台页（状态带 + 流向/风险双栏 + 进度·结果·历史表 + 确认/清理弹窗 + 详情抽屉） | `views/DbMigrationPage.vue` |
+| 系统 | 备份与容灾 | `proposal-c/backup-dr.html` | 工作台页（tab 条带 + 位置表/策略表单/历史表 + 行级测试条/错误横幅样张 + 位置抽屉/清理确认/恢复向导弹窗） | `views/BackupManagement.vue` |
 | 运维 | Edge 直连 | `proposal-c/edge-client.html` | 调试工作台（连接条 + tab 条 + grid-table + 弹窗） | `views/EdgeClient.vue` |
 | 运维 | Edge 数据导入 | `proposal-c/edge-import.html` | 向导页（3 步条 + 连接计数 chips + 可选卡 + section 列表） | `views/EdgeImport.vue` |
 | 卡片 | 四层代理 | `proposal-c/stream-proxies.html` | 卡片页 | `views/StreamProxyList.vue` |

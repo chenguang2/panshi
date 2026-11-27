@@ -43,7 +43,7 @@ vi.mock('@/api/index', () => ({
 
 import BackupManagement from '../BackupManagement.vue'
 
-function makeConfig() {
+function makeConfig(o: Record<string, unknown> = {}) {
   return {
     enabled: true,
     interval_minutes: 5,
@@ -57,6 +57,26 @@ function makeConfig() {
     last_error: null,
     updated_at: null,
     targets: [],
+    ...o,
+  }
+}
+
+function makeTarget(o: Record<string, unknown> = {}) {
+  return {
+    id: 1,
+    name: '局内DR',
+    host: '192.168.1.20',
+    port: 22,
+    username: 'root',
+    auth_type: 'password',
+    has_password: true,
+    key_path: null,
+    remote_dir: '/srv/dr',
+    retain_count: 7,
+    enabled: true,
+    created_at: null,
+    updated_at: null,
+    ...o,
   }
 }
 
@@ -107,12 +127,55 @@ describe('BackupManagement 页面', () => {
     expect(wrapper.find('.db-backup-card').exists()).toBe(true)
   })
 
-  it('wizard=1 深链挂载即打开恢复向导', async () => {
+  it('页头徽标：位置数 accent 首枚；启用位置推送异常时第二枚 bad', async () => {
+    mockGetConfig.mockResolvedValue({
+      data: { config: makeConfig({ targets: [makeTarget()] }), status: statusInfo() },
+    })
+    mockGetHistory.mockResolvedValue({
+      data: {
+        total: 1,
+        page: 1,
+        page_size: 20,
+        items: [
+          {
+            id: 1,
+            started_at: '2026-09-30T07:42:43',
+            finished_at: null,
+            status: 'failed',
+            trigger: 'scheduled',
+            package_name: 'p.tar.gz',
+            file_size: 1,
+            duration_ms: 1,
+            error: null,
+            targets: [{ target_id: 1, target_name: '局内DR', status: 'failed', error: '连接超时', duration_ms: 1 }],
+          },
+        ],
+      },
+    })
+    const wrapper = await mountPage()
+    const badges = wrapper.findAll('[data-test="page-stat"]')
+    expect(badges.length).toBe(2)
+    expect(badges[0].text()).toContain('1 个备份位置')
+    expect(badges[0].classes()).toContain('lite-accent')
+    expect(badges[1].text()).toContain('1 个位置推送异常')
+    expect(badges[1].classes()).toContain('lite-bad')
+  })
+
+  it('无推送异常时页头只渲染位置数一枚徽标', async () => {
+    const wrapper = await mountPage()
+    const badges = wrapper.findAll('[data-test="page-stat"]')
+    expect(badges.length).toBe(1)
+    expect(badges[0].text()).toContain('0 个备份位置')
+    expect(badges[0].classes()).toContain('lite-accent')
+  })
+
+  it('wizard=1 深链挂载即打开恢复向导（三步条解剖）', async () => {
     const wrapper = await mountPage('/backup-management?wizard=1')
     const overlay = wrapper.find('.modal-overlay')
     expect(overlay.exists()).toBe(true)
     expect(overlay.attributes('style')).not.toContain('display: none')
-    expect(wrapper.text()).toContain('容灾恢复向导')
+    expect(wrapper.find('.bk-wsteps').exists()).toBe(true)
+    expect(wrapper.text()).toContain('备份来源')
   })
 
   it('无 wizard 参数时不打开恢复向导弹层', async () => {

@@ -162,23 +162,41 @@ describe('DbBackupCard 来源标识字段（全局表单）', () => {
   })
 })
 
-// ═══════════ 备份历史表格实现守卫（a-table 化改造 2026-10） ═══════════
-// 防回潮：历史表格必须走全站标准 a-table + paginationProps 工厂，
-// 手写分页器（dbb-hist-pager）与原生 <table> 渲染历史一律禁止。
+// ═══════════ 备份历史表格实现守卫（backup-dr-page-restyle：grid-table + 外置 ListPager + 受控 chevron） ═══════════
+// 防回潮：历史表格必须走全站标准 a-table + 外置 ListPager（mockup-parity r4 形态），
+// 手写分页器（dbb-hist-pager）、原生 <table> 渲染历史与 a-table 内置分页一律禁止。
 
 describe('DbBackupCard 备份历史表格实现守卫', () => {
   function sfc(): string {
     return readFileSync(resolve(process.cwd(), 'src', 'components', 'DbBackupCard.vue'), 'utf-8')
   }
 
-  it('历史表格为 a-table 且分页走 paginationProps 工厂', () => {
+  it('历史表格为 a-table + :pagination="false"，分页由外置 ListPager 承担', () => {
     const s = sfc()
-    expect(s).toMatch(/<a-table[^>]*class="dbb-hist-table"/)
-    expect(s).toContain(':pagination="historyPagination"')
-    expect(s).toContain('@change="onHistoryTableChange"')
-    expect(s).toContain('paginationProps(')
+    expect(s).toMatch(/<a-table[^>]*class="dbb-hist-table grid-table"/)
+    expect(s).toContain(':pagination="false"')
+    expect(s).toContain('<ListPager')
+    expect(s).toContain('@change="onHistoryPagerChange"')
+    // a-table 内置分页回潮守卫：不得再绑定分页配置对象或 antd 分页 change
+    expect(s).not.toContain(':pagination="historyPagination"')
+    expect(s).not.toContain('@change="onHistoryTableChange"')
   })
 
+  it('受控 chevron 展开：整行可点 + chevron 纯指示器（迁移历史表同款形态）', () => {
+    const s = sfc()
+    expect(s).toContain(':expanded-row-keys="expandedKeys"')
+    expect(s).toContain(':custom-row="onRowClick"')
+    expect(s).toContain(':expand-icon="renderExpandIcon"')
+    expect(s).toContain('chevronDown')
+  })
+
+  it('备份位置表为 a-table + grid-table：# 序号列 + 停用行 rowClassName 派发', () => {
+    const s = sfc()
+    expect(s).toMatch(/<a-table[^>]*class="dbb-target-table grid-table"/)
+    expect(s).toContain("{ title: '#', key: 'index', width: 45 }")
+    expect(s).toContain(':row-class-name="targetRowClass"')
+    expect(s).toContain("'bk-row-disabled'")
+  })
   it('禁止手写分页器与原生历史表回潮', () => {
     const s = sfc()
     expect(s).not.toContain('dbb-hist-pager')

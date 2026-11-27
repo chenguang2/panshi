@@ -1,0 +1,43 @@
+[差异] 页头 h1: box.w: 528→103
+[一致] ph-lite 徽标
+[一致] bk-tabs
+[一致] bk-tab
+[一致] bk-tab.active
+[一致] bk-tabn
+[一致] bk-tabbar
+[一致] bk-zone-hint
+[一致] bk-danger-outline
+[一致] 立即备份 primary
+[一致] bk-stats
+[一致] bk-stat
+[一致] bk-slabel
+[一致] bk-svalue
+[缺失] bk-hint-warn: 设计=有 实现=无
+[一致] 位置表 # 表头
+[一致] op-btn
+[一致] bk-health dot ok
+[差异] bk-hwhen: box.w: 50→38
+[缺失] bk-row-disabled td: 设计=有 实现=无
+[一致] bk-table-hint
+[一致] bk-sec-title h4
+[一致] bk-form-grid
+[一致] bk-flabel
+[一致] bk-input num
+[一致] bk-fhint
+[一致] bk-policy-note
+[一致] bk-chipbar
+[差异] chiprow-label: fontWeight: "undefined" → "600"
+[差异] f-chip active: box.w: 69→76
+[差异] f-count: box.w: 13→20
+[一致] bk-select
+[一致] 清理历史
+[差异] pill-warn: box.w: 71→49 | background: "oklch(0.65 0.15 85 / 0.14) none repeat scroll 0% 0% / auto padding-box border-box" → "oklch(0.55 0.15 145 / 0.12) none repeat scroll 0% 0% / auto padding-box border-box" | color: "oklch(0.65 0.15 85)" → "oklch(0.55 0.15 145)"
+[差异] bk-pkgname: box.w: 238→308
+[一致] op-pub
+[差异] bk-blocked: box.w: 180→172 | box.h: 14→35
+[一致] 历史 l5-pager
+[缺失] bk-exp pre: 设计=无 实现=无
+[缺失] bk-run-hint: 设计=有 实现=无
+[缺失] bk-errbar: 设计=有 实现=无
+[缺失] bk-errhead: 设计=有 实现=无
+[缺失] bk-dirty: 设计=有 实现=无
