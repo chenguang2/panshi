@@ -151,6 +151,62 @@ async def get_system_features():
     return get_features()
 
 
+# 操作大类归类（audit-log-list-console-restyle）：chips 七类的动词规则，与前端
+# auditResourceRoutes 动词表同语义；稳定规则见 openspec change spec。
+_CATEGORY_VERBS: dict[str, str] = {
+    "batch_create": "create",
+    "create": "create",
+    "batch_delete": "delete",
+    "history_delete": "delete",
+    "cleanup": "delete",
+    "delete": "delete",
+    "rollback": "publish",
+    "publish": "publish",
+    "update": "update",
+}
+
+
+def _action_category(action: str) -> str:
+    """action → 操作大类（chips 键）。凭据查看为独立类（legacy 动词在前 + 规范后缀两形态）。"""
+    if action == "view_credential" or action.endswith("_credential"):
+        return "credential"
+    for suffix, cat in _CATEGORY_VERBS.items():
+        if action == suffix or action.endswith("_" + suffix):
+            return cat
+    return "other"
+
+
+# category → SQL 条件（与 _action_category 同规则；LIKE 后缀用 ESCAPE 抑制下划线通配，
+# SQLite/PG 双方言安全）
+def _category_condition(category: str):
+    from sqlalchemy import not_, or_
+
+    if category == "credential":
+        return or_(AuditLog.action == "view_credential", AuditLog.action.like("%\\_credential", escape="\\"))
+    if category == "other":
+        # 其他 = 不落入任一具名大类（含 NULL action 的兜底行为：NULL 比较为 NULL，不入集）
+        named = [_category_condition(c) for c in ("update", "create", "delete", "publish", "credential")]
+        return not_(or_(*named))
+    suffix = _CATEGORY_VERBS.get(category)
+    if suffix is None:
+        return None
+    exact = AuditLog.action == suffix
+    suffix_cond = AuditLog.action.like(f"%\\_{suffix}", escape="\\")
+    if category == "delete":
+        # history_delete / cleanup 亦属删除类
+        return or_(
+            exact,
+            suffix_cond,
+            AuditLog.action == "history_delete",
+            AuditLog.action.like("%\\_history_delete", escape="\\"),
+            AuditLog.action == "cleanup",
+            AuditLog.action.like("%\\_cleanup", escape="\\"),
+        )
+    if category == "create":
+        return or_(exact, suffix_cond, AuditLog.action == "batch_create", AuditLog.action.like("%\\_batch_create", escape="\\"))
+    return or_(exact, suffix_cond)
+
+
 @router.get("/operations")
 async def list_recent_operations(
     request: Request,
@@ -163,6 +219,7 @@ async def list_recent_operations(
     keyword: str | None = None,
     start: str | None = None,
     end: str | None = None,
+    category: str | None = None,
     db: AsyncSession = Depends(get_db),
     _guard=Depends(require_permission('audit_logs')),
 ):
@@ -177,6 +234,11 @@ async def list_recent_operations(
         stmt = stmt.where(AuditLog.resource == resource)
     if ip:
         stmt = stmt.where(AuditLog.ip_address == ip)
+    # 操作大类（audit-log-list-console-restyle）：chips 点击即按动词大类服务端筛选
+    if category:
+        cond = _category_condition(category)
+        if cond is not None:
+            stmt = stmt.where(cond)
     # 关键字：detail 子串（不分大小写）；纯数字时 OR resource_id 精确（audit-log-ux-review-fixes 批 3）
     kw = (keyword or "").strip()
     if kw:
@@ -214,6 +276,52 @@ async def list_recent_operations(
             for log in rows
         ],
     }
+
+
+@router.get("/operations/action-counts")
+async def operations_action_counts(
+    user: str | None = None,
+    resource: str | None = None,
+    ip: str | None = None,
+    keyword: str | None = None,
+    start: str | None = None,
+    end: str | None = None,
+    db: AsyncSession = Depends(get_db),
+    _guard=Depends(require_permission('audit_logs')),
+):
+    """操作大类计数（chips 权威计数，filter-architecture #85-④）。
+
+    与列表业务筛选同口径（user/resource/ip/keyword/时间范围），不含操作大类自身——
+    带 category 会使其余分区归零。归类在 Python 侧按动词后缀映射（方言无关）。
+    """
+    _require_audit_feature()
+    stmt = select(AuditLog.action, func.count(AuditLog.id))
+    if user:
+        stmt = stmt.where(AuditLog.username == user)
+    if resource:
+        stmt = stmt.where(AuditLog.resource == resource)
+    if ip:
+        stmt = stmt.where(AuditLog.ip_address == ip)
+    kw = (keyword or "").strip()
+    if kw:
+        cond = AuditLog.detail.ilike(f"%{kw}%")
+        if kw.isdigit():
+            cond = cond | (AuditLog.resource_id == int(kw))
+        stmt = stmt.where(cond)
+    try:
+        if start:
+            stmt = stmt.where(AuditLog.created_at >= datetime.fromisoformat(start))
+        if end:
+            stmt = stmt.where(AuditLog.created_at <= datetime.fromisoformat(end))
+    except ValueError:
+        raise HTTPException(status_code=400, detail="时间格式非法（ISO 格式）")
+
+    counts = {"update": 0, "create": 0, "delete": 0, "publish": 0, "credential": 0, "other": 0}
+    total = 0
+    for action, n in (await db.execute(stmt.group_by(AuditLog.action))).all():
+        counts[_action_category(action or "")] += n
+        total += n
+    return {"total": total, "counts": counts}
 
 
 @router.get("/operations/meta")
@@ -261,6 +369,12 @@ async def operations_export(
         v = (body or {}).get(field)
         if v:
             stmt = stmt.where(column == v)
+    # 操作大类（audit-log-list-console-restyle）：导出与列表 chips 筛选同口径
+    cat = (body or {}).get("category")
+    if cat:
+        cond = _category_condition(str(cat))
+        if cond is not None:
+            stmt = stmt.where(cond)
     # 时间范围与列表口径一致（批 2：导出范围感知——UI 明示「导出当前筛选结果 N 条」必须含日期过滤）
     try:
         start = (body or {}).get("start")

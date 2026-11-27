@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>审计日志 · 方案 C 网关控制台感 — 磐石网关管理平台</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+.page-header h1 { font-size: 21px; }
+.ph-inline { flex-shrink: 0; white-space: nowrap; }
+.ph-lite { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.ph-lite b { font-family: var(--font-mono); color: var(--fg); font-weight: 600; }
+.ph-lite.lite-accent { border-color: oklch(56% 0.16 210 / 30%); background: var(--accent-bg); color: var(--accent); }
+.ph-lite.lite-accent b { color: var(--accent); }
+/* 时间范围控件（audit 特有）：l5-select 同族双日期输入 */
+.au-range { display: inline-flex; align-items: center; height: 30px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); overflow: hidden; }
+.au-range input { width: 86px; height: 100%; border: none; background: transparent; font-family: var(--font-mono); font-size: 11.5px; color: var(--fg); padding: 0 8px; outline: none; }
+.au-range .r-sep { color: var(--muted); font-size: 11px; padding: 0 2px; }
+/* 操作标签（真实页 action-tag 同族三色调） */
+.action-tag { display: inline-block; padding: 1px 10px; border-radius: 10px; font-size: 12px; line-height: 20px; white-space: nowrap; }
+.tone-danger { color: var(--danger); background: oklch(55% 0.18 28 / 10%); border: 1px solid oklch(55% 0.18 28 / 22%); }
+.tone-success { color: var(--success); background: oklch(55% 0.15 145 / 12%); border: 1px solid oklch(55% 0.15 145 / 24%); }
+.tone-neutral { color: oklch(45% 0.02 240); background: transparent; border: 1px solid var(--border); }
+/* 资源列：可跳转资源 = 链接色；其余弱化纯文本 */
+.res-link { color: var(--accent); text-decoration: none; cursor: pointer; }
+.res-link:hover { text-decoration: underline; }
+.res-plain { color: var(--fg); }
+.res-id { font-family: var(--font-mono); color: inherit; }
+/* 详情列：默认模板行显示 —；有内容截断 50 + 悬停全文 */
+.d-cell { color: var(--fg); }
+.d-none { color: var(--muted); }
+/* 页头动作分隔（真实页 action-sep 同款） */
+.action-sep { width: 1px; height: 18px; background: var(--border); display: inline-block; margin: 0 2px; }
+.btn-danger-outline { color: var(--danger); border-color: oklch(55% 0.18 28 / 40%); background: transparent; }
+.btn-danger-outline:hover { background: oklch(55% 0.18 28 / 8%); }
+/* 详情抽屉内容（真实页 drawer-row 同构） */
+.dw-row { display: flex; gap: 12px; margin-bottom: 10px; font-size: 12.5px; }
+.dw-row .k { min-width: 48px; color: var(--muted); flex-shrink: 0; }
+.dw-detail { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px; }
+.dw-detail .k { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 12px; margin-bottom: 8px; }
+.dw-detail pre { margin: 0; white-space: pre-wrap; word-break: break-all; font-family: var(--font-mono); font-size: 12px; color: var(--fg); background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px 12px; max-height: 300px; overflow: auto; }
+/* 归档历史行 */
+.ar-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.ar-name { font-size: 12.5px; font-weight: 600; font-family: var(--font-mono); }
+.ar-meta { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+.ar-empty { color: var(--muted); font-size: 12.5px; padding: 20px 0; }
+</style>
+</head>
+<body>
+<div class="app-layout">
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="sidebar-logo-icon">磐</div>
+    <span class="sidebar-logo-text">磐石</span>
+    <span class="sidebar-logo-version">v1.0</span>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">核心功能</div>
+      <a class="nav-item" href="#"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h5v5H3V3zm7 0h5v5h-5V3zM3 10h5v5H3v-5zm7 0h5v5h-5v-5z"/></svg><span>概览</span></a>
+      <a class="nav-item" href="clusters.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h14v5H2V3zm0 7h14v5H2v-5z"/></svg><span>集群管理</span></a>
+      <a class="nav-item" href="routes.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l5-7v5h9v4H7v5l-5-7z"/></svg><span>路由管理</span></a>
+      <a class="nav-item" href="upstreams.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v10M5 8l4 4 4-4M2 16h14"/></svg><span>上游管理</span></a>
+      <a class="nav-item" href="nodes.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3a2 2 0 110 4 2 2 0 010-4zM3.5 14a2 2 0 110-4 2 2 0 010 4zM14.5 14a2 2 0 110-4 2 2 0 010 4z"/></svg><span>节点管理</span></a>
+      <a class="nav-item" href="plugin-groups.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h5v5H3V3zm7 0h5v5h-5V3zM3 10h12v5H3v-5z"/></svg><span>插件组</span></a>
+      <a class="nav-item" href="plugin-metadata.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h8l3 3v9a1 1 0 01-1 1H5a1 1 0 01-1-1V4a1 1 0 011-1z"/><path d="M9 7v4M9 13v-1"/></svg><span>插件元数据</span></a>
+      <a class="nav-item" href="global-rules.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2l6 3v4c0 3-2.5 5.5-6 7-3.5-1.5-6-4-6-7V5l6-3z"/></svg><span>全局规则</span></a>
+      <a class="nav-item" href="static-resources.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3a1 1 0 011-1h6l4 4v10a1 1 0 01-1 1H6a1 1 0 01-1-1V3zM11 2v4h4"/></svg><span>静态资源</span></a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">证书管理</div>
+      <a class="nav-item" href="ca-certs.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="12.5" r="2.5"/><path d="M8 12.5h7M13 12.5v2.5M15 12.5v2.5"/></svg><span>CA 根证书</span></a>
+      <a class="nav-item" href="server-certs.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="10" height="8" rx="1"/><path d="M6.5 8V6a2.5 2.5 0 015 0v2"/></svg><span>服务器证书</span></a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">边缘网络</div>
+      <a class="nav-item" href="stream-proxies.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="2" width="12" height="4" rx="1"/><rect x="4" y="7" width="10" height="4" rx="1"/><rect x="5" y="12" width="8" height="4" rx="1"/></svg><span>四层代理</span></a>
+      <a class="nav-item" href="dns-udp-proxies.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="4" r="2"/><circle cx="4" cy="14" r="2"/><circle cx="14" cy="14" r="2"/><path d="M9 6v3M4 12l2-2M14 12l-2-2"/></svg><span>DNS代理[UDP]</span></a>
+      <a class="nav-item" href="dns-http-proxies.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="4" r="2"/><circle cx="4" cy="14" r="2"/><circle cx="14" cy="14" r="2"/><path d="M9 6v3M4 12l2-2M14 12l-2-2"/></svg><span>DNS代理[HTTP]</span></a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">系统管理</div>
+      <a class="nav-item" href="#"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="14" height="10" rx="1"/><path d="M6 16h6"/></svg><span>数据库管理</span></a>
+      <a class="nav-item" href="#"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2l5 3v6l-5 3-5-3V5l5-3z"/></svg><span>插件管理</span></a>
+      <a class="nav-item active" href="#"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h12v12H3V3zm3 4h6M6 10h4"/></svg><span>审计日志</span></a>
+      <a class="nav-item" href="#"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9a3 3 0 100-6 3 3 0 000 6zM3 16c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg><span>用户管理</span></a>
+      <a class="nav-item" href="plugin-switches.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h8a4 4 0 010 8H5a4 4 0 010-8zM5 15a2 2 0 110-4 2 2 0 010 4z"/></svg><span>插件开关</span></a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">Edge功能</div>
+      <a class="nav-item" href="#"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2l7 7-7 7-7-7z"/></svg><span>Edge直连</span></a>
+      <a class="nav-item" href="#"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v10M5 8l4 4 4-4M2 16h14"/></svg><span>数据导入</span></a>
+      <a class="nav-item" href="#"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h8v8H5V7zM7 7V5h4v2"/></svg><span>工具箱</span></a>
+    </div>
+  </nav>
+</aside>
+<div class="main-area">
+<header class="top-header"><div class="top-header-breadcrumb"><a href="#">首页</a><span>/</span><span>审计日志</span></div><div class="top-header-actions"><div class="h-search"><input type="text" placeholder="搜索功能或页面..."><svg class="s-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div><div class="header-user"><div class="header-avatar">管</div><span>管理员</span></div></div></header>
+<div class="content-area">
+<!-- 页头：审计日志无创建类主操作 → 无 btn-primary（#90：至多一颗主按钮，可为零）；
+     页头徽标 = 补充维度（资源类型数 accent + 全库最早记录时间），不重复 chips「全部 N」 -->
+<div class="page-header" style="margin-bottom:20px;"><div><h1>审计日志<span class="ph-inline"><span class="ph-lite lite-accent"><b>25</b> 资源类型</span><span class="ph-lite">最早 <b>2026/10/29</b></span></span></h1><p>记录全部增删改操作的审计轨迹，支持筛选、追溯与导出</p></div><div class="page-header-actions"><button class="btn btn-secondary" id="btnExportCsv"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 9l5-5 5 5"/><path d="M12 4v10"/></svg>导出 CSV</button><button class="btn btn-secondary"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 9l5-5 5 5"/><path d="M12 4v10"/></svg>导出 Excel</button><span class="action-sep" aria-hidden="true"></span><button class="btn btn-secondary" id="btnArcHist">归档历史</button><button class="btn btn-danger-outline" id="btnArchive">归档清理</button></div></div>
+<div class="l5-card">
+<!-- 工具条：搜索150 → 用户104 → 资源120 → IP104 → 时间范围240 → spacer → 刷新 → 列配置
+     （filter-architecture #85：动词维度改由下方 chips 承担，工具条不再有「全部操作」下拉；
+      #86：总数只由 chips「全部 N」+ 分页条承担，工具条无「共 N 条」计数） -->
+<div class="l5-toolbar nowrap" style="gap:6px;"><div class="l5-search"><input type="text" style="width:150px" placeholder="搜索详情 / 资源ID"><svg class="s-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div><select class="l5-select" style="width:104px"><option>全部用户</option><option>admin</option></select><select class="l5-select" style="width:120px"><option>全部资源</option><option>集群</option><option>路由</option><option>上游</option><option>节点</option><option>数据库备份</option><option>中继网关</option></select><select class="l5-select" style="width:104px"><option>全部 IP</option><option>127.0.0.1</option><option>192.168.100.9</option></select><div class="au-range" title="时间范围"><input value="2026-10-29" aria-label="开始日期"><span class="r-sep">~</span><input value="2026-11-27" aria-label="结束日期"></div><span class="t-spacer"></span><button class="tool-btn" title="重新拉取列表"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 11-2.64-6.36"/><path d="M21 3v6h-6"/></svg>刷新</button><div class="pop-anchor"><button class="tool-btn" data-pop="popCol"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>列配置 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button><div class="l5-popover" id="popCol"><div class="pop-title">选择显示列 <span class="pop-note">序号列恒展示，不参与勾选</span></div><div class="l5-pop-label">显示字段</div><div class="l5-checks"><label class="l5-check"><input type="checkbox" checked>时间</label><label class="l5-check"><input type="checkbox" checked>用户</label><label class="l5-check"><input type="checkbox" checked>资源</label><label class="l5-check"><input type="checkbox" checked>操作</label><label class="l5-check"><input type="checkbox" checked>详情</label><label class="l5-check"><input type="checkbox" checked>IP</label></div><hr class="pop-sep"><div class="pop-hint"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 8 22 12 18 16"/><polyline points="6 8 2 12 6 16"/><line x1="2" y1="12" x2="22" y2="12"/></svg><span>拖动表头右缘可调整列宽，拖动表头整格可调整列序</span></div><div class="pop-foot"><button class="btn btn-primary btn-sm">重置列宽</button></div></div></div></div>
+<!-- 操作 chips 行：动词大类 + 真实聚合计数（810 全量；更新291/创建134/删除131/发布108/凭据查看43/其他203） -->
+<div class="l5-chiprow"><span class="chiprow-label">操作</span><div class="f-chips"><span class="f-chip chip-status active">全部<span class="f-count">810</span></span><span class="f-chip chip-status">更新<span class="f-count">291</span></span><span class="f-chip chip-status">创建<span class="f-count">134</span></span><span class="f-chip chip-status">删除<span class="f-count">131</span></span><span class="f-chip chip-status">发布<span class="f-count">108</span></span><span class="f-chip chip-status">凭据查看<span class="f-count">43</span></span><span class="f-chip chip-status">其他<span class="f-count">103</span></span></div><span class="t-spacer"></span></div>
+<!-- 审计日志只读：无批量条、无选择列、无行内动作按钮（点击行打开详情抽屉） -->
+<div class="l5-table-wrap"><table class="l5-table" style="min-width:1065px"><colgroup><col style="width:45px"><col style="width:165px"><col style="width:90px"><col style="width:160px"><col style="width:150px"><col style="width:325px"><col style="width:130px"></colgroup><thead><tr><th class="c-c">#</th><th class="resizable">时间</th><th class="resizable">用户</th><th class="resizable">资源</th><th class="resizable">操作</th><th class="resizable">详情</th><th class="resizable">IP</th></tr></thead><tbody>
+<tr class="au-row"><td class="c-c"><span class="c-idx">1</span></td><td class="nw"><span class="c-mono">2026-11-25 17:04:00</span></td><td>admin</td><td class="nw"><span class="res-plain">Edge 导入</span></td><td class="nw"><span class="action-tag tone-neutral" title="Edge 导入 执行（edge_import_execute）">执行</span></td><td><span class="d-cell" title="从节点 8 导入集群 4">从节点 8 导入集群 4</span></td><td class="nw"><span class="c-mono c-dim">127.0.0.1</span></td></tr>
+<tr class="au-row"><td class="c-c"><span class="c-idx">2</span></td><td class="nw"><span class="c-mono">2026-11-25 16:31:30</span></td><td>admin</td><td class="nw"><span class="res-plain">ClickHouse 配置</span></td><td class="nw"><span class="action-tag tone-neutral" title="ClickHouse 配置 激活（clickhouse_config_activate）">激活</span></td><td><span class="d-cell" title="激活 ClickHouse 连接「内网」192.168.100.42:9000（资源ID ck_9e30141d）">激活 ClickHouse 连接「内网」192.168.100.42:9000（资源ID ck_9e30141d）</span></td><td class="nw"><span class="c-mono c-dim">127.0.0.1</span></td></tr>
+<tr class="au-row"><td class="c-c"><span class="c-idx">3</span></td><td class="nw"><span class="c-mono">2026-11-22 19:38:56</span></td><td>admin</td><td class="nw"><span class="res-plain">ssl</span></td><td class="nw"><span class="action-tag tone-neutral" title="下载密钥（download_key）">下载密钥</span></td><td><span class="d-cell" title="下载/查看私钥 uapm">下载/查看私钥 uapm</span></td><td class="nw"><span class="c-mono c-dim">—</span></td></tr>
+<tr class="au-row"><td class="c-c"><span class="c-idx">4</span></td><td class="nw"><span class="c-mono">2026-11-22 13:57:02</span></td><td>admin</td><td class="nw"><a class="res-link" href="#">上游 <span class="res-id">#7</span></a></td><td class="nw"><span class="action-tag tone-neutral" title="上游 更新（upstream_update）">更新</span></td><td><span class="d-cell" title="更新上游 jd-192.1.3.130-30204-2">更新上游 jd-192.1.3.130-30204-2</span></td><td class="nw"><span class="c-mono c-dim">127.0.0.1</span></td></tr>
+<tr class="au-row"><td class="c-c"><span class="c-idx">5</span></td><td class="nw"><span class="c-mono">2026-11-22 04:43:16</span></td><td>admin</td><td class="nw"><span class="res-plain">插件元数据</span></td><td class="nw"><span class="action-tag tone-danger" title="插件元数据 删除（plugin_metadata_delete）">删除</span></td><td><span class="d-cell" title="删除插件元数据 log_process">删除插件元数据 log_process</span></td><td class="nw"><span class="c-mono c-dim">127.0.0.1</span></td></tr>
+<tr class="au-row"><td class="c-c"><span class="c-idx">6</span></td><td class="nw"><span class="c-mono">2026-11-21 23:53:26</span></td><td>admin</td><td class="nw"><a class="res-link" href="#">上游 <span class="res-id">#261</span></a></td><td class="nw"><span class="action-tag tone-success" title="上游 创建（upstream_create）">创建</span></td><td><span class="d-cell" title="创建上游 e2e-bd-u-1795276405891-1">创建上游 e2e-bd-u-1795276405891-1</span></td><td class="nw"><span class="c-mono c-dim">127.0.0.1</span></td></tr>
+<tr class="au-row"><td class="c-c"><span class="c-idx">7</span></td><td class="nw"><span class="c-mono">2026-11-21 23:53:23</span></td><td>admin</td><td class="nw"><a class="res-link" href="#">上游 <span class="res-id">#261</span></a></td><td class="nw"><span class="action-tag tone-danger" title="上游 删除（upstream_delete）">删除</span></td><td><span class="d-cell" title="删除上游 e2e-bd-u-1795276399018-1">删除上游 e2e-bd-u-1795276399018-1</span></td><td class="nw"><span class="c-mono c-dim">127.0.0.1</span></td></tr>
+<tr class="au-row"><td class="c-c"><span class="c-idx">8</span></td><td class="nw"><span class="c-mono">2026-11-21 23:09:24</span></td><td>admin</td><td class="nw"><a class="res-link" href="#">路由 <span class="res-id">#1606</span></a></td><td class="nw"><span class="action-tag tone-danger" title="路由 删除（route_delete）">删除</span></td><td><span class="d-cell" title="删除路由 e2e-dns-r-1795273760337 (/e2e-dns)">删除路由 e2e-dns-r-1795273760337 (/e2e-dns)</span></td><td class="nw"><span class="c-mono c-dim">127.0.0.1</span></td></tr>
+<tr class="au-row"><td class="c-c"><span class="c-idx">9</span></td><td class="nw"><span class="c-mono">2026-11-21 23:09:14</span></td><td>admin</td><td class="nw"><a class="res-link" href="#">路由 <span class="res-id">#1605</span></a></td><td class="nw"><span class="action-tag tone-success" title="路由 创建（route_create）">创建</span></td><td><span class="d-cell" title="新增路由 e2e-bd-r-1795273753692-2 (/e2e-bd-2)">新增路由 e2e-bd-r-1795273753692-2 (/e2e-bd-2)</span></td><td class="nw"><span class="c-mono c-dim">127.0.0.1</span></td></tr>
+<tr class="au-row"><td class="c-c"><span class="c-idx">10</span></td><td class="nw"><span class="c-mono">2026-11-21 23:08:57</span></td><td>admin</td><td class="nw"><a class="res-link" href="#">节点 <span class="res-id">#55</span></a></td><td class="nw"><span class="action-tag tone-success" title="节点 创建（node_create）">创建</span></td><td><span class="d-cell" title="创建节点 10.99.96.1:80">创建节点 10.99.96.1:80</span></td><td class="nw"><span class="c-mono c-dim">127.0.0.1</span></td></tr>
+<tr class="au-row"><td class="c-c"><span class="c-idx">11</span></td><td class="nw"><span class="c-mono">2026-11-21 23:08:40</span></td><td>admin</td><td class="nw"><a class="res-link" href="#">节点 <span class="res-id">#56</span></a></td><td class="nw"><span class="action-tag tone-danger" title="节点 删除（node_delete）">删除</span></td><td><span class="d-cell" title="删除节点 10.99.96.2:80">删除节点 10.99.96.2:80</span></td><td class="nw"><span class="c-mono c-dim">127.0.0.1</span></td></tr>
+<tr class="au-row"><td class="c-c"><span class="c-idx">12</span></td><td class="nw"><span class="c-mono">2026-11-20 18:43:12</span></td><td>admin</td><td class="nw"><a class="res-link" href="#">SSL 证书 <span class="res-id">#8</span></a></td><td class="nw"><span class="action-tag tone-neutral" title="SSL 证书 发布（ssl_cert_publish）">发布</span></td><td><span class="d-none">—</span></td><td class="nw"><span class="c-mono c-dim">127.0.0.1</span></td></tr>
+<tr class="au-row"><td class="c-c"><span class="c-idx">13</span></td><td class="nw"><span class="c-mono">2026-11-19 17:01:12</span></td><td>admin</td><td class="nw"><a class="res-link" href="#">路由 <span class="res-id">#1437</span></a></td><td class="nw"><span class="action-tag tone-neutral" title="路由 发布（route_publish）">发布</span></td><td><span class="d-none">—</span></td><td class="nw"><span class="c-mono c-dim">127.0.0.1</span></td></tr>
+<tr class="au-row"><td class="c-c"><span class="c-idx">14</span></td><td class="nw"><span class="c-mono">2026-11-10 15:25:30</span></td><td>admin</td><td class="nw"><span class="res-plain">中继网关 <span class="res-id">#1</span></span></td><td class="nw"><span class="action-tag tone-neutral" title="中继网关 查看凭据（view_credential）">查看凭据</span></td><td><span class="d-cell" title="查看网关口令: areatest">查看网关口令: areatest</span></td><td class="nw"><span class="c-mono c-dim">127.0.0.1</span></td></tr>
+<tr class="au-row"><td class="c-c"><span class="c-idx">15</span></td><td class="nw"><span class="c-mono">2026-11-02 10:32:31</span></td><td>admin</td><td class="nw"><a class="res-link" href="#">集群 <span class="res-id">#11</span></a></td><td class="nw"><span class="action-tag tone-success" title="集群 创建（cluster_create）">创建</span></td><td><span class="d-cell" title="创建集群 monitor">创建集群 monitor</span></td><td class="nw"><span class="c-mono c-dim">127.0.0.1</span></td></tr>
+</tbody></table></div>
+<!-- 分页条：共 810 条记录 · 每页 20 条 → 41 页（l5-pager 设计还原 = antd 内置分页的目标形态） -->
+<div class="l5-pager"><span class="p-info">共 <b>810</b> 条记录 · 每页 <select class="pager-select"><option>10 条</option><option selected>20 条</option><option>50 条</option><option>100 条</option></select></span><span class="p-nav"><button class="p-btn" disabled><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 6 9 12 15 18"/></svg></button><button class="p-btn active">1</button><button class="p-btn">2</button><button class="p-btn">3</button><button class="p-btn">4</button><button class="p-btn">5</button><span class="p-ellipsis">…</span><button class="p-btn">41</button><button class="p-btn"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg></button></span><span class="p-jump">跳至 <input value="1"> 页</span></div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- ═══ 浮层：操作详情抽屉（点击任意行打开；真实页 480 右侧抽屉同构） ═══ -->
+<div class="drawer-overlay" id="dwDetail"><div class="drawer" style="width:480px">
+  <div class="drawer-header"><h2>操作详情</h2><button class="drawer-close" data-close>&times;</button></div>
+  <div class="drawer-body">
+    <div class="dw-row"><span class="k">时间</span><span class="c-mono">2026-11-21 23:09:24</span></div>
+    <div class="dw-row"><span class="k">用户</span><span>admin</span></div>
+    <div class="dw-row"><span class="k">操作</span><span>路由 删除 <span class="c-dim">(route_delete)</span></span></div>
+    <div class="dw-row"><span class="k">资源</span><span>路由 #1606</span></div>
+    <div class="dw-row"><span class="k">IP</span><span class="c-mono">127.0.0.1</span></div>
+    <div class="dw-detail"><div class="k">详情 <button class="btn btn-secondary btn-sm">复制</button></div><pre>删除路由 e2e-dns-r-1795273760337 (/e2e-dns)</pre></div>
+  </div>
+</div></div>
+
+<!-- ═══ 浮层：归档历史抽屉（真实数据：7 份存档，示前 3） ═══ -->
+<div class="drawer-overlay" id="dwArc"><div class="drawer" style="width:480px">
+  <div class="drawer-header"><h2>归档历史</h2><button class="drawer-close" data-close>&times;</button></div>
+  <div class="drawer-body">
+    <div class="ar-row"><div><div class="ar-name">audit_archive_20261029_162818.csv</div><div class="ar-meta">104.6 KB · 归档于 2026/10/29 16:28:18</div></div><button class="btn btn-secondary">下载</button></div>
+    <div class="ar-row"><div><div class="ar-name">audit_archive_20261029_162750.csv</div><div class="ar-meta">66.5 KB · 归档于 2026/10/29 16:27:50</div></div><button class="btn btn-secondary">下载</button></div>
+    <div class="ar-row"><div><div class="ar-name">audit_archive_20260911_091454.csv</div><div class="ar-meta">511 B · 归档于 2026/09/11 09:14:54</div></div><button class="btn btn-secondary">下载</button></div>
+    <p class="ar-empty" style="padding-top:12px">存档为归档清理时点的全量 CSV 快照；删除库内记录不影响此处文件。共 7 份存档。</p>
+  </div>
+</div></div>
+
+<!-- ═══ 浮层：归档清理弹窗（先存档后删除 + tombstone 审计） ═══ -->
+<div class="modal-overlay" id="mArchive"><div class="modal" style="width:460px">
+  <div class="modal-header"><h2>归档清理审计日志</h2><button class="modal-close" data-close>&times;</button></div>
+  <div class="modal-body">
+    <p style="font-size:12.5px;color:var(--muted);line-height:1.7;margin:0 0 14px">先将截止日期之前的记录导出为 CSV 存档（服务端留存于 data/archives/ 并提供下载），随后从库中删除，并自动写入一条归档审计记录。删除不可撤销，请谨慎选择截止日期。</p>
+    <div class="dw-row"><span class="k">截止日期</span><div class="au-range" style="width:170px"><input value="2026-11-15" aria-label="截止日期"></div></div>
+    <p style="font-size:12.5px;margin:0;color:var(--fg)">将归档 <b class="c-mono">486</b> 条（2026/10/29 09:20:37 ~ 2026/11/15 23:59:59）</p>
+  </div>
+  <div class="modal-footer"><button class="btn btn-ghost" data-close>取消</button><button class="btn btn-primary" style="background:var(--danger);border-color:var(--danger)">确认归档</button></div>
+</div></div>
+
+<div class="l5-prop-tag">方案 C · <b>网关控制台感</b></div>
+<script>
+(function(){
+  'use strict';
+  // 弹层开合（列配置）
+  function closeAll(){ document.querySelectorAll('.l5-popover.open').forEach(function(p){ p.classList.remove('open'); }); }
+  document.querySelectorAll('[data-pop]').forEach(function(btn){
+    btn.addEventListener('click', function(e){
+      e.stopPropagation();
+      var pop = document.getElementById(btn.getAttribute('data-pop'));
+      if(!pop) return;
+      var was = pop.classList.contains('open');
+      closeAll();
+      if(!was) pop.classList.add('open');
+    });
+  });
+  document.addEventListener('click', function(e){ if(!e.target.closest('.l5-popover')) closeAll(); });
+  // chips 视觉切换
+  document.querySelectorAll('.f-chip').forEach(function(el){
+    el.addEventListener('click', function(){
+      el.closest('.f-chips').querySelectorAll('.f-chip').forEach(function(o){ o.classList.remove('active'); });
+      el.classList.add('active');
+    });
+  });
+  // 死链接兜底
+  document.querySelectorAll('a[href="#"]').forEach(function(a){ a.addEventListener('click', function(e){ e.preventDefault(); }); });
+  // 行点击 → 操作详情抽屉
+  var dw = document.getElementById('dwDetail');
+  document.querySelectorAll('.au-row').forEach(function(tr){
+    tr.style.cursor = 'pointer';
+    tr.addEventListener('click', function(){ dw.classList.add('open'); });
+  });
+  // 归档历史 / 归档清理
+  document.getElementById('btnArcHist').addEventListener('click', function(){ document.getElementById('dwArc').classList.add('open'); });
+  document.getElementById('btnArchive').addEventListener('click', function(){ document.getElementById('mArchive').classList.add('open'); });
+  // 抽屉/弹窗关闭（× / 取消 / 点遮罩）
+  document.querySelectorAll('.drawer-overlay, .modal-overlay').forEach(function(ov){
+    ov.addEventListener('click', function(e){
+      if (e.target === ov || e.target.closest('[data-close]')) ov.classList.remove('open');
+    });
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') document.querySelectorAll('.drawer-overlay.open, .modal-overlay.open').forEach(function(ov){ ov.classList.remove('open'); });
+  });
+})();
+</script>
+</body>
+</html>

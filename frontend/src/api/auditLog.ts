@@ -42,6 +42,8 @@ export interface AuditLogQuery {
   ip?: string
   start?: string
   end?: string
+  /** 操作大类筛选（audit-log-list-console-restyle chips；与 action 精确筛选正交） */
+  category?: string
 }
 
 export function listAuditLogs(params: AuditLogQuery) {
@@ -52,6 +54,13 @@ export function getAuditLogMeta() {
   return api.get<AuditLogMeta>('/system/operations/meta')
 }
 
+/** 操作大类计数（chips 权威聚合；与列表业务筛选同口径、不含 category 自身） */
+export function getAuditLogActionCounts(
+  params: Omit<AuditLogQuery, 'page' | 'page_size' | 'category' | 'action'> = {},
+) {
+  return api.get<{ total: number; counts: Record<string, number> }>('/system/operations/action-counts', { params })
+}
+
 export function exportAuditLogs(payload: {
   format: 'csv' | 'xlsx'
   user?: string
@@ -60,6 +69,7 @@ export function exportAuditLogs(payload: {
   ip?: string
   start?: string
   end?: string
+  category?: string
 }) {
   return api.post<{ task_id: string; status: string; rows: number }>('/system/operations/export', payload)
 }

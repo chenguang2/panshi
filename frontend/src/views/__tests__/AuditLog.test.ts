@@ -24,26 +24,17 @@ vi.mock('ant-design-vue', () => ({ message: { success: vi.fn(), error: vi.fn(), 
 vi.mock('@/utils/download', () => ({ downloadBlob: vi.fn() }))
 
 const stubs = {
-  PageHeader: { template: '<div class="page-header"><slot name="actions" /></div>', props: ['title', 'description'] },
+  PageHeader: {
+    template: '<div class="page-header"><slot name="stats" /><slot name="actions" /></div>',
+    props: ['title', 'description'],
+  },
+  // 列配置 popover（真实 antd Popover 不进 jsdom）：断言 trigger 按钮存在即可
+  ColumnConfigPopover: {
+    props: ['allColumns', 'allActions', 'widthResettable'],
+    template: '<div class="mock-col-config"><slot /></div>',
+  },
   'a-range-picker': { template: '<div class="mock-range-picker" />', props: ['presets'] },
   'a-date-picker': { template: '<div class="mock-date-picker" />', props: ['placeholder'] },
-  'a-select': {
-    props: ['value', 'options', 'placeholder'],
-    emits: ['update:value', 'change'],
-    setup(
-      props: { options?: Array<{ label: string; value: string }> },
-      { emit }: { emit: (e: string, v?: unknown) => void },
-    ) {
-      // 点击 = 选第一个真实选项（value 非空），并同时发 v-model 更新与 change（对齐 antd 行为）
-      const pickFirst = (): void => {
-        const first = (props.options || []).map((o) => o.value).filter((v) => v)[0]
-        emit('update:value', first)
-        emit('change', first)
-      }
-      return { pickFirst }
-    },
-    template: `<div class="mock-a-select" @click="pickFirst">{{ (options || []).map(function (o) { return o.label }).join("、") }}</div>`,
-  },
   'a-tooltip': { template: '<span><slot /></span>', props: ['title'] },
   'a-button': { template: '<button><slot /></button>', props: ['size', 'type'] },
   'a-table': {
@@ -206,13 +197,12 @@ describe('AuditLog.vue 深链预选资源（?resource=，各页「操作日志�
     mockApiPost.mockResolvedValue({ data: {} })
   })
 
-  it('?resource=autostart 深链不改下拉顺序：用户/资源/操作/IP（2026-10-29 验收后调整）', async () => {
+  it('?resource=autostart 深链不改下拉顺序：用户/资源/IP（a-select 已退役，原生 l5-select）', async () => {
     routerState.query = { resource: 'autostart' }
     const wrapper = await mountPage()
-    const selects = wrapper.findAll('.mock-a-select')
-    expect(selects.length).toBe(4)
+    const selects = wrapper.findAll('select.l5-select')
+    expect(selects.length).toBe(3) // 用户/资源/IP（操作维度由 chips 行承担）
     expect(selects[1].text()).toContain('自启动')
-    expect(selects[2].text()).not.toContain('自启动')
   })
 
   it('?resource=autostart → 首次列表加载即按资源过滤，词表无该资源时补进下拉 options', async () => {
@@ -224,8 +214,8 @@ describe('AuditLog.vue 深链预选资源（?resource=，各页「操作日志�
     expect(listCall).toBeTruthy()
     expect((listCall![1] as { params: Record<string, unknown> }).params.resource).toBe('autostart')
 
-    // 资源下拉包含补进的选项且按词表显示中文（第二个 a-select：用户/资源/操作/IP，自然语序）
-    const resourceSelect = wrapper.findAll('.mock-a-select')[1]
+    // 资源下拉（第二个 l5-select）包含补进的选项且按词表显示中文
+    const resourceSelect = wrapper.findAll('select.l5-select')[1]
     expect(resourceSelect.exists()).toBe(true)
     expect(resourceSelect.text()).toContain('自启动')
   })
@@ -263,13 +253,19 @@ describe('AuditLog.vue 批 1 文案与视觉', () => {
     mockApiPost.mockResolvedValue({ data: {} })
   })
 
-  it('统计行语义二分：筛选结果 N 条 · 全库共 M 条（最早 …）', async () => {
+  it('统计行退役 → 页头徽标承担补充维度：资源类型数 + 全库最早记录（chips「全部 N」+ 分页条承担总数）', async () => {
     const wrapper = await mountPage()
     const text = wrapper.text()
-    expect(text).toContain('筛选结果 4 条')
-    expect(text).toContain('全库共 1477 条')
-    expect(text).toContain('最早 2026-10-03 15:06:45') // naive UTC +8（约定 #26）
-    expect(text).not.toContain('库内累计')
+    // 旧工具条统计行退役（#86：总数只由 chips「全部 N」+ 分页条承担）
+    expect(text).not.toContain('筛选结果 4 条')
+    expect(text).not.toContain('全库共 1477 条')
+    // 页头徽标（PageStatBadges #stats）：首枚 accent「N 资源类型」+「最早 YYYY/MM/DD」
+    const badges = wrapper.findAll('.ph-lite')
+    expect(badges.length).toBeGreaterThanOrEqual(2)
+    expect(badges[0].text()).toContain('3')
+    expect(badges[0].text()).toContain('资源类型')
+    expect(badges[1].text()).toContain('最早')
+    expect(badges[1].text()).toContain('2026/10/03')
   })
 
   it('默认时间范围近 7 天（spec 漂移修复）：首次列表请求带 start/end', async () => {
@@ -328,6 +324,10 @@ describe('AuditLog.vue 批 2 交互修复', () => {
     routerState.query = {}
     mockApiGet.mockImplementation((url: string) => {
       if (url === '/system/operations') return Promise.resolve({ data: MOCK_PAGE })
+      if (url === '/system/operations/action-counts')
+        return Promise.resolve({
+          data: { total: 4, counts: { update: 2, create: 1, delete: 1, publish: 0, credential: 0, other: 0 } },
+        })
       if (url.startsWith('/system/operations/export/')) {
         return Promise.resolve({ data: { task_id: 't1', status: 'ready', format: 'csv' } })
       }
@@ -347,12 +347,35 @@ describe('AuditLog.vue 批 2 交互修复', () => {
     mockApiPost.mockResolvedValue({ data: { task_id: 't1', status: 'ready', rows: 4 } })
   })
 
-  it('筛选下拉为 a-select（showSearch）且第四个为 IP 下拉，选项来自 meta.ips', async () => {
+  it('筛选下拉为原生 l5-select 三个（用户/资源/IP），操作维度由 chips 行承担（a-select 退役）', async () => {
     const wrapper = await mountPage()
-    const selects = wrapper.findAll('.mock-a-select')
-    expect(selects.length).toBe(4)
-    expect(selects[3].text()).toContain('127.0.0.1')
-    expect(selects[3].text()).toContain('全部 IP')
+    expect(wrapper.findAll('.mock-a-select').length).toBe(0)
+    const selects = wrapper.findAll('select.l5-select')
+    expect(selects.length).toBe(3)
+    expect(selects[2].text()).toContain('127.0.0.1')
+    expect(selects[2].text()).toContain('全部 IP')
+  })
+
+  it('操作 chips 行：七枚大类 + 权威计数（action-counts 聚合），点击即按 category 服务端筛选', async () => {
+    const wrapper = await mountPage()
+    const chips = wrapper.findAll('[data-test="action-chip-row"] .f-chip')
+    expect(chips.length).toBe(7)
+    const labels = chips.map((c) => c.text())
+    expect(labels[0]).toContain('全部')
+    expect(labels[1]).toContain('更新')
+    expect(labels[6]).toContain('其他')
+
+    // 点击「删除」→ 列表请求带 category=delete
+    await chips[3].trigger('click')
+    await flushPromises()
+    const listCall = mockApiGet.mock.calls.filter((c: unknown[]) => c[0] === '/system/operations').pop()
+    expect((listCall![1] as { params: Record<string, unknown> }).params.category).toBe('delete')
+  })
+
+  it('chips 计数来自 action-counts 聚合端点（非分页抽样）', async () => {
+    await mountPage()
+    const countsCall = mockApiGet.mock.calls.find((c: unknown[]) => c[0] === '/system/operations/action-counts')
+    expect(countsCall, '应请求 action-counts 聚合端点').toBeTruthy()
   })
 
   it('资源链接走 SPA router.push：cluster → /clusters/1、upstream → /upstreams，不再整页刷新', async () => {
@@ -482,26 +505,23 @@ describe('AuditLog.vue 批 3 归档历史与关键字检索', () => {
 /**
  * 2026-10-29 验收反馈：操作下拉按已选资源联动过滤（动作 resource_verb 解析资源段）
  */
-describe('AuditLog.vue 操作下拉按资源联动', () => {
+describe('AuditLog.vue 资源筛选与 chips 正交（操作下拉已退役）', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     vi.clearAllMocks()
     routerState.query = {}
     mockApiGet.mockImplementation((url: string) => {
       if (url === '/system/operations') return Promise.resolve({ data: MOCK_PAGE })
+      if (url === '/system/operations/action-counts')
+        return Promise.resolve({
+          data: { total: 4, counts: { update: 2, create: 1, delete: 1, publish: 0, credential: 0, other: 0 } },
+        })
       if (url === '/system/operations/meta')
         return Promise.resolve({
           data: {
             users: ['admin'],
-            actions: [
-              'route_create',
-              'route_delete',
-              'cluster_update',
-              'upstream_update',
-              'archive',
-              'clickhouse_config_activate',
-            ],
-            resources: ['route', 'cluster', 'upstream', 'audit_logs', 'clickhouse_config'],
+            actions: ['route_create', 'route_delete', 'cluster_update', 'upstream_update', 'archive'],
+            resources: ['route', 'cluster', 'upstream', 'audit_logs'],
             ips: [],
             total: 6,
             oldest: null,
@@ -512,28 +532,31 @@ describe('AuditLog.vue 操作下拉按资源联动', () => {
     mockApiPost.mockResolvedValue({ data: {} })
   })
 
-  it('未选资源 → 全部动作可见（含无法解析资源段的 archive）', async () => {
+  it('选资源 route → 列表请求带 resource=route，chips 计数请求同口径刷新', async () => {
     const wrapper = await mountPage()
-    const actionSelect = wrapper.findAll('.mock-a-select')[2]
-    expect(actionSelect.text()).toContain('route_create')
-    expect(actionSelect.text()).toContain('archive')
-  })
-
-  it('选资源 route → 操作下拉只剩 route_*，且清掉失配已选动作', async () => {
-    const wrapper = await mountPage()
-    const selects = wrapper.findAll('.mock-a-select')
-    // 资源下拉（index 1）pick='route' → 触发 update:value
-    await selects[1].trigger('click')
+    const selects = wrapper.findAll('select.l5-select')
+    await selects[1].setValue('route')
     await flushPromises()
-    await wrapper.vm.$nextTick()
-    const actionSelect = wrapper.findAll('.mock-a-select')[2]
-    expect(actionSelect.text()).toContain('路由 创建（route_create）')
-    expect(actionSelect.text()).toContain('路由 删除（route_delete）')
-    expect(actionSelect.text()).not.toContain('cluster_update')
-    expect(actionSelect.text()).not.toContain('archive')
-    // 首次列表请求带 resource=route
     const listCalls = mockApiGet.mock.calls.filter((c: unknown[]) => c[0] === '/system/operations')
     const last = listCalls[listCalls.length - 1][1] as { params: Record<string, unknown> }
     expect(last.params.resource).toBe('route')
+    // chips 计数与业务筛选同口径刷新（#85-④）
+    const countsCalls = mockApiGet.mock.calls.filter((c: unknown[]) => c[0] === '/system/operations/action-counts')
+    const lastCounts = countsCalls[countsCalls.length - 1][1] as { params: Record<string, unknown> }
+    expect(lastCounts.params.resource).toBe('route')
+  })
+
+  it('category chips 与资源筛选可叠加（先选资源再点 chips，两参数同发）', async () => {
+    const wrapper = await mountPage()
+    const selects = wrapper.findAll('select.l5-select')
+    await selects[1].setValue('route')
+    await flushPromises()
+    const chips = wrapper.findAll('[data-test="action-chip-row"] .f-chip')
+    await chips[3].trigger('click') // 删除
+    await flushPromises()
+    const listCalls = mockApiGet.mock.calls.filter((c: unknown[]) => c[0] === '/system/operations')
+    const last = listCalls[listCalls.length - 1][1] as { params: Record<string, unknown> }
+    expect(last.params.resource).toBe('route')
+    expect(last.params.category).toBe('delete')
   })
 })
