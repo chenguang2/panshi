@@ -60,6 +60,8 @@ UNAUTHENTICATED_SAMPLES = [
     ("post", "/api/v1/db-backup/restore/list"),
     # db-backup-dr-ux-optimization D12：历史清理端点采样
     ("post", "/api/v1/db-backup/history/cleanup"),
+    # audit-log-list-console-restyle：操作大类聚合端点采样（chips 权威计数）
+    ("get", "/api/v1/system/operations/action-counts"),
     # db-backup-multi-target：位置 CRUD/test 端点采样（rule #19）
     ("get", "/api/v1/db-backup/targets"),
     ("post", "/api/v1/db-backup/targets"),

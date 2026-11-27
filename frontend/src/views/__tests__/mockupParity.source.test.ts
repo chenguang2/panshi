@@ -1540,3 +1540,100 @@ describe('mockup-parity · 数据迁移页控制台改版（db-migration-page-re
     )
   })
 })
+
+describe('mockup-parity · 备份与容灾页控制台改版（backup-dr-page-restyle，2026-11-27）', () => {
+  const comp = (f: string) => readFileSync(resolve(process.cwd(), 'src/components', f), 'utf-8')
+  const card = () => comp('DbBackupCard.vue')
+
+  it('bk-① 工作台外壳：bk-tabs 条带（禁 a-tabs）+ bk-tabbar 全局动作区（刷新 tool-btn / 恢复数据… / 立即备份 primary）', () => {
+    expect(card()).toContain('bk-tabs')
+    // 活动 tab 下缘 accent 短线经动态 class 派发（三 pane v-show 保活，Tab 状态不进 URL）
+    expect(card()).toMatch(/class="bk-tab"/)
+    expect(card()).toMatch(/:class="\{ active: activeTab === 'targets' \}"/)
+    expect(card()).not.toContain('<a-tabs')
+    expect(card()).not.toContain('<a-tab-pane')
+    expect(card()).toContain('bk-danger-outline')
+    expect(card()).toMatch(/class="tool-btn/)
+    expect(card()).toContain('立即备份')
+    expect(card()).toContain('恢复数据…')
+  })
+
+  it('bk-② 备份位置表 grid-table 解剖：# 序号列 + 启用 toggle + 健康点 + op-btn 操作族', () => {
+    expect(card()).toContain('grid-table')
+    expect(card()).toContain("{ title: '#', key: 'index', width: 45 }")
+    expect(card()).toContain(':pagination="false"')
+    expect(card()).toContain('op-btn')
+    expect(card()).toContain('bk-health')
+  })
+
+  it('bk-③ 备份历史：状态 chips（禁下拉）+ grid-table + 语义胶囊（部分成功 pill-warn）+ op-pub 恢复此包 + 外置 ListPager', () => {
+    expect(card()).toContain('l5-chiprow')
+    expect(card()).toContain('f-chip chip-status')
+    expect(card()).toContain('<ListPager')
+    expect(card()).toContain('op-pub')
+    expect(card()).toContain('pill-warn')
+    // 历史状态列改语义胶囊（statusPillClass / pill-run 取代自绘 badge）
+    expect(card()).toMatch(/statusPillClass|pill-run/)
+  })
+
+  it('bk-④ 样张态 token 化：运行中 hint / 错误横幅（折叠+展开）/ 行级测试结果条', () => {
+    expect(card()).toContain('bk-run-hint')
+    expect(card()).toContain('bk-errbar')
+    expect(card()).toContain('bk-errtoggle')
+    expect(card()).toContain('bk-target-testbar')
+  })
+})
+
+describe('mockup-parity · 审计日志列表页控制台改版（audit-log-list-console-restyle，基准 proposal-c/audit-logs.html）', () => {
+  const au = page('AuditLog.vue')
+
+  it('au-① l5-card 单卡解剖 + grid-table（工具条 → 操作 chips 行 → 表格），非 max-content 滚动', () => {
+    expect(au).toContain('class="table-container l5-card"')
+    expect(au).toContain('audit-table grid-table')
+    expect(au).toContain(':scroll="{ x: minTableWidth }"')
+    expect(au).not.toContain("x: 'max-content'")
+  })
+
+  it('au-② 工具条不展示总计数（#86：总数只由 chips「全部 N」+ 分页条承担）+ 列配置接入共享 popover', () => {
+    expect(au).toContain(':show-count="false"')
+    expect(au).toContain('ColumnConfigPopover')
+    expect(au).toContain('audit_log_standalone')
+  })
+
+  it('au-③ 操作 chips 行：七枚大类 + 后端权威计数（action-counts），a-select 操作下拉退役', () => {
+    expect(au).toContain('data-test="action-chip-row"')
+    expect(au).toContain('chiprow-label">操作')
+    expect(au).toContain('getAuditLogActionCounts')
+    expect(au).not.toContain('a-select') // 操作下拉退役，全部下拉改原生 l5-select
+    expect(au).toContain('category: categoryFilter.value || undefined')
+  })
+
+  it('au-④ 页头徽标 = 补充维度（资源类型 + 最早记录），不重复总数', () => {
+    expect(au).toContain('PageStatBadges')
+    expect(au).toContain("label: '资源类型'")
+    expect(au).toContain("label: '最早'")
+    expect(au).not.toContain('全库共')
+  })
+
+  it('au-⑤ 列宽自适应 + 表头拖宽拖序接线（useFitColumnWidths / useColumnDragColumns）', () => {
+    expect(au).toContain('useFitColumnWidths')
+    expect(au).toContain('useColumnDragColumns')
+    expect(au).toContain("flexKey: 'detail'")
+    expect(au).toContain('width-resettable')
+  })
+
+  it('au-⑥ 列顺序宇宙含 index + 重建走共享 resolveOrderedColumns（拖拽序不被清洗丢弃/补位末尾）', () => {
+    // ALL_COLUMN_KEYS 必须由 columns 派生（含 index）——手写六键清单会让 setColumnOrder
+    // 按 6 键宇宙清洗、把固定列 index 从用户拖拽序里丢掉再补位到末尾（真机实测）
+    expect(au).toMatch(/ALL_COLUMN_KEYS[^\n]*columns\.map\(/)
+    expect(au).toContain('resolveOrderedColumns(columns, auditColumnOrder.value)')
+    expect(au).not.toMatch(/const seq = stored\.length \? stored :/) // 手写重建退役
+  })
+
+  it('au-⑦ 分页 = 外置 ListPager（与节点管理同款页码行），表格 :pagination="false"', () => {
+    expect(au).toContain('<ListPager')
+    expect(au).toContain('unit="条记录"')
+    expect(au).toContain(':pagination="false"')
+    expect(au).not.toContain('paginationProps(') // 内置分页退役
+  })
+})

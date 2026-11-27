@@ -126,6 +126,10 @@ const LEGACY_ACTION_LABELS: Record<string, string> = {
   download_key: '下载密钥',
   db_backup_manual_backup: '数据库备份 备份',
   db_backup_restore_verify: '数据库备份恢复 校验',
+  // 位置测连/位置更新的复合后缀（*_test_target / *_update_target）无法按动词后缀解析（audit-log
+  // 控制台改版实测刷屏「未识别」）：显式补录（audit-log-list-console-restyle）
+  db_backup_test_target: '数据库备份 测试',
+  db_backup_update_target: '数据库备份 更新位置',
   relay_gateway_push_config: '中继网关 下发',
   relay_gateway_sshd_setup: '中继网关 配置跳板转发',
   user_clusters_assign: '用户 分配集群',

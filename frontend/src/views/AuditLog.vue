@@ -1,83 +1,126 @@
 <template>
   <div class="audit-log">
     <PageHeader title="审计日志" description="记录全部增删改操作的审计轨迹，支持筛选、追溯与导出">
+      <template #stats>
+        <PageStatBadges :items="headerStatItems" />
+      </template>
       <template #actions>
-        <button class="btn btn-secondary" :disabled="exporting" @click="handleExport('csv')">导出 CSV</button>
-        <button class="btn btn-secondary" :disabled="exporting" @click="handleExport('xlsx')">导出 Excel</button>
+        <button class="btn btn-secondary" :disabled="exporting" @click="handleExport('csv')">
+          <StrokeIcon name="download" :size="13" /> 导出 CSV
+        </button>
+        <button class="btn btn-secondary" :disabled="exporting" @click="handleExport('xlsx')">
+          <StrokeIcon name="download" :size="13" /> 导出 Excel
+        </button>
         <span class="action-sep" aria-hidden="true" />
         <button class="btn btn-secondary" @click="archiveHistoryOpen = true">归档历史</button>
         <button class="btn btn-danger-outline" @click="archiveOpen = true">归档清理</button>
       </template>
     </PageHeader>
 
-    <!-- 筛选条（对齐路由管理页 filter-bar 风格） -->
-    <div class="audit-filter-bar">
-      <a-select
-        v-model:value="filters.user"
-        class="audit-select"
-        style="width: 130px"
-        show-search
-        :popup-match-select-width="false"
-        :options="userOptions"
-        @change="onFilterChange"
-      />
-      <a-select
-        v-model:value="filters.resource"
-        class="audit-select"
-        style="width: 150px"
-        show-search
-        :popup-match-select-width="false"
-        :options="resourceOptions"
-        @change="onFilterChange"
-      />
-      <a-select
-        v-model:value="filters.action"
-        class="audit-select"
-        style="width: 200px"
-        show-search
-        :popup-match-select-width="false"
-        :options="actionOptions"
-        @change="onFilterChange"
-      />
-      <a-select
-        v-model:value="filters.ip"
-        class="audit-select"
-        style="width: 140px"
-        show-search
-        :popup-match-select-width="false"
-        :options="ipOptions"
-        @change="onFilterChange"
-      />
-      <SearchInput v-model="keyword" :width="200" placeholder="搜索详情 / 资源ID" @search="onKeywordSearch" />
-      <a-range-picker
-        v-model:value="dateRange"
-        size="small"
-        style="width: 240px"
-        :presets="datePresets"
-        @change="onFilterChange"
-      />
-      <span class="text-muted text-sm">
-        筛选结果 {{ total }} 条<template v-if="metaTotal !== null">
-          · 全库共 {{ metaTotal }} 条<template v-if="metaOldest"
-            >（最早 {{ formatDateTimeDash(metaOldest) }}）</template
-          ></template
-        >
-      </span>
-      <span v-if="archiveHint" class="archive-hint">记录量较大，建议归档历史数据</span>
-    </div>
+    <!-- 控制台列表页解剖（audit-log-list-console-restyle，向节点管理对齐）：
+         l5-card 单卡 = 工具条（TableToolbar）→ 操作 chips 行 → grid-table 表格 → antd 内置分页。
+         「全部操作」下拉退役，动词维度由 chips 行承担（filter-architecture #85）；
+         审计无集群分组维度 → 保留 a-table 内置分页（#54 非分组页标准），不用外置 ListPager。 -->
+    <div ref="cardRef" class="table-container l5-card">
+      <TableToolbar
+        :count="total"
+        count-unit="条记录"
+        :show-count="false"
+        :show-mode="false"
+        :refreshing="loading"
+        @refresh="reload()"
+      >
+        <template #filters>
+          <SearchInput
+            v-if="searchVisible"
+            v-model="keyword"
+            placeholder="搜索详情 / 资源ID"
+            :width="150"
+            @search="onKeywordSearch"
+          />
+          <select v-model="filters.user" class="l5-select" style="width: 104px" @change="onFilterChange">
+            <option value="">全部用户</option>
+            <option v-for="u in meta.users" :key="u" :value="u">{{ u }}</option>
+          </select>
+          <select v-model="filters.resource" class="l5-select" style="width: 120px" @change="onFilterChange">
+            <option value="">全部资源</option>
+            <option v-for="r in meta.resources" :key="r" :value="r">{{ auditResourceLabel(r) }}</option>
+          </select>
+          <select v-model="filters.ip" class="l5-select" style="width: 104px" @change="onFilterChange">
+            <option value="">全部 IP</option>
+            <option v-for="i in meta.ips" :key="i" :value="i">{{ i }}</option>
+          </select>
+          <a-range-picker
+            v-model:value="dateRange"
+            size="small"
+            style="width: 240px"
+            :presets="datePresets"
+            @change="onFilterChange"
+          />
+        </template>
+        <template #config>
+          <ColumnConfigPopover
+            v-model:open="columnPopoverVisible"
+            v-model:columns="columnsSelected"
+            v-model:actions="actionsSelected"
+            v-model:search="searchVisible"
+            :all-columns="popoverColumns"
+            :all-actions="[]"
+            width-resettable
+            @reset-widths="handleResetColumnWidths"
+          >
+            <button class="btn btn-secondary btn-sm">
+              <StrokeIcon name="sliders" :size="13" />
+              列配置
+              <CaretDownOutlined style="font-size: 10px" />
+            </button>
+          </ColumnConfigPopover>
+        </template>
+      </TableToolbar>
 
-    <div class="table-container">
+      <!-- 操作 chips 行：动词大类 + 后端权威计数（#85-④），点击即按大类服务端筛选；
+           归档提示右置（chips 行右端，达阈值才出现） -->
+      <div class="l5-chiprow" data-test="action-chip-row">
+        <span class="chiprow-label">操作</span>
+        <div class="f-chips">
+          <button
+            v-for="c in actionChips"
+            :key="c.value"
+            type="button"
+            class="f-chip chip-status"
+            :class="{ active: categoryFilter === c.value }"
+            :aria-pressed="categoryFilter === c.value ? 'true' : 'false'"
+            @click="selectActionCategory(c.value)"
+          >
+            {{ c.label }}<span class="f-count">{{ c.count }}</span>
+          </button>
+        </div>
+        <span class="t-spacer"></span>
+        <span v-if="archiveHint" class="archive-hint">记录量较大，建议归档历史数据</span>
+      </div>
+
       <a-table
         :data-source="rows"
-        :columns="columns"
+        :columns="visibleColumns"
         :row-key="(record: AuditLogItem) => record.id"
-        :pagination="paginationProps({ page, pageSize, total }, '条记录')"
+        :pagination="false"
         :loading="loading"
         :custom-row="rowProps"
+        :scroll="{ x: minTableWidth }"
+        :table-layout="'fixed'"
         size="middle"
-        class="audit-table"
-        @change="handleTableChange"
+        class="audit-table grid-table"
       >
+        <template #headerCell="{ column, title }">
+          <span class="th-resize-wrap" :class="auditWrapClass(column)" @mousedown="startColumnMove($event, column)">
+            <span>{{ title }}</span>
+            <span
+              v-if="String(column.key) !== 'index'"
+              class="col-resize-handle"
+              @mousedown="startColumnResize($event, column)"
+            />
+          </span>
+        </template>
         <template #bodyCell="{ column, record, index }">
           <template v-if="column.key === 'index'">
             <span class="text-muted">{{ (page - 1) * pageSize + index + 1 }}</span>
@@ -94,12 +137,14 @@
           </template>
           <template v-else-if="column.key === 'resource'">
             <a v-if="auditResourceLink(record.resource, record.resource_id)" href="#" @click.prevent="goto(record)"
-              >{{ auditResourceLabel(record.resource) }} #{{ record.resource_id }}</a
+              >{{ auditResourceLabel(record.resource) }} <span class="res-id">#{{ record.resource_id }}</span></a
             >
             <a-tooltip v-else :title="record.resource">
               <span
-                >{{ auditResourceLabel(record.resource)
-                }}<template v-if="record.resource_id != null"> #{{ record.resource_id }}</template></span
+                >{{ auditResourceLabel(record.resource) }}
+                <template v-if="record.resource_id != null">
+                  <span class="res-id">#{{ record.resource_id }}</span></template
+                ></span
               >
             </a-tooltip>
           </template>
@@ -109,8 +154,14 @@
             </a-tooltip>
             <span v-else class="text-muted">—</span>
           </template>
+          <template v-else-if="column.key === 'ip_address'">
+            <span class="text-mono">{{ record.ip_address || '—' }}</span>
+          </template>
         </template>
       </a-table>
+      <!-- 外置分页条（与节点管理同款页码行，audit-log-list-console-restyle 回归修复）：
+           审计无分组维度，此处纯粹为视觉/交互对齐；分页参数仍是服务端 page/page_size -->
+      <ListPager :page="page" :page-size="pageSize" :total="total" unit="条记录" @change="handlePagerChange" />
     </div>
 
     <a-drawer v-model:open="drawerOpen" title="操作详情" width="480" placement="right">
@@ -201,15 +252,20 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
-import type { TablePaginationConfig } from 'ant-design-vue'
+import { CaretDownOutlined } from '@ant-design/icons-vue'
 import dayjs, { type Dayjs } from 'dayjs'
 import { useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/PageHeader.vue'
+import PageStatBadges from '@/components/PageStatBadges.vue'
+import TableToolbar from '@/components/TableToolbar.vue'
+import ColumnConfigPopover from '@/components/ColumnConfigPopover.vue'
+import StrokeIcon from '@/components/StrokeIcon.vue'
 import {
   archiveAuditLogs,
   downloadAuditArchive,
   downloadExport,
   exportAuditLogs,
+  getAuditLogActionCounts,
   getAuditLogMeta,
   getExportStatus,
   listAuditArchives,
@@ -222,10 +278,12 @@ import {
 } from '@/api/auditLog'
 import { downloadBlob } from '@/utils/download'
 import { formatDateTimeDash, formatFileSize } from '@/utils/format'
-import { paginationProps } from '@/composables/usePagination'
+import ListPager from '@/components/ListPager.vue'
+import { useColumnConfig, resolveOrderedColumns } from '@/composables/useColumnConfig'
+import { useColumnDragColumns } from '@/composables/useColumnDragColumns'
+import { useFitColumnWidths, toDesignWidths } from '@/composables/useFitColumnWidths'
 import {
   auditActionLabel,
-  auditActionResource,
   auditActionTone,
   auditResourceLabel,
   auditResourceLink,
@@ -241,29 +299,12 @@ const router = useRouter()
 /** 深链预选资源（/audit-log?resource=autostart 等，各页「操作日志」入口携带） */
 const requestedResource = typeof route.query.resource === 'string' ? route.query.resource : ''
 const meta = reactive<AuditLogMeta>({ users: [], actions: [], resources: [], ips: [] })
-const filters = reactive<{ user: string; action: string; resource: string; ip: string }>({
+const filters = reactive<{ user: string; resource: string; ip: string }>({
   user: '',
-  action: '',
   resource: '',
   ip: '',
 })
-
-// a-select showSearch 选项（批 2：原生 select 不可搜索，动作 40+ 项时只能滚动找）
-const userOptions = computed(() => [
-  { label: '全部用户', value: '' },
-  ...meta.users.map((u) => ({ label: u, value: u })),
-])
-const actionOptions = computed(() => {
-  const all = meta.actions.map((a) => ({ label: `${auditActionLabel(a)}（${a}）`, value: a }))
-  // 资源已选时动作按所属资源段联动（2026-10-29 用户验收反馈）；无法解析资源段的动作只在「全部操作」出现
-  if (!filters.resource) return [{ label: '全部操作', value: '' }, ...all]
-  return [{ label: '全部操作', value: '' }, ...all.filter((o) => auditActionResource(o.value) === filters.resource)]
-})
-const resourceOptions = computed(() => [
-  { label: '全部资源', value: '' },
-  ...meta.resources.map((r) => ({ label: auditResourceLabel(r), value: r })),
-])
-const ipOptions = computed(() => [{ label: '全部 IP', value: '' }, ...meta.ips.map((i) => ({ label: i, value: i }))])
+// 资源下拉中文标签（auditResourceLabel 需在模板可用）经上方 import 直接使用
 // 默认近 7 天（主 spec「Default time range is last 7 days」的漂移修复；含当天）
 const dateRange = ref<[Dayjs, Dayjs] | null>([dayjs().subtract(6, 'day'), dayjs()])
 /** 时间快捷项（design §4）：今天 / 近 7 天 / 近 30 天 */
@@ -307,6 +348,56 @@ const keyword = ref('')
 function onKeywordSearch(): void {
   reload(1)
 }
+
+// ── 操作 chips（audit-log-list-console-restyle）：后端权威聚合，点击即按大类筛选 ──
+type ActionCategory = '' | 'update' | 'create' | 'delete' | 'publish' | 'credential' | 'other'
+const categoryFilter = ref<ActionCategory>('')
+const actionCounts = ref<Record<string, number>>({})
+const actionChips = computed<Array<{ value: ActionCategory; label: string; count: number }>>(() => {
+  const c = actionCounts.value
+  return [
+    { value: '', label: '全部', count: c.total ?? 0 },
+    { value: 'update', label: '更新', count: c.update ?? 0 },
+    { value: 'create', label: '创建', count: c.create ?? 0 },
+    { value: 'delete', label: '删除', count: c.delete ?? 0 },
+    { value: 'publish', label: '发布', count: c.publish ?? 0 },
+    { value: 'credential', label: '凭据查看', count: c.credential ?? 0 },
+    { value: 'other', label: '其他', count: c.other ?? 0 },
+  ]
+})
+async function loadActionCounts(): Promise<void> {
+  try {
+    const params: Record<string, unknown> = {
+      user: filters.user || undefined,
+      resource: filters.resource || undefined,
+      ip: filters.ip || undefined,
+      keyword: keyword.value.trim() || undefined,
+    }
+    if (dateRange.value) {
+      params.start = dateRange.value[0].startOf('day').toISOString()
+      params.end = dateRange.value[1].endOf('day').toISOString()
+    }
+    const r = await getAuditLogActionCounts(params)
+    actionCounts.value = r.data.counts ?? {}
+    actionCounts.value.total = r.data.total ?? 0
+  } catch {
+    // 计数失败不阻断列表：chips 显示 0（与列表数据独立）
+    actionCounts.value = { total: 0, update: 0, create: 0, delete: 0, publish: 0, credential: 0, other: 0 }
+  }
+}
+function selectActionCategory(value: ActionCategory): void {
+  if (categoryFilter.value === value) return
+  categoryFilter.value = value
+  reload(1)
+}
+
+// ── 页头徽标（#92 补充维度）：资源类型数 + 全库最早记录；不重复 chips「全部 N」 ──
+const headerStatItems = computed(() => {
+  const items: Array<{ value: number | string; label: string }> = []
+  if (meta.resources.length) items.push({ value: meta.resources.length, label: '资源类型' })
+  if (metaOldest.value) items.push({ value: metaOldest.value.slice(0, 10).replaceAll('-', '/'), label: '最早' })
+  return items
+})
 
 // ── 归档历史（批 3）：服务端留存存档的列表与再下载 ─────────────────
 const archiveHistoryOpen = ref(false)
@@ -355,23 +446,106 @@ async function doArchive(): Promise<void> {
     archiveOpen.value = false
     archiveDate.value = null
     archivePreview.value = null
-    await Promise.all([loadMeta(), reload(1)])
+    await Promise.all([loadMeta(), loadActionCounts(), reload(1)])
   } finally {
     executing.value = false
   }
 }
 
+// 列序 = 自然语序「何时·谁·对哪个资源·做了什么」（2026-10-29 UX 评审批后调整）
+// 排序语义唯一为「时间倒序」（后端 id desc）——本页前端 sorter 只会重排当前页、跨页语义错误（audit-log-ux-review-fixes 批 2）
 const columns = [
   { title: '#', key: 'index', width: 45 },
-  // 列序 = 自然语序「何时·谁·对哪个资源·做了什么」（2026-10-29 UX 评审批后调整）
-  // 排序语义唯一为「时间倒序」（后端 id desc）——本页前端 sorter 只会重排当前页、跨页语义错误（audit-log-ux-review-fixes 批 2）
   { title: '时间', key: 'created_at', dataIndex: 'created_at', width: 165 },
   { title: '用户', key: 'username', dataIndex: 'username', width: 90 },
   { title: '资源', key: 'resource', dataIndex: 'resource', width: 160 },
   { title: '操作', key: 'action', dataIndex: 'action', width: 150 },
-  { title: '详情', key: 'detail', dataIndex: 'detail', ellipsis: true },
+  { title: '详情', key: 'detail', dataIndex: 'detail', ellipsis: true, width: 325 },
   { title: 'IP', key: 'ip_address', dataIndex: 'ip_address', width: 130 },
 ]
+// 全量列键（含 index）——由 columns 派生：顺序清洗宇宙必须覆盖固定列 index，
+// 手写六键清单会让 setColumnOrder 把拖拽序里的 index 丢弃并补位到末尾（真机实测，
+// audit-log-list-console-restyle 回归修复）
+const ALL_COLUMN_KEYS = columns.map((c) => String(c.key))
+
+// 列显隐/列宽/列序个性化（audit-log-list-console-restyle）：独立页存储键与面板键分立（#79）；
+// 序号列恒展示、不进勾选清单（antd CheckboxGroup 勾选变化会剔除不在选项内的已选值，#79 教训）
+const {
+  popoverVisible: columnPopoverVisible,
+  columnsSelected,
+  searchVisible,
+  actionsSelected,
+  columnWidths: auditColumnWidths,
+  setColumnWidth: setAuditColumnWidth,
+  resetWidths: resetAuditColumnWidths,
+  columnOrder: auditColumnOrder,
+  setColumnOrder: setAuditColumnOrder,
+} = useColumnConfig({
+  key: 'audit_log_standalone',
+  defaultColumns: [...ALL_COLUMN_KEYS],
+  allColumns: [...ALL_COLUMN_KEYS],
+  defaultActions: [],
+  defaultSearchVisible: true,
+})
+
+const popoverColumns = ALL_COLUMN_KEYS.map((k) => ({
+  key: k,
+  title: String(columns.find((c) => c.key === k)?.title ?? k),
+}))
+
+// 列序重建 = 共享纯函数单点（#79）：用户定位列占据原槽位按用户序填入，未定位列留设计位
+const orderedColumns = computed(() => resolveOrderedColumns(columns, auditColumnOrder.value))
+
+// 列宽自适应（r6-② 方案 A）：设计总宽 1065（45+165+90+160+150+325+130），窄窗等比收缩；
+// detail 为弹性列吸收余量；无选择列（审计只读）→ 无 reserved 扣除
+const cardRef = ref<HTMLElement | null>(null)
+const { widths: fittedColumnWidths, minTableWidth } = useFitColumnWidths({
+  designWidths: () => toDesignWidths(columns),
+  containerRef: cardRef,
+  overrides: () => auditColumnWidths.value,
+  flexKey: 'detail',
+  minWidths: () => ({
+    index: 45,
+    created_at: 150,
+    username: 70,
+    resource: 110,
+    action: 90,
+    ip_address: 90,
+  }),
+})
+
+const visibleColumns = computed(() => {
+  const selected = new Set(columnsSelected.value)
+  const isVisible = (c: { key?: unknown }) => {
+    const k = String(c.key)
+    if (k === 'index') return true
+    return selected.has(k)
+  }
+  return orderedColumns.value
+    .filter(isVisible)
+    .map((c) => ({ ...c, width: fittedColumnWidths.value[String(c.key)] ?? c.width }))
+})
+
+// 表头拖宽/拖序手势（column-personalization 共享 composable，三页同源）
+const {
+  wrapClass: auditWrapClass,
+  startColumnResize,
+  startColumnMove,
+} = useColumnDragColumns({
+  columns: () => columns,
+  orderedKeys: () => orderedColumns.value.map((c) => String(c.key)),
+  getWidth: (key) => auditColumnWidths.value[key],
+  setColumnWidth: setAuditColumnWidth,
+  setColumnOrder: setAuditColumnOrder,
+  tableSelector: '.audit-table',
+  fixedKeys: ['index'],
+})
+
+function handleResetColumnWidths(): void {
+  resetAuditColumnWidths()
+  columnPopoverVisible.value = false
+  message.success('已恢复默认列宽')
+}
 
 /** 默认模板（后端兜底生成）与操作/资源/ID 三列语义完全重复 → 详情列显示 '—' */
 function isDefaultDetail(record: AuditLogItem): boolean {
@@ -419,10 +593,10 @@ async function reload(targetPage = page.value): Promise<void> {
       page: targetPage,
       page_size: pageSize.value,
       user: filters.user || undefined,
-      action: filters.action || undefined,
       resource: filters.resource || undefined,
       ip: filters.ip || undefined,
       keyword: keyword.value.trim() || undefined,
+      category: categoryFilter.value || undefined,
     }
     if (dateRange.value) {
       params.start = dateRange.value[0].startOf('day').toISOString()
@@ -437,11 +611,9 @@ async function reload(targetPage = page.value): Promise<void> {
 }
 
 function onFilterChange(): void {
-  // 资源切换后，已选动作若不再属于该资源则清掉（a-select 会显示悬空原始值）
-  if (filters.resource && filters.action && auditActionResource(filters.action) !== filters.resource) {
-    filters.action = ''
-  }
   reload(1)
+  // chips 计数与业务筛选同口径（不含 category 自身）→ 业务筛选变化即刷新
+  void loadActionCounts()
 }
 
 /** 点击行打开详情抽屉；行内链接（资源跳转）不触发行打开 */
@@ -456,9 +628,10 @@ function rowProps(record: AuditLogItem) {
   }
 }
 
-function handleTableChange(pagination: TablePaginationConfig): void {
-  pageSize.value = pagination.pageSize ?? pageSize.value
-  reload(pagination.current ?? 1)
+/** 分页条事件（ListPager）：表外独立分页，表格本身 :pagination="false"（与节点管理同款） */
+function handlePagerChange(nextPage: number, nextPageSize: number): void {
+  pageSize.value = nextPageSize
+  reload(nextPage)
 }
 
 async function handleExport(format: 'csv' | 'xlsx'): Promise<void> {
@@ -470,9 +643,9 @@ async function handleExport(format: 'csv' | 'xlsx'): Promise<void> {
     const payload = {
       format,
       user: filters.user,
-      action: filters.action,
       resource: filters.resource,
       ip: filters.ip,
+      category: categoryFilter.value || undefined,
       ...(dateRange.value
         ? { start: dateRange.value[0].startOf('day').toISOString(), end: dateRange.value[1].endOf('day').toISOString() }
         : {}),
@@ -504,7 +677,7 @@ async function copyDetail(): Promise<void> {
 
 onMounted(async () => {
   await loadMeta()
-  await reload(1)
+  await Promise.all([reload(1), loadActionCounts()])
 })
 </script>
 
@@ -513,17 +686,14 @@ onMounted(async () => {
   min-height: 100px;
 }
 
-.audit-filter-bar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 20px;
-  /* 与上游管理/节点任务一致：单行排列，避免筛选器换行导致筛选条忽高忽低 */
-  flex-wrap: nowrap;
+/* 资源列 #id 弱化等宽（控制台语言：资源名普通字 + id mono 同色弱化） */
+.res-id {
+  font-family: var(--font-mono);
 }
 
-.audit-filter-bar :deep(.ant-picker) {
-  height: 36px;
+/* range-picker 高度对齐工具条控件（l5-toolbar 30px 族） */
+.l5-card :deep(.ant-picker) {
+  height: 30px;
 }
 
 .text-muted {

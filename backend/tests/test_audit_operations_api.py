@@ -449,3 +449,91 @@ async def test_archives_list_and_download(async_authed_client, isolated_session,
     # 路径穿越拒绝
     r4 = await c.get("/api/v1/system/operations/archives/..%2Fsecret.csv/download")
     assert r4.status_code in (404, 422)
+
+
+# ── 操作大类聚合与 category 筛选（audit-log-list-console-restyle：chips 权威计数）──────────
+
+
+def _action_category_rows():
+    """动词大类归类的边界种子：含 batch_create / batch_delete / archive（归「其他」非删除）等形态。"""
+    rows = []
+    catalog = [
+        ("upstream_update", "upstream"),
+        ("route_update", "route"),
+        ("route_create", "route"),
+        ("route_batch_create", "route"),
+        ("route_delete", "route"),
+        ("node_batch_delete", "node"),
+        ("route_publish", "route"),
+        ("view_credential", "relay_gateway"),
+        ("archive", "audit_logs"),
+    ]
+    for i, (action, resource) in enumerate(catalog):
+        rows.append(dict(action=action, resource=resource, resource_id=i + 1, username="admin", user_id=1,
+                         created_at=datetime(2025, 1, 10, 3, i, 0)))
+    return rows
+
+
+@pytest.mark.asyncio
+async def test_action_counts_categories(async_authed_client, isolated_session, monkeypatch):
+    """GET /operations/action-counts：全库 GROUP BY action 后按动词后缀归七类（chips 权威计数）。
+
+    归类钉点：archive 归「其他」而非删除；batch_create 归「创建」；batch_delete 归「删除」；
+    view_credential 归「凭据查看」。
+    """
+    await _seed_dated(isolated_session, _action_category_rows())
+    _patch_features(monkeypatch)
+
+    c = async_authed_client
+    r = await c.get("/api/v1/system/operations/action-counts")
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["total"] == 9
+    assert body["counts"] == {
+        "update": 2,
+        "create": 2,
+        "delete": 2,
+        "publish": 1,
+        "credential": 1,
+        "other": 1,  # archive
+    }
+
+
+@pytest.mark.asyncio
+async def test_action_counts_respects_other_filters(async_authed_client, isolated_session, monkeypatch):
+    """action-counts 与列表业务筛选同口径（resource 过滤生效、不含 category 自身）。"""
+    await _seed_dated(isolated_session, _action_category_rows())
+    _patch_features(monkeypatch)
+
+    c = async_authed_client
+    r = await c.get("/api/v1/system/operations/action-counts", params={"resource": "route"})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    # resource=route 过滤后仅 5 行（upstream/node/relay_gateway/audit_logs 的行被排除）
+    assert body["total"] == 5
+    assert body["counts"] == {"update": 1, "create": 2, "delete": 1, "publish": 1, "credential": 0, "other": 0}
+
+
+@pytest.mark.asyncio
+async def test_operations_category_filter(async_authed_client, isolated_session, monkeypatch):
+    """GET /operations?category=…：chips 点击即按大类服务端筛选。"""
+    await _seed_dated(isolated_session, _action_category_rows())
+    _patch_features(monkeypatch)
+
+    c = async_authed_client
+    for category, expected in (
+        ("delete", {"route_delete", "node_batch_delete"}),
+        ("create", {"route_create", "route_batch_create"}),
+        ("update", {"upstream_update", "route_update"}),
+        ("publish", {"route_publish"}),
+        ("credential", {"view_credential"}),
+        ("other", {"archive"}),
+    ):
+        r = await c.get("/api/v1/system/operations", params={"category": category})
+        assert r.status_code == 200, (category, r.text)
+        actions = {item["action"] for item in r.json()["items"]}
+        assert actions == expected, category
+
+    # 空大类参数 = 不过滤（全部 9 条）
+    r_all = await c.get("/api/v1/system/operations", params={"category": ""})
+    assert r_all.json()["total"] == 9

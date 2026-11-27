@@ -34,15 +34,17 @@ const searchVisible = defineModel<boolean>('search', { required: true })
             </div>
           </div>
         </a-checkbox-group>
-        <a-divider style="margin: 12px 0" />
-        <div style="font-weight: 500; margin-bottom: 8px">操作按钮</div>
-        <a-checkbox-group v-model:value="actions">
-          <div style="display: flex; flex-wrap: wrap; gap: 8px">
-            <div v-for="btn in allActions" :key="btn.key" style="margin-bottom: 4px">
-              <a-checkbox :value="btn.key">{{ btn.title }}</a-checkbox>
+        <template v-if="props.allActions.length">
+          <a-divider style="margin: 12px 0" />
+          <div style="font-weight: 500; margin-bottom: 8px">操作按钮</div>
+          <a-checkbox-group v-model:value="actions">
+            <div style="display: flex; flex-wrap: wrap; gap: 8px">
+              <div v-for="btn in allActions" :key="btn.key" style="margin-bottom: 4px">
+                <a-checkbox :value="btn.key">{{ btn.title }}</a-checkbox>
+              </div>
             </div>
-          </div>
-        </a-checkbox-group>
+          </a-checkbox-group>
+        </template>
         <a-divider style="margin: 12px 0" />
         <div style="font-weight: 500; margin-bottom: 8px">搜索</div>
         <a-checkbox v-model:checked="searchVisible">显示搜索框</a-checkbox>
