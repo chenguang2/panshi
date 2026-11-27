@@ -312,12 +312,15 @@ async def delete_backup_target(
 @router.post("/targets/test")
 async def test_backup_target_by_payload(
     payload: dict,
+    db: AsyncSession = Depends(get_db),
     _user=Depends(require_db_admin(PERM_DB_BACKUP)),
 ):
     """按载荷位置参数测连（可先于保存；密码只进内存，不落审计）。
 
-    载荷形态与既有 POST /test 相同（连接字段均可选，host/username 必填由
-    校验给出明确错误），便于编辑抽屉在保存前逐字段试连。
+    载荷形态与既有 POST /test 相同（连接字段均可选）。已保存位置的测试入口
+    （行级/编辑抽屉）不带明文密码（前端永不持有），带 target_id 时未填字段
+    回退该位置已存凭据（POST /test 同款回退先例，db-backup-target-test-stored-
+    credentials）；显式传入的连接字段一律优先。
     """
     from app.schemas.db_backup import DbBackupTestRequest
 
@@ -326,12 +329,37 @@ async def test_backup_target_by_payload(
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-    if not body.host or not body.username:
+    host, username, port = body.host, body.username, body.port
+    password, key_path = body.password, body.key_path
+
+    if body.target_id is not None:
+        from app.models.db_backup import DbBackupTarget
+
+        row = await db.get(DbBackupTarget, body.target_id)
+        if row is None:
+            raise HTTPException(status_code=422, detail="备份位置不存在")
+        host = host or row.host
+        username = username or row.username
+        port = port or row.port
+        if row.auth_type == "key":
+            key_path = key_path or row.key_path
+        if password is None and row.auth_type == "password" and row.password_encrypted:
+            from app.core import db_config as dbc
+
+            try:
+                password = dbc.decrypt_password(row.password_encrypted)
+            except Exception:  # noqa: BLE001 - 解密失败按未配置处理，走诚实失败
+                password = None
+
+    if not host or not username:
         raise HTTPException(status_code=422, detail="主机与用户名未填写")
 
-    target = {"host": body.host, "port": body.port or 22, "username": body.username}
+    # SSH 外部 IO 最长 60s，先结束请求事务（审计骨架落库 + 释放 SQLite 写锁，约定 #29）
+    await db.commit()
+
+    target = {"host": host, "port": port or 22, "username": username}
     try:
-        await svc._remote_exec(target, "echo panshi-backup-ok", body.password, body.key_path)
+        await svc._remote_exec(target, "echo panshi-backup-ok", password, key_path)
     except RuntimeError as exc:
         return {"ok": False, "message": str(exc)[:500]}
     return {"ok": True, "message": "SSH 连接成功"}

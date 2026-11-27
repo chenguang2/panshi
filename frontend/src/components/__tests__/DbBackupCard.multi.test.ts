@@ -213,6 +213,22 @@ describe('DbBackupCard 编辑抽屉', () => {
     expect(pw.attributes('placeholder')).toBe('已设置，留空表示不修改')
   })
 
+  it('编辑态抽屉测试连接：密码留空 → 载荷带 target_id 且不带明文密码（后端回退已存凭据）', async () => {
+    const wrapper = await mountCard()
+    const editBtn = rowOf(wrapper, 0)
+      .findAll('button')
+      .filter((b) => b.text() === '编辑')[0]
+    await editBtn.trigger('click')
+    await flushPromises()
+    mockTestTarget.mockResolvedValue({ data: { ok: true, message: 'SSH 连接成功' } })
+    const testBtn = wrapper.findAll('.dbb-drawer button').filter((b) => b.text() === '测试连接')[0]
+    await testBtn.trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.dbb-drawer-testbar').text()).toContain('SSH 连接成功')
+    expect(mockTestTarget).toHaveBeenCalledWith(expect.objectContaining({ target_id: 1 }))
+    expect(mockTestTarget.mock.calls[0][0]).not.toHaveProperty('password')
+  })
+
   it('校验：名称为空保存被拒且不发请求', async () => {
     const wrapper = await mountCard()
     await openCreate(wrapper)

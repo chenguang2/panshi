@@ -1247,6 +1247,8 @@ async function testTargetDrawer(): Promise<void> {
       ...(p.password ? { password: p.password } : {}),
       ...(p.key_path ? { key_path: p.key_path } : {}),
       remote_dir: p.remote_dir || null,
+      // 编辑既有位置：密码留空 = 后端回退已存凭据；新输入密码 = 测新密码（保存前验证）
+      ...(editingTarget.value ? { target_id: editingTarget.value.id } : {}),
     })
     drawerTestResult.value = { ok: res.data.ok, message: res.data.message }
   } catch (err: unknown) {
@@ -1356,6 +1358,8 @@ async function testTargetRow(t: DbBackupTarget): Promise<void> {
       auth_type: t.auth_type,
       key_path: t.key_path,
       remote_dir: t.remote_dir,
+      // 行级测试不带明文密码（前端永不持有已存密码），按 target_id 回退已存凭据
+      target_id: t.id,
     })
     rowTestResult.value = { name: t.name, ok: res.data.ok, message: res.data.message }
   } catch (err: unknown) {

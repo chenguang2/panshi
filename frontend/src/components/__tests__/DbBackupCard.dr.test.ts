@@ -418,6 +418,10 @@ describe('4.6 D9 最近推送列拆分', () => {
     expect(bar.exists()).toBe(true)
     expect(bar.text()).toContain('连接成功')
     expect(rowOf(wrapper, 0).find('.dbb-tgt-health').text()).not.toContain('连接成功')
+    // 行级测试不带明文密码（前端永不持有），必须携带 target_id 让后端回退已存凭据
+    // （db-backup-target-test-stored-credentials：缺失时密码认证位置测试恒失败）
+    expect(mockTestTarget).toHaveBeenCalledWith(expect.objectContaining({ target_id: 1 }))
+    expect(mockTestTarget.mock.calls[0][0]).not.toHaveProperty('password')
   })
 })
 
