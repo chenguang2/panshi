@@ -143,8 +143,8 @@ describe('PluginConfigList.vue — 发布状态四态卡片（2.2/2.5）', () =>
     const w = await mountList()
     const card = cardByName(w, 'published-config')
     expect(card!.text()).toContain('v7')
-    // 2026-01-15T10:30:00Z → 上海时区 2026/01/15 18:30
-    expect(card!.text()).toContain('2026/01/15')
+    // 2026-01-15T10:30:00Z → 上海时区 2026-01-15 18:30
+    expect(card!.text()).toContain('2026-01-15')
   })
 })
 

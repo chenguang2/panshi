@@ -40,7 +40,7 @@ describe('StaticResourceStateTag · 五态判定表', () => {
     expect(w.find('.srs-tag').classes()).toContain('srs-pending-dispatch')
     const title = w.find('.srs-tag').attributes('title') || ''
     expect(title).toContain('尚未分发')
-    expect(title).toContain('2026/10/20')
+    expect(title).toContain('2026-10-20')
   })
 
   it('已分发：绿「已分发 3/3 节点」+ tooltip 最近分发时间', () => {

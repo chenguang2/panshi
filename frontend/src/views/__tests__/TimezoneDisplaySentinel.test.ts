@@ -42,9 +42,8 @@ vi.mock('ant-design-vue', () => ({
 
 // naive UTC（无时区后缀），+8 后跨日：2026-09-15 00:30:45
 const NAIVE_UTC = '2026-09-14T16:30:45'
-const SHANGHAI_DATE_ONLY = '2026/09/15'
-const SHANGHAI_DASH_FULL = '2026-09-15 00:30:45'
-const SHANGHAI_SLASH_FULL = '2026/09/15 00:30:45'
+const SHANGHAI_DATE_ONLY = '2026-09-15' // dash（time-format-dash-unification：formatDateOnly 单点已统一）
+const SHANGHAI_DASH_FULL = '2026-09-15 00:30:45' // dash 含秒（formatDateTime 单点已统一）
 
 beforeEach(() => {
   setActivePinia(createPinia())
@@ -153,8 +152,8 @@ describe('时间哨兵 · UpstreamList.vue（PublishStatusTag 发布时间）', 
     await wrapper.vm.$nextTick()
     const dateEl = wrapper.find('.ps-date')
     expect(dateEl.exists()).toBe(true)
-    expect(dateEl.text()).toBe(SHANGHAI_SLASH_FULL)
-    expect(dateEl.attributes('title')).toBe(`发布时间: ${SHANGHAI_SLASH_FULL}`)
+    expect(dateEl.text()).toBe(SHANGHAI_DASH_FULL)
+    expect(dateEl.attributes('title')).toBe(`发布时间: ${SHANGHAI_DASH_FULL}`)
   })
 })
 
@@ -256,8 +255,8 @@ describe('时间哨兵 · ServerCertList.vue（PublishStatusTag 发布时间）'
     await wrapper.vm.$nextTick()
     const dateEl = wrapper.find('.ps-date')
     expect(dateEl.exists()).toBe(true)
-    expect(dateEl.text()).toBe(SHANGHAI_SLASH_FULL)
-    expect(dateEl.attributes('title')).toBe(`发布时间: ${SHANGHAI_SLASH_FULL}`)
+    expect(dateEl.text()).toBe(SHANGHAI_DASH_FULL)
+    expect(dateEl.attributes('title')).toBe(`发布时间: ${SHANGHAI_DASH_FULL}`)
   })
 })
 
@@ -304,7 +303,7 @@ describe('时间哨兵 · CentralList.vue 集群详情抽屉', () => {
     await wrapper.vm.$nextTick()
     await openDetailDrawer(wrapper.vm as unknown as Record<string, unknown>)
     await wrapper.vm.$nextTick()
-    expect(wrapper.text()).toContain(SHANGHAI_SLASH_FULL)
+    expect(wrapper.text()).toContain(SHANGHAI_DASH_FULL)
     // 整改前直读会渲染 naive 本地墙钟 2026/9/14 16:30:45，不应再出现
     expect(wrapper.text()).not.toContain('2026/09/14 16:30:45')
     wrapper.unmount()
@@ -327,7 +326,7 @@ describe('时间哨兵 · ClusterList.vue 集群详情抽屉', () => {
     await wrapper.vm.$nextTick()
     await openDetailDrawer(wrapper.vm as unknown as Record<string, unknown>)
     await wrapper.vm.$nextTick()
-    expect(wrapper.text()).toContain(SHANGHAI_SLASH_FULL)
+    expect(wrapper.text()).toContain(SHANGHAI_DASH_FULL)
     expect(wrapper.text()).not.toContain('2026/09/14 16:30:45')
     wrapper.unmount()
     document.body.innerHTML = ''

@@ -99,7 +99,7 @@
 <div class="content-area">
 <!-- 页头：审计日志无创建类主操作 → 无 btn-primary（#90：至多一颗主按钮，可为零）；
      页头徽标 = 补充维度（资源类型数 accent + 全库最早记录时间），不重复 chips「全部 N」 -->
-<div class="page-header" style="margin-bottom:20px;"><div><h1>审计日志<span class="ph-inline"><span class="ph-lite lite-accent"><b>25</b> 资源类型</span><span class="ph-lite">最早 <b>2026/10/29</b></span></span></h1><p>记录全部增删改操作的审计轨迹，支持筛选、追溯与导出</p></div><div class="page-header-actions"><button class="btn btn-secondary" id="btnExportCsv"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 9l5-5 5 5"/><path d="M12 4v10"/></svg>导出 CSV</button><button class="btn btn-secondary"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 9l5-5 5 5"/><path d="M12 4v10"/></svg>导出 Excel</button><span class="action-sep" aria-hidden="true"></span><button class="btn btn-secondary" id="btnArcHist">归档历史</button><button class="btn btn-danger-outline" id="btnArchive">归档清理</button></div></div>
+<div class="page-header" style="margin-bottom:20px;"><div><h1>审计日志<span class="ph-inline"><span class="ph-lite lite-accent"><b>25</b> 资源类型</span><span class="ph-lite">最早 <b>2026-10-29</b></span></span></h1><p>记录全部增删改操作的审计轨迹，支持筛选、追溯与导出</p></div><div class="page-header-actions"><button class="btn btn-secondary" id="btnExportCsv"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 9l5-5 5 5"/><path d="M12 4v10"/></svg>导出 CSV</button><button class="btn btn-secondary"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 9l5-5 5 5"/><path d="M12 4v10"/></svg>导出 Excel</button><span class="action-sep" aria-hidden="true"></span><button class="btn btn-secondary" id="btnArcHist">归档历史</button><button class="btn btn-danger-outline" id="btnArchive">归档清理</button></div></div>
 <div class="l5-card">
 <!-- 工具条：搜索150 → 用户104 → 资源120 → IP104 → 时间范围240 → spacer → 刷新 → 列配置
      （filter-architecture #85：动词维度改由下方 chips 承担，工具条不再有「全部操作」下拉；
@@ -149,9 +149,9 @@
 <div class="drawer-overlay" id="dwArc"><div class="drawer" style="width:480px">
   <div class="drawer-header"><h2>归档历史</h2><button class="drawer-close" data-close>&times;</button></div>
   <div class="drawer-body">
-    <div class="ar-row"><div><div class="ar-name">audit_archive_20261029_162818.csv</div><div class="ar-meta">104.6 KB · 归档于 2026/10/29 16:28:18</div></div><button class="btn btn-secondary">下载</button></div>
-    <div class="ar-row"><div><div class="ar-name">audit_archive_20261029_162750.csv</div><div class="ar-meta">66.5 KB · 归档于 2026/10/29 16:27:50</div></div><button class="btn btn-secondary">下载</button></div>
-    <div class="ar-row"><div><div class="ar-name">audit_archive_20260911_091454.csv</div><div class="ar-meta">511 B · 归档于 2026/09/11 09:14:54</div></div><button class="btn btn-secondary">下载</button></div>
+    <div class="ar-row"><div><div class="ar-name">audit_archive_20261029_162818.csv</div><div class="ar-meta">104.6 KB · 归档于 2026-10-29 16:28:18</div></div><button class="btn btn-secondary">下载</button></div>
+    <div class="ar-row"><div><div class="ar-name">audit_archive_20261029_162750.csv</div><div class="ar-meta">66.5 KB · 归档于 2026-10-29 16:27:50</div></div><button class="btn btn-secondary">下载</button></div>
+    <div class="ar-row"><div><div class="ar-name">audit_archive_20260911_091454.csv</div><div class="ar-meta">511 B · 归档于 2026-09-11 09:14:54</div></div><button class="btn btn-secondary">下载</button></div>
     <p class="ar-empty" style="padding-top:12px">存档为归档清理时点的全量 CSV 快照；删除库内记录不影响此处文件。共 7 份存档。</p>
   </div>
 </div></div>
@@ -162,7 +162,7 @@
   <div class="modal-body">
     <p style="font-size:12.5px;color:var(--muted);line-height:1.7;margin:0 0 14px">先将截止日期之前的记录导出为 CSV 存档（服务端留存于 data/archives/ 并提供下载），随后从库中删除，并自动写入一条归档审计记录。删除不可撤销，请谨慎选择截止日期。</p>
     <div class="dw-row"><span class="k">截止日期</span><div class="au-range" style="width:170px"><input value="2026-11-15" aria-label="截止日期"></div></div>
-    <p style="font-size:12.5px;margin:0;color:var(--fg)">将归档 <b class="c-mono">486</b> 条（2026/10/29 09:20:37 ~ 2026/11/15 23:59:59）</p>
+    <p style="font-size:12.5px;margin:0;color:var(--fg)">将归档 <b class="c-mono">486</b> 条（2026-10-29 09:20:37 ~ 2026-11-15 23:59:59）</p>
   </div>
   <div class="modal-footer"><button class="btn btn-ghost" data-close>取消</button><button class="btn btn-primary" style="background:var(--danger);border-color:var(--danger)">确认归档</button></div>
 </div></div>
