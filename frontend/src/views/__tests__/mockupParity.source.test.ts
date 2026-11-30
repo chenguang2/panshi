@@ -1637,3 +1637,79 @@ describe('mockup-parity · 审计日志列表页控制台改版（audit-log-list
     expect(au).not.toContain('paginationProps(') // 内置分页退役
   })
 })
+
+describe('mockup-parity · 用户管理列表页控制台改版（user-list-console-restyle，基准 proposal-c/users.html）', () => {
+  const ul = page('UserList.vue')
+
+  it('u-① l5-card 单卡解剖 + grid-table + 数值滚动（非 max-content）', () => {
+    expect(ul).toContain('class="table-container l5-card"')
+    expect(ul).toContain('user-table grid-table')
+    expect(ul).toContain(':scroll="{ x: minTableWidth }"')
+    expect(ul).not.toContain("x: 'max-content'")
+  })
+
+  it('u-② 工具条无总计数 + ColumnConfigPopover（user_standalone 键）', () => {
+    expect(ul).toContain(':show-count="false"')
+    expect(ul).toContain('ColumnConfigPopover')
+    expect(ul).toContain("key: 'user_standalone'")
+    expect(ul).not.toContain('共 {{ totalCount }} 个用户')
+  })
+
+  it('u-③ 状态 chips 行（启用/禁用权威计数）+ 状态下拉退役 + status-counts 聚合', () => {
+    expect(ul).toContain('data-test="status-chip-row"')
+    expect(ul).toContain('chiprow-label">状态')
+    expect(ul).toContain('getUserStatusCounts')
+    expect(ul).not.toContain('a-select') // 状态/角色下拉全部原生 l5-select / chips
+  })
+
+  it('u-④ 页头徽标 = 角色维度（管理员/普通用户），非状态重复', () => {
+    expect(ul).toContain('PageStatBadges')
+    expect(ul).toContain("label: '管理员'")
+    expect(ul).toContain("label: '普通用户'")
+  })
+
+  it('u-⑤ 列顺序宇宙含 index + resolveOrderedColumns 单点（audit 回归教训）', () => {
+    expect(ul).toMatch(/ALL_COLUMN_KEYS[^\n]*columns\.map\(/)
+    expect(ul).toContain('resolveOrderedColumns(columns, userColumnOrder.value)')
+    expect(ul).not.toMatch(/const seq = stored\.length \? stored :/)
+  })
+
+  it('u-⑥ 外置 ListPager + ⋯ 三圆横排触发器（文本 ⋯ 退场）', () => {
+    expect(ul).toContain('<ListPager')
+    expect(ul).toContain(':pagination="false"')
+    expect(ul).not.toContain('paginationProps(')
+    expect(ul).toContain('<StrokeIcon name="dots" />')
+    expect(ul).not.toContain('>⋯<')
+  })
+})
+
+describe('mockup-parity · 用户管理三列形态对齐（user-list-console-restyle 回归修复）', () => {
+  const ul = page('UserList.vue')
+
+  it('u-⑦ 状态开关主题化：accent 底 + 40×20 + 文字子级 10px（antd inner-checked 子 span 自带 12px 须下压）', () => {
+    expect(ul).toMatch(/\.user-table :deep\(\.ant-switch-checked\)[^}]*var\(--accent\)/)
+    expect(ul).toMatch(/\.user-table :deep\(\.ant-switch\)\s*{[^}]*width: 40px/)
+    expect(ul).toMatch(/\.user-table :deep\(\.ant-switch\)\s*{[^}]*height: 20px/)
+    expect(ul).toContain('.ant-switch-inner .ant-switch-inner-checked')
+    expect(ul).toContain('.ant-switch-inner .ant-switch-inner-unchecked')
+  })
+
+  it('u-⑧ 权限/集群标签胶囊化（br 10px + pad 1px 8px，去 mono）', () => {
+    expect(ul).toMatch(/\.perm-tag\s*{[^}]*border-radius: 10px/)
+    expect(ul).toMatch(/\.perm-tag\s*{[^}]*padding: 1px 8px/)
+    expect(ul).not.toMatch(/\.perm-tag\s*{[^}]*font-family/)
+  })
+
+  it('u-⑨ 操作列贴设计稿：编辑=op-pub accent 形态（含 hover/边框，对齐发布按钮家族）、⋯=26×24', () => {
+    expect(ul).toContain('class="op-pub"')
+    expect(ul).not.toContain('ant-btn-link')
+    expect(ul).toMatch(/\.action-trigger-btn\s*{[^}]*width: 26px/)
+    expect(ul).not.toContain('font-size: 16px !important')
+  })
+
+  it('u-⑩ 创建时间 mono + dash 连字符日期（nodes 日期同族）', () => {
+    expect(ul).toMatch(/\.cell-secondary\s*{[^}]*font-family: var\(--font-mono\)/)
+    expect(ul).toMatch(/formatDate\(record\.created_at\)\.slice\(0, 10\)/)
+    expect(ul).not.toContain('formatDateOnly')
+  })
+})

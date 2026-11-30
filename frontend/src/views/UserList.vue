@@ -1,16 +1,9 @@
-<!-- =========================================================
-  演示文件：UserList.vue — 裸 HTML → Ant Design 组件
-  核心变化：
-  1. 裸 <table> → <a-table>（排序、分页、多选自动管理）
-  2. 裸 <form>/<input>/<select> → <a-form>/<a-input>/<a-select>
-  3. 弹窗统一走平台 .modal-overlay 壳（2026-11-24 起全站禁用 a-modal，标杆见 NodeFormModal）
-  4. 手写 .pagination → <a-table> 内置分页
-  5. 手写 .action-dropdown → <a-dropdown>
-  6. 消除所有 `as any` 类型逃逸
-  ========================================================= -->
 <template>
   <div class="user-list">
     <PageHeader title="用户管理" description="管理系统用户、角色分配和资源权限">
+      <template #stats>
+        <PageStatBadges v-if="isAdmin" :items="headerStatItems" />
+      </template>
       <template #actions>
         <button v-if="isAdmin" class="btn btn-primary" @click="openAddModal">
           <StrokeIcon name="plus" :size="13" /> 新建用户
@@ -18,31 +11,97 @@
       </template>
     </PageHeader>
 
-    <!-- Filter Bar -->
-    <div class="user-filter-bar">
-      <SearchInput
-        v-model="searchText"
-        :width="240"
-        placeholder="搜索用户名"
-        @input="onSearchInput"
-        @search="onSearchNow"
-      />
-      <a-select v-model:value="roleFilter" style="width: 130px" :options="roleOptions" @change="onFilterChange" />
-      <a-select v-model:value="statusFilter" style="width: 130px" :options="statusOptions" @change="onFilterChange" />
-      <span class="text-muted text-sm">共 {{ totalCount }} 个用户</span>
-    </div>
+    <!-- 控制台列表页解剖（user-list-console-restyle，向节点管理对齐）：
+         l5-card 单卡 = 工具条（TableToolbar）→ 状态 chips 行 → grid-table 表格 → 外置 ListPager；
+         「状态」下拉退役 → chips 行承担（filter-architecture #85）；总计数退役（#86）。
+         非 admin（getMyProfile 单行形态）不渲染 chips/徽标（管理聚合无意义）。 -->
+    <div ref="cardRef" class="table-container l5-card">
+      <TableToolbar
+        :count="totalCount"
+        count-unit="个用户"
+        :show-count="false"
+        :show-mode="false"
+        :refreshing="loading"
+        @refresh="refreshAll"
+      >
+        <template #filters>
+          <SearchInput
+            v-if="searchVisible"
+            v-model="searchText"
+            placeholder="搜索用户名"
+            :width="150"
+            @input="onSearchInput"
+            @search="onSearchNow"
+          />
+          <select v-model="roleFilter" class="l5-select" style="width: 104px" @change="onFilterChange">
+            <option value="">全部角色</option>
+            <option value="admin">管理员</option>
+            <option value="user">普通用户</option>
+          </select>
+        </template>
+        <template #config>
+          <ColumnConfigPopover
+            v-model:open="columnPopoverVisible"
+            v-model:columns="columnsSelected"
+            v-model:actions="actionsSelected"
+            v-model:search="searchVisible"
+            :all-columns="popoverColumns"
+            :all-actions="[]"
+            width-resettable
+            @reset-widths="handleResetColumnWidths"
+          >
+            <button class="btn btn-secondary btn-sm">
+              <StrokeIcon name="sliders" :size="13" />
+              列配置
+              <CaretDownOutlined style="font-size: 10px" />
+            </button>
+          </ColumnConfigPopover>
+        </template>
+      </TableToolbar>
 
-    <div class="table-container">
+      <!-- 状态 chips 行：启用/禁用为管理开关维度，点击即 status 服务端筛选 -->
+      <div v-if="isAdmin" class="l5-chiprow" data-test="status-chip-row">
+        <span class="chiprow-label">状态</span>
+        <div class="f-chips">
+          <button
+            v-for="c in statusChips"
+            :key="String(c.value)"
+            type="button"
+            class="f-chip chip-status"
+            :class="{
+              active: statusFilter === c.value || (c.value === '' && statusFilter === ''),
+              empty: c.count === 0,
+            }"
+            :aria-pressed="statusFilter === c.value ? 'true' : 'false'"
+            @click="selectStatus(c.value)"
+          >
+            {{ c.label }}<span class="f-count">{{ c.count }}</span>
+          </button>
+        </div>
+        <span class="t-spacer"></span>
+      </div>
+
       <a-table
         :data-source="users"
-        :columns="columns"
+        :columns="visibleColumns"
         :row-key="(record: User) => record.id"
-        :pagination="paginationProps({ page, pageSize, total: totalCount }, '个用户')"
+        :pagination="false"
         :loading="loading"
+        :scroll="{ x: minTableWidth }"
+        :table-layout="'fixed'"
         size="middle"
-        class="user-table"
-        @change="handleTableChange"
+        class="user-table grid-table"
       >
+        <template #headerCell="{ column, title }">
+          <span class="th-resize-wrap" :class="userWrapClass(column)" @mousedown="startColumnMove($event, column)">
+            <span>{{ title }}</span>
+            <span
+              v-if="String(column.key) !== 'index'"
+              class="col-resize-handle"
+              @mousedown="startColumnResize($event, column)"
+            />
+          </span>
+        </template>
         <!-- 用户名列 -->
         <template #bodyCell="{ column, record, index }">
           <template v-if="column.key === 'index'">
@@ -115,27 +174,33 @@
             <span v-else class="text-muted text-sm">—</span>
           </template>
 
-          <!-- 创建时间列 -->
+          <!-- 创建时间列：dash 连字符日期段（对齐设计稿；slash 格式函数是 SSL 有效期至等处的契约，此处不动它） -->
           <template v-if="column.key === 'created_at'">
-            <span class="cell-secondary">{{ record.created_at ? formatDate(record.created_at) : '-' }}</span>
+            <span class="cell-secondary">{{
+              record.created_at ? formatDate(record.created_at).slice(0, 10) : '-'
+            }}</span>
           </template>
 
-          <!-- 操作列（⋯ 只留删除——禁用/启用已迁至状态开关） -->
+          <!-- 操作列（⋯ 只留删除——禁用/启用已迁至状态开关；编辑 = op-pub 发布钮家族形态） -->
           <template v-if="column.key === 'actions' && isAdmin">
-            <a-button type="link" size="small" @click="editUser(record)">编辑</a-button>
-            <a-dropdown :trigger="['click']">
-              <a-button type="text" size="small" class="action-trigger-btn">⋯</a-button>
-              <template #overlay>
-                <a-menu>
-                  <a-menu-item danger @click="deleteUser(record)">
-                    <div class="menu-item-stack">
-                      <span>删除</span>
-                      <small>删除账号并使其登录态失效，历史审计保留</small>
-                    </div>
-                  </a-menu-item>
-                </a-menu>
-              </template>
-            </a-dropdown>
+            <div class="ops">
+              <button class="op-pub" @click="editUser(record)">编辑</button>
+              <a-dropdown :trigger="['click']">
+                <a-button type="text" size="small" class="action-trigger-btn"><StrokeIcon name="dots" /></a-button>
+                <template #overlay>
+                  <a-menu class="l5-action-menu">
+                    <!-- 危险操作独占一栏（#81-①：分隔线 + 红色 + 常驻解释） -->
+                    <a-menu-divider />
+                    <a-menu-item danger @click="deleteUser(record)">
+                      <div class="menu-item-stack">
+                        <span>删除</span>
+                        <small>删除账号并使其登录态失效，历史审计保留</small>
+                      </div>
+                    </a-menu-item>
+                  </a-menu>
+                </template>
+              </a-dropdown>
+            </div>
           </template>
         </template>
 
@@ -151,6 +216,8 @@
           </div>
         </template>
       </a-table>
+      <!-- 外置分页条（与节点管理同款页码行）：表格 :pagination="false"，分页参数仍服务端 -->
+      <ListPager :page="page" :page-size="pageSize" :total="totalCount" unit="个用户" @change="handlePagerChange" />
     </div>
 
     <!-- 新建/编辑用户弹窗（与节点弹窗风格一致） -->
@@ -354,9 +421,7 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import StrokeIcon from '@/components/StrokeIcon.vue'
 import { message } from 'ant-design-vue'
-import type { TablePaginationConfig } from 'ant-design-vue'
-import { paginationProps } from '@/composables/usePagination'
-import { formatDateOnly as formatDate } from '@/utils/format'
+import { formatDate } from '@/utils/format'
 import {
   listUsers,
   getMyProfile,
@@ -366,6 +431,7 @@ import {
   updateUserClusters,
   updateUserPassword,
   deleteUser as deleteUserApi,
+  getUserStatusCounts,
   type ListUsersParams,
 } from '@/api/users'
 import { listClusters } from '@/api/clusters'
@@ -375,7 +441,15 @@ import { useAuthStore } from '@/stores/auth'
 import { useFeaturesStore } from '@/stores/features'
 import { PERMISSION_GROUPS, permissionKeyToLabel as permissionKeyToLabelMap } from '@/config/permissionGroups'
 import PageHeader from '@/components/PageHeader.vue'
+import PageStatBadges from '@/components/PageStatBadges.vue'
+import TableToolbar from '@/components/TableToolbar.vue'
+import ColumnConfigPopover from '@/components/ColumnConfigPopover.vue'
+import ListPager from '@/components/ListPager.vue'
 import SearchInput from '@/components/SearchInput.vue'
+import { CaretDownOutlined } from '@ant-design/icons-vue'
+import { useColumnConfig, resolveOrderedColumns } from '@/composables/useColumnConfig'
+import { useColumnDragColumns } from '@/composables/useColumnDragColumns'
+import { useFitColumnWidths, toDesignWidths } from '@/composables/useFitColumnWidths'
 
 // ── Auth ──────────────────────────────────────────────────────────────────
 const authStore = useAuthStore()
@@ -400,31 +474,157 @@ const totalCount = ref(0)
 
 // 表格列定义（排序语义唯一 = 后端返回顺序；user-management-ux-review-fixes 批 2 移除前端 sorter——
 // 后端 list_users 无排序参数，本页排序只重排当前页、跨页语义错误）
-const columns = computed(() => {
-  const cols: any[] = [
-    { title: '#', key: 'index', width: 45 },
-    { title: '用户名', dataIndex: 'username', key: 'username' },
-    { title: '角色', dataIndex: 'role', key: 'role' },
-    { title: '状态', dataIndex: 'status', key: 'status', width: 90 },
-    { title: '权限', key: 'permissions' },
-    { title: '可访问集群', key: 'clusters' },
-    { title: '创建时间', dataIndex: 'created_at', key: 'created_at' },
-  ]
-  if (isAdmin.value) {
-    cols.push({ title: '操作', key: 'actions', width: 80 })
-  }
-  return cols
+// 后端 list_users 无排序参数，本页排序只重排当前页、跨页语义错误）
+// 列序 = 自然语序「谁·角色·状态·权限·集群·何时」；操作列仅 admin 形态存在
+const columns: any[] = [
+  { title: '#', key: 'index', width: 45 },
+  { title: '用户名', dataIndex: 'username', key: 'username', width: 150 },
+  { title: '角色', dataIndex: 'role', key: 'role', width: 110 },
+  { title: '状态', dataIndex: 'status', key: 'status', width: 90 },
+  { title: '权限', key: 'permissions', width: 280, ellipsis: true },
+  { title: '可访问集群', dataIndex: 'clusters', key: 'clusters', width: 240, ellipsis: true },
+  { title: '创建时间', dataIndex: 'created_at', key: 'created_at', width: 110 },
+  ...(isAdmin.value ? [{ title: '操作', key: 'actions', width: 100 }] : []),
+]
+// 全量列键（含 index）——由 columns 派生：顺序清洗宇宙必须覆盖固定列 index，
+// 手写清单（缺 index）会让拖拽序被清洗丢弃并补位到末尾（audit 回归教训）
+const ALL_COLUMN_KEYS = columns.map((c) => String(c.key))
+
+const {
+  popoverVisible: columnPopoverVisible,
+  columnsSelected,
+  searchVisible,
+  actionsSelected,
+  columnWidths: userColumnWidths,
+  setColumnWidth: setUserColumnWidth,
+  resetWidths: resetUserColumnWidths,
+  columnOrder: userColumnOrder,
+  setColumnOrder: setUserColumnOrder,
+} = useColumnConfig({
+  key: 'user_standalone',
+  defaultColumns: [...ALL_COLUMN_KEYS],
+  allColumns: [...ALL_COLUMN_KEYS],
+  defaultActions: [],
+  defaultSearchVisible: true,
 })
 
-function handleTableChange(pagination: TablePaginationConfig) {
-  page.value = pagination.current || 1
-  if (pagination.pageSize) pageSize.value = pagination.pageSize
+// 列配置勾选清单：index 恒展示不进勾选；操作列仅 admin 形态存在（非 admin 无编辑/删除能力）
+const popoverColumns = computed(() =>
+  ALL_COLUMN_KEYS.filter((k) => k !== 'index' && (k !== 'actions' || isAdmin.value)).map((k) => ({
+    key: k,
+    title: String(columns.find((c) => c.key === k)?.title ?? k),
+  })),
+)
+
+// 列序重建 = 共享纯函数单点（#79）
+const orderedColumns = computed(() => resolveOrderedColumns(columns, userColumnOrder.value))
+
+// 列宽自适应（r6-② 方案 A）：设计总宽 1105，permissions 为弹性列吸收余量；
+// 无选择列 → 无 reserved 扣除
+const cardRef = ref<HTMLElement | null>(null)
+const { widths: fittedColumnWidths, minTableWidth } = useFitColumnWidths({
+  designWidths: () => toDesignWidths(columns),
+  containerRef: cardRef,
+  overrides: () => userColumnWidths.value,
+  flexKey: 'permissions',
+  minWidths: () => ({
+    index: 45,
+    username: 100,
+    role: 90,
+    status: 70,
+    clusters: 100,
+    created_at: 90,
+    actions: 90,
+  }),
+})
+
+const visibleColumns = computed(() => {
+  const selected = new Set(columnsSelected.value)
+  const isVisible = (c: { key?: unknown }) => {
+    const k = String(c.key)
+    if (k === 'index') return true
+    if (k === 'actions') return isAdmin.value
+    return selected.has(k)
+  }
+  return orderedColumns.value
+    .filter(isVisible)
+    .map((c) => ({ ...c, width: fittedColumnWidths.value[String(c.key)] ?? c.width }))
+})
+
+const {
+  wrapClass: userWrapClass,
+  startColumnResize,
+  startColumnMove,
+} = useColumnDragColumns({
+  columns: () => columns,
+  orderedKeys: () => orderedColumns.value.map((c) => String(c.key)),
+  getWidth: (key) => userColumnWidths.value[key],
+  setColumnWidth: setUserColumnWidth,
+  setColumnOrder: setUserColumnOrder,
+  tableSelector: '.user-table',
+  fixedKeys: ['index'],
+})
+
+function handleResetColumnWidths(): void {
+  resetUserColumnWidths()
+  columnPopoverVisible.value = false
+  message.success('已恢复默认列宽')
+}
+
+/** 分页条事件（ListPager）：表外独立分页，表格 :pagination="false"（与节点管理同款） */
+function handlePagerChange(nextPage: number, nextPageSize: number): void {
+  page.value = nextPage
+  pageSize.value = nextPageSize
   loadUsers()
 }
+
+/** 工具条刷新：列表 + 计数一起拉（keyword/role 同口径） */
+function refreshAll(): void {
+  loadUsers()
+  void loadStatusCounts()
+}
+
+// ── 状态 chips 行（user-list-console-restyle）：权威计数 + 点击即 status 筛选 ──
+const statusCounts = ref<{ total: number; enabled: number; disabled: number; admin: number; user: number }>({
+  total: 0,
+  enabled: 0,
+  disabled: 0,
+  admin: 0,
+  user: 0,
+})
+const statusChips = computed(() => [
+  { value: '' as number | string, label: '全部', count: statusCounts.value.total },
+  { value: 1, label: '启用', count: statusCounts.value.enabled },
+  { value: 0, label: '禁用', count: statusCounts.value.disabled },
+])
+function selectStatus(value: number | string): void {
+  if (statusFilter.value === value) return
+  statusFilter.value = value
+  onFilterChange()
+}
+async function loadStatusCounts(): Promise<void> {
+  if (!isAdmin.value) return
+  try {
+    const r = await getUserStatusCounts({
+      keyword: searchText.value.trim() || undefined,
+      role: roleFilter.value || undefined,
+    })
+    statusCounts.value = r.data
+  } catch {
+    /* 计数失败不阻断列表：chips 显示 0 */
+    statusCounts.value = { total: 0, enabled: 0, disabled: 0, admin: 0, user: 0 }
+  }
+}
+// 页头徽标 = 角色维度（#92 补充维度，不与状态 chips 重复）
+const headerStatItems = computed(() => [
+  { value: statusCounts.value.admin, label: '管理员' },
+  { value: statusCounts.value.user, label: '普通用户' },
+])
 
 function onFilterChange() {
   page.value = 1
   loadUsers()
+  void loadStatusCounts()
 }
 
 // 搜索：300ms 防抖（@input），回车立即执行（a-input-search @search）——消灭每键一请求（批 1）
@@ -446,18 +646,8 @@ function clearFilters() {
   statusFilter.value = ''
   page.value = 1
   loadUsers()
+  void loadStatusCounts()
 }
-
-const roleOptions = [
-  { label: '全部角色', value: '' },
-  { label: '管理员', value: 'admin' },
-  { label: '普通用户', value: 'user' },
-]
-const statusOptions = [
-  { label: '全部状态', value: '' },
-  { label: '启用', value: 1 },
-  { label: '禁用', value: 0 },
-]
 
 // ── Columns 辅助数据 ──────────────────────────────────────────────────────
 // 权限分组与键标签 = 单一事实源 @/config/permissionGroups（照 AppSidebar 菜单结构，
@@ -668,6 +858,7 @@ async function handleSave() {
     }
     closeModal()
     loadUsers()
+    void loadStatusCounts() // 新建/编辑可能改变角色构成 → 角色徽标刷新
   } catch (error: any) {
     const detail = error.response?.data?.detail
     const errMsg = Array.isArray(detail)
@@ -809,6 +1000,7 @@ function onStatusToggle(user: UserWithExt, checked: boolean): void {
       user.status = target
       message.success(target === 1 ? '用户已启用' : '用户已禁用')
       loadUsers()
+      void loadStatusCounts()
     } catch {
       message.error(target === 1 ? '启用用户失败，请重试' : '禁用用户失败，请重试')
     }
@@ -833,6 +1025,7 @@ async function executeDeleteUser() {
     message.success('用户已删除')
     deleteConfirm.visible = false
     loadUsers()
+    void loadStatusCounts()
   } catch (error: any) {
     const detail = error.response?.data?.detail
     message.error(typeof detail === 'string' ? detail : '删除用户失败，请重试')
@@ -902,7 +1095,10 @@ async function loadUsers() {
   }
 }
 
-onMounted(loadUsers)
+onMounted(() => {
+  loadUsers()
+  void loadStatusCounts()
+})
 </script>
 
 <style scoped>
@@ -1226,6 +1422,39 @@ onMounted(loadUsers)
 .cell-secondary {
   font-size: 12px;
   color: var(--muted);
+  /* 创建时间 mono（nodes 日期同族，user-list-console-restyle） */
+  font-family: var(--font-mono);
+}
+
+/* 状态开关主题化（user-list-console-restyle：accent 40×20 贴设计，替换 antd 默认蓝/默认尺寸） */
+.user-table :deep(.ant-switch) {
+  width: 40px !important;
+  min-width: 40px !important;
+  height: 20px !important;
+  line-height: 20px !important;
+  border-radius: 10px !important;
+}
+.table-container .user-table :deep(.ant-switch-checked) {
+  background: var(--accent) !important;
+}
+/* 启 靠左（手柄右）/ 禁 靠右（手柄左）；字号 10px 须打在 antd 的文字子级
+   （.ant-switch-inner-checked/-unchecked 自带 12px，父容器 10px 被其覆盖） */
+.user-table :deep(.ant-switch) .ant-switch-inner {
+  font-size: 10px;
+  display: inline-flex;
+  align-items: center;
+}
+.user-table :deep(.ant-switch) .ant-switch-inner .ant-switch-inner-checked,
+.user-table :deep(.ant-switch) .ant-switch-inner .ant-switch-inner-unchecked {
+  font-size: 10px;
+}
+.user-table :deep(.ant-switch-checked) .ant-switch-inner {
+  justify-content: flex-start;
+  padding: 0 24px 0 4px;
+}
+.user-table :deep(.ant-switch):not(.ant-switch-checked) .ant-switch-inner {
+  justify-content: flex-end;
+  padding: 0 4px 0 24px;
 }
 
 /* 角色徽章 */
@@ -1246,21 +1475,20 @@ onMounted(loadUsers)
   color: var(--success);
 }
 
-/* 权限标签 */
+/* 权限标签（user-list-console-restyle：胶囊化对齐设计稿，去 mono——标签为中文文案） */
 .perm-tag {
   display: inline-block;
-  padding: 1px 7px;
+  padding: 1px 8px;
   margin: 1px;
-  border-radius: 3px;
+  border-radius: 10px;
   font-size: 11px;
   background: var(--bg);
   border: 1px solid var(--border);
-  font-family: var(--font-mono);
   color: var(--muted);
 }
 .perm-tag.active {
-  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
-  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  border-color: oklch(56% 0.16 210 / 25%);
+  background: var(--accent-bg);
   color: var(--accent);
 }
 .more-tag {
@@ -1270,10 +1498,10 @@ onMounted(loadUsers)
 
 /* 操作按钮 */
 .action-trigger-btn {
-  border: none !important;
-  background: transparent !important;
-  font-size: 16px !important;
-  color: var(--muted) !important;
+  /* ⋯ 触发器贴 nodes 基准（26×24 / br 4 / fs 12）；白底描边由 l5-card 行内动作解剖规则承载 */
+  width: 26px !important;
+  font-size: 12px !important;
+  border-radius: 4px !important;
 }
 
 /* 空状态 */

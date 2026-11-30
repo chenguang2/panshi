@@ -30,6 +30,18 @@ export function listUsers(params?: ListUsersParams) {
   return api.get<{ total: number; items: User[] }>('/admin/users', { params })
 }
 
+/** 状态/角色计数聚合（user-list-console-restyle：chips 权威计数 + 页头角色徽标；
+ *  keyword/role 同口径，不含 status 自身） */
+export function getUserStatusCounts(params?: { keyword?: string; role?: string }) {
+  return api.get<{
+    total: number
+    enabled: number
+    disabled: number
+    admin: number
+    user: number
+  }>('/admin/users/status-counts', { params })
+}
+
 export function getMyProfile() {
   return api.get<User>('/admin/users/me')
 }
