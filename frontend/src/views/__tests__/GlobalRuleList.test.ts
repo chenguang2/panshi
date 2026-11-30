@@ -276,7 +276,7 @@ describe('GlobalRuleList.vue', () => {
     const w = await mountWithItems([FOUR_STATE_ITEMS[3]])
     const card = cardByName(w, 'gr-published')!
     expect(card.text()).toContain('v7')
-    expect(card.text()).toContain('2026/01/15')
+    expect(card.text()).toContain('2026-01-15')
   })
 
   it('2.2 双显移除：卡片不再渲染「badge + tag」状态双显（badge 清零、PublishStatusTag 单一表达）', async () => {

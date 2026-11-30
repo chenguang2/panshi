@@ -395,7 +395,7 @@ function selectActionCategory(value: ActionCategory): void {
 const headerStatItems = computed(() => {
   const items: Array<{ value: number | string; label: string }> = []
   if (meta.resources.length) items.push({ value: meta.resources.length, label: '资源类型' })
-  if (metaOldest.value) items.push({ value: metaOldest.value.slice(0, 10).replaceAll('-', '/'), label: '最早' })
+  if (metaOldest.value) items.push({ value: metaOldest.value.slice(0, 10), label: '最早' })
   return items
 })
 

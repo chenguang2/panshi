@@ -211,7 +211,7 @@ describe('NodeTaskDetail 结论区（node-task-ux-optimization 7.2）', () => {
     expect(text).toContain('admin')
     expect(text).toContain('耗时')
     // naive UTC 10:04:05 → 东 8 区 18:04:05；10:04:05→10:04:16 = 11s
-    expect(text).toContain('2026/11/01 18:04:05')
+    expect(text).toContain('2026-11-01 18:04:05')
     expect(text).toContain('11s')
     wrapper.unmount()
   })
@@ -614,8 +614,8 @@ describe('NodeTaskDetail 操作记录', () => {
     expect(section.text()).toContain('创建任务')
     expect(section.text()).toContain('取消任务')
     // naive UTC → 东 8 区展示（@/utils/format.formatDateTime）
-    expect(section.text()).toContain('2026/11/01 18:04:04')
-    expect(section.text()).toContain('2026/11/01 18:05:04')
+    expect(section.text()).toContain('2026-11-01 18:04:04')
+    expect(section.text()).toContain('2026-11-01 18:05:04')
     expect(section.text()).toContain('admin')
     expect(section.text()).toContain('op')
     expect(section.text()).toContain('创建节点任务')

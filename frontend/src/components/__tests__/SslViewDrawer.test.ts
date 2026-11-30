@@ -73,7 +73,7 @@ describe('SslViewDrawer 查看抽屉关键属性（ssl-ux-review-fixes 组 3）'
     const w = await mountView(baseCert({ expire_at: '2026-11-01T00:00:00Z', expire_days: 10 }))
     const row = w.find('.desc-item[data-label="有效期"]')
     expect(row.exists()).toBe(true)
-    expect(row.text()).toContain('2026/11/01')
+    expect(row.text()).toContain('2026-11-01')
     expect(row.text()).toContain('剩余 10 天')
   })
 
@@ -95,7 +95,7 @@ describe('SslViewDrawer 查看抽屉关键属性（ssl-ux-review-fixes 组 3）'
     const w = await mountView(baseCert({ is_ca: true, expire_at: '2027-01-01T00:00:00Z', expire_days: 70 }))
     const row = w.find('.desc-item[data-label="有效期"]')
     expect(row.exists()).toBe(true)
-    expect(row.text()).toContain('2027/01/01')
+    expect(row.text()).toContain('2027-01-01')
   })
 
   it('3.2 CA 视图「状态：CA 根证书」行改为「类型」语义', async () => {

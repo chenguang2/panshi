@@ -265,7 +265,7 @@ describe('AuditLog.vue 批 1 文案与视觉', () => {
     expect(badges[0].text()).toContain('3')
     expect(badges[0].text()).toContain('资源类型')
     expect(badges[1].text()).toContain('最早')
-    expect(badges[1].text()).toContain('2026/10/03')
+    expect(badges[1].text()).toContain('2026-10-03')
   })
 
   it('默认时间范围近 7 天（spec 漂移修复）：首次列表请求带 start/end', async () => {

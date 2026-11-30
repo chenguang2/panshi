@@ -834,7 +834,7 @@ describe('RelayGateways', () => {
     expect(cols.some((c) => c.key === 'updated_at')).toBe(true)
     const actions = cols.find((c) => c.key === 'actions')!
     expect(actions.width).toBe(230)
-    expect(wrapper.text()).toContain('2026/11/03')
+    expect(wrapper.text()).toContain('2026-11-03')
   })
 
   it('初始化经确认后打开执行抽屉并启动 SSE 流', async () => {
@@ -962,7 +962,7 @@ describe('RelayGateways', () => {
     })
     const text = vnodeText(opts.content)
     // last_pushed_at 为 naive UTC（#26），formatDateTime 按 Asia/Shanghai 展示 → +8h
-    expect(text).toContain('与上次成功下发（2026/11/04 17:00:00）相比，本次将移除 1 个节点：10.99.9.9:9999。')
+    expect(text).toContain('与上次成功下发（2026-11-04 17:00:00）相比，本次将移除 1 个节点：10.99.9.9:9999。')
     expect(opts.okText).toBe('开始下发（将移除 1 个节点）')
   })
 

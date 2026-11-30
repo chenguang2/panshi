@@ -113,7 +113,7 @@ describe('ServerCertList 分发警示页（ssl-cert-management）', () => {
 
   it('有效期仅日期 + 临期徽章（集成卡片）', async () => {
     const w = await mountPage()
-    expect(w.text()).toContain('2026/11/01')
+    expect(w.text()).toContain('2026-11-01')
     expect(w.text()).toContain('剩余 10 天')
   })
 

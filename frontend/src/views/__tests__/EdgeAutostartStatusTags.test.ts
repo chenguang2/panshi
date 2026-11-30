@@ -139,7 +139,7 @@ describe('EdgeAutostart 状态列渲染', () => {
     expect(cellOf(wrapper, 2, 'status').text()).toContain('未查询')
     const cell1 = cellOf(wrapper, 1, 'status')
     expect(cell1.text()).toContain('已启用')
-    expect(cell1.text()).toContain('2026/10/27')
+    expect(cell1.text()).toContain('2026-10-27')
   })
 
   it('查询受限显示「查询受限」（非红色、非「无权限」）', async () => {

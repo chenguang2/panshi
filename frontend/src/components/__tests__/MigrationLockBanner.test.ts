@@ -85,7 +85,7 @@ describe('MigrationLockBanner.vue', () => {
     expect(banner.exists()).toBe(true)
     expect(banner.text()).toContain('数据库迁移进行中：panshi.db → panshi_pg')
     // naive UTC 06:02 → Asia/Shanghai 14:02（#26，走 utils/format）
-    expect(banner.text()).toContain('2026/10/31 14:02:00')
+    expect(banner.text()).toContain('2026-10-31 14:02:00')
     expect(banner.text()).toContain('所有写操作暂被锁定，完成后自动恢复')
     const link = wrapper.find('a.banner-link')
     expect(link.exists()).toBe(true)
@@ -108,7 +108,7 @@ describe('MigrationLockBanner.vue', () => {
     const banner = wrapper.find('.migration-lock-banner')
     expect(banner.exists()).toBe(true)
     expect(banner.text()).toContain(detail)
-    expect(banner.text()).not.toContain('2026/10/31')
+    expect(banner.text()).not.toContain('2026-10-31')
     // 进度页入口保留（降级只影响源→目标/时间填充）
     expect(wrapper.find('a.banner-link').attributes('href')).toBe('/db-migration')
   })

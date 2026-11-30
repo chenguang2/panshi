@@ -88,7 +88,7 @@ describe('StatusBand 迁移页状态带（组 6）', () => {
     expect(wrapper.text()).toContain('本地 SQLite → 远端 PG')
     expect(wrapper.text()).toContain('写操作已锁定')
     // naive UTC 后端时间经 formatDateTime 按 Asia/Shanghai 展示（AGENTS.md #26）
-    expect(wrapper.text()).toContain('2026/10/31 10:00:00')
+    expect(wrapper.text()).toContain('2026-10-31 10:00:00')
   })
 
   it('连接列表匹配不到时回退原始 ID', () => {

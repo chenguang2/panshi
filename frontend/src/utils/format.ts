@@ -63,11 +63,13 @@ export function formatDateTimeDash(dateStr: string | null | undefined): string {
   }
 }
 
-/** 斜杠格式 `YYYY/MM/DD HH:mm:ss`（含秒，zh-CN 2 位零填充，Asia/Shanghai 时区）。 */
+/** dash 格式 `YYYY-MM-DD HH:mm:ss`（含秒，Asia/Shanghai 时区；time-format-dash-unification 后 slash 形态退役）。 */
 export function formatDateTime(dateStr: string | null | undefined): string {
   if (!dateStr) return '-'
   try {
-    return parseBackendDate(dateStr).toLocaleString('zh-CN', {
+    const d = parseBackendDate(dateStr)
+    if (isNaN(d.getTime())) return 'Invalid Date'
+    const parts = new Intl.DateTimeFormat('zh-CN', {
       timeZone: 'Asia/Shanghai',
       year: 'numeric',
       month: '2-digit',
@@ -75,13 +77,15 @@ export function formatDateTime(dateStr: string | null | undefined): string {
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit',
-    })
+      hour12: false,
+    }).formatToParts(d)
+    const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '00'
+    return `${get('year')}-${get('month')}-${get('day')} ${get('hour')}:${get('minute')}:${get('second')}`
   } catch {
     return dateStr
   }
 }
 
-/** 斜杠格式 `MM/DD HH:mm`（无年份，zh-CN 2 位零填充，Asia/Shanghai 时区）。 */
 export function formatMonthDayTime(dateStr: string | null | undefined): string {
   if (!dateStr) return '-'
   try {
@@ -97,15 +101,20 @@ export function formatMonthDayTime(dateStr: string | null | undefined): string {
   }
 }
 
-/** 斜杠日期 `YYYY/MM/DD`（仅日期，2 位零填充）。 */
+/** dash 格式 `YYYY-MM-DD`（纯日期，Asia/Shanghai 时区；time-format-dash-unification 统一后 slash 形态退役）。 */
 export function formatDateOnly(dateStr: string | null | undefined): string {
   if (!dateStr) return '-'
   try {
-    return parseBackendDate(dateStr).toLocaleDateString('zh-CN', {
+    const d = parseBackendDate(dateStr)
+    if (isNaN(d.getTime())) return 'Invalid Date'
+    const parts = new Intl.DateTimeFormat('zh-CN', {
+      timeZone: 'Asia/Shanghai',
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
-    })
+    }).formatToParts(d)
+    const get = (type: string) => parts.find((p) => p.type === type)?.value ?? ''
+    return `${get('year')}-${get('month')}-${get('day')}`
   } catch {
     return dateStr
   }
@@ -115,7 +124,9 @@ export function formatDateOnly(dateStr: string | null | undefined): string {
 export function formatPublishDateTime(isoStr: string | null): string {
   if (!isoStr) return ''
   try {
-    return parseBackendDate(isoStr).toLocaleString('zh-CN', {
+    const d = parseBackendDate(isoStr)
+    if (isNaN(d.getTime())) return isoStr || ''
+    const parts = new Intl.DateTimeFormat('zh-CN', {
       timeZone: 'Asia/Shanghai',
       year: 'numeric',
       month: '2-digit',
@@ -123,7 +134,11 @@ export function formatPublishDateTime(isoStr: string | null): string {
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit',
-    })
+      hour12: false,
+    }).formatToParts(d)
+    const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '00'
+    // dash 含秒（time-format-dash-unification：与 formatDateTime 家族统一，slash 形态退役）
+    return `${get('year')}-${get('month')}-${get('day')} ${get('hour')}:${get('minute')}:${get('second')}`
   } catch {
     return isoStr || ''
   }

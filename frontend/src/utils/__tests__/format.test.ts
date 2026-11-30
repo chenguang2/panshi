@@ -26,19 +26,19 @@ describe('utils/format', () => {
 
   describe('formatDateTime（slash YYYY/MM/DD HH:mm:ss）', () => {
     it('格式化为带秒斜杠格式', () => {
-      expect(formatDateTime('2026-08-29T14:30:45')).toBe('2026/08/29 22:30:45')
+      expect(formatDateTime('2026-08-29T14:30:45')).toBe('2026-08-29 22:30:45')
     })
     it('无时区后缀的 UTC 串按 UTC 解析转东 8 区', () => {
       // 后端 datetime.utcnow().isoformat() 无 Z 后缀：02:00 UTC == 10:00 北京
-      expect(formatDateTime('2026-08-02T02:00:00')).toBe('2026/08/02 10:00:00')
+      expect(formatDateTime('2026-08-02T02:00:00')).toBe('2026-08-02 10:00:00')
     })
     it('带 Z 后缀的 UTC 串按 UTC 解析转东 8 区', () => {
-      expect(formatDateTime('2026-08-02T02:00:00Z')).toBe('2026/08/02 10:00:00')
+      expect(formatDateTime('2026-08-02T02:00:00Z')).toBe('2026-08-02 10:00:00')
     })
     it('尾部括号注记（备份包 meta 的 "(Asia/Shanghai)"）被剥掉后正常解析', () => {
       // 备份包 meta.json 的 created_local 历史格式带 " (Asia/Shanghai)" 后缀，非法 ISO；
       // 存量包已固化该格式，前端必须兼容（否则列表/校验详情显示 Invalid Date）
-      expect(formatDateTime('2026-08-30T20:02:38.123456+08:00 (Asia/Shanghai)')).toBe('2026/08/30 20:02:38')
+      expect(formatDateTime('2026-08-30T20:02:38.123456+08:00 (Asia/Shanghai)')).toBe('2026-08-30 20:02:38')
     })
     it('空值返回 -，非法值输出 Invalid Date（与历史行为一致）', () => {
       expect(formatDateTime(null)).toBe('-')
@@ -55,9 +55,9 @@ describe('utils/format', () => {
     })
   })
 
-  describe('formatDateOnly（slash YYYY/MM/DD）', () => {
+  describe('formatDateOnly（dash YYYY-MM-DD，time-format-dash-unification）', () => {
     it('格式化为日期', () => {
-      expect(formatDateOnly('2026-08-29T14:30:45')).toBe('2026/08/29')
+      expect(formatDateOnly('2026-08-29T14:30:45')).toBe('2026-08-29')
     })
     it('空值返回 -', () => {
       expect(formatDateOnly(null)).toBe('-')
@@ -71,7 +71,7 @@ describe('utils/format', () => {
     it('UTC 时间按上海时区展示', () => {
       // 2026-05-14T02:30:00Z == 2026-05-14 10:30:00 +08:00
       const out = formatPublishDateTime('2026-05-14T02:30:00Z')
-      expect(out).toContain('2026/05/14')
+      expect(out).toContain('2026-05-14')
       expect(out).toContain('10:30:00')
     })
   })
@@ -131,9 +131,9 @@ describe('utils/format', () => {
       expect(formatRelativeTime(atNow(-6 * 24 * 3600_000))).toBe('6 天前')
     })
 
-    it('更早（≥7 天）回落 formatDateOnly 日期', () => {
+    it('更早（≥7 天）回落 formatDateOnly 日期（dash）', () => {
       vi.setSystemTime(new Date('2026-10-12T08:00:00Z'))
-      expect(formatRelativeTime(atNow(-30 * 24 * 3600_000))).toBe('2026/09/12')
+      expect(formatRelativeTime(atNow(-30 * 24 * 3600_000))).toBe('2026-09-12')
     })
 
     it('naive UTC 串（无时区后缀）按 UTC 解析', () => {
