@@ -15,6 +15,7 @@ export interface RelayStageSource {
   http_base_url?: string | null
   ssh_jump?: string | null
   ssh_user?: string | null
+  openresty_prefix?: string | null
   last_pushed_at?: string | null
 }
 
@@ -41,17 +42,19 @@ export function attachedCountOf(
 }
 
 /**
- * 「下一步」指引（指引序列：登记 HTTP 腿 → 登记 SSH 跳板 → 补 SSH 账号 → 初始化网关
- * → 挂接集群 → 下发配置 → 已完成）。SSH-only 区域（有 ssh_jump 无 http）越过「登记
- * HTTP 腿」直达初始化——SSH 腿是初始化的必要腿（design D7）。
+ * 「下一步」指引（指引序列：登记 SSH 跳板 → 登记 HTTP 腿 → 补 SSH 账号 → 初始化网关
+ * → 挂接集群 → 下发配置 → 已完成；2026-11-30 拓扑重排裁决：SSH 跳板是平台登进网关机、
+ * 创建机器身份的第一步，先于 HTTP 管理腿）。SSH-only 区域（有 ssh_jump 无 http）越过
+ * 「登记 HTTP 腿」直达初始化——SSH 腿是初始化的必要腿（design D7）。
  */
 export function nextStepOf(
   region: RelayStageSource,
   attachedCount: number,
   drift: { added: string[]; removed: string[] } | null | undefined,
 ): string {
-  if (!region.http_base_url && !region.ssh_jump) return '登记 HTTP 腿'
+  if (!region.http_base_url && !region.ssh_jump) return '登记 SSH 跳板（网关机）'
   if (!region.ssh_jump) return '登记 SSH 跳板'
+  if (!region.http_base_url) return '登记 HTTP 腿'
   if (!region.ssh_user) return '补 SSH 账号'
   if (stageOf(region) !== 'steady') return '初始化网关'
   if (attachedCount === 0) return '挂接集群'

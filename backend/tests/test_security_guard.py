@@ -112,6 +112,8 @@ UNAUTHENTICATED_SAMPLES = [
     # 网关清单界面化（relay-gateway-inventory-ui）：口令单查须鉴权（凭据敏感）
     ("get", "/api/v1/relay/gateways/1/credential"),
     ("get", "/api/v1/relay/health-check"),
+    # 单腿探活（2026-11-30 腿 chip 保存并测试只测对应腿，rule #19）
+    ("get", "/api/v1/relay/health-check/leg?region=areatest&leg=http"),
     # 漂移检测（config-drift-detection）：只读但须鉴权
     ("get", "/api/v1/clusters/1/drift"),
     # 发布差异预览（publish-diff-preview）：只读但须鉴权

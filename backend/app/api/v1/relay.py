@@ -585,3 +585,13 @@ async def relay_health_check(region: str | None = None, db: AsyncSession = Depen
             raise HTTPException(status_code=404, detail="区域不存在")
         return await relay_health.check_region(region, db=db)
     return await relay_health.check_all(db=db)
+
+
+@router.get("/health-check/leg")
+async def relay_health_check_leg(region: str, leg: str, db: AsyncSession = Depends(get_db)):
+    """单腿探活（只读）：腿 chip「保存并测试」只测自己那条腿，不跑全量三段。"""
+    from app.services import relay_health
+
+    if leg not in ("http", "ssh"):
+        raise HTTPException(status_code=422, detail="leg 须为 http 或 ssh")
+    return await relay_health.check_leg_region(region, leg, db=db)

@@ -167,3 +167,15 @@ def test_init_stream_empty_match_is_failure(monkeypatch, tmp_path):
     assert final["rc"] == 0
     assert final["status"] == "failed"
     assert "gateways_luju" in (final.get("error") or "")
+
+
+def test_env_settings_job_timeout_allows_slow_gateways():
+    """ansible-runner 自动加载 private_data_dir/env/settings，且文件值会覆盖 kwargs 传参
+    （RunnerConfig.prepare_env: settings.update(load_file('env/settings'))）。2026-11-30 实测：
+    LinxOS ARM 网关机 sshd 建会话 2~28s 剧烈波动，init 全程 12~50s，60s job_timeout
+    两次把初始化杀在半程（artifacts status=timeout rc=254）。守卫：配置文件必须 ≥180s。"""
+    import json
+    from pathlib import Path
+
+    settings = json.loads(Path(__file__).resolve().parents[1].joinpath("ansible/env/settings").read_text())
+    assert settings["job_timeout"] >= 180, settings

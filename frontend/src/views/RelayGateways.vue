@@ -4,6 +4,9 @@
       title="中继区域管理"
       description="维护各局中继网关注册信息：配置网关地址与 SSH 跳板后，该局节点的管理与数据通道将经由网关中转；未配置区域的集群按直连执行。"
     >
+      <template #stats>
+        <PageStatBadges :items="headerStatItems" />
+      </template>
       <template #actions>
         <button class="btn btn-secondary" :disabled="checkingAll || streamBusy" @click="handleCheckAll($event)">
           {{ checkingAll ? '体检中…' : '全量体检' }}
@@ -12,106 +15,187 @@
       </template>
     </PageHeader>
 
-    <!-- 结论式说明卡（relay-gateways-ux-redesign：证书管理 cert-banner 范式，样式对齐示例页） -->
-    <div class="relay-banner">
-      <span class="banner-icon">i</span>
-      <div class="banner-text">
-        <b>哪些局需要建中继区域？—— 局内网络与平台不互通时</b>
-        <p>
-          中继区域 = 一台「跳板网关机」的登记信息。建好并挂接到集群后，该集群的发布/节点任务经它两条腿进局：
-          <b>HTTP 腿</b>（管理请求走网关机 8443 反向代理）与 <b>SSH 腿</b>（安装/初始化类任务先跳到网关机再进局内）。
-          局内网络本就互通的，不用建——不建或禁用都按直连执行。
-        </p>
-        <div class="banner-steps">
-          <span class="bstep"><b>①</b>登记区域<i>新建，填地址与账号</i></span>
-          <span class="barrow">→</span>
-          <span class="bstep"><b>②</b>初始化网关<i>首次装机，写入 8443 监听</i></span>
-          <span class="barrow">→</span>
-          <span class="bstep"><b>③</b>下发配置<i>推送节点白名单</i></span>
-        </div>
-      </div>
+    <!-- 指引横幅一行化（relay-region-list-console-restyle）：一行 accent 横幅 + 展开/收起，
+         原 banner 详解与动作对照卡收进折叠区，不再占首屏主视觉 -->
+    <div class="relay-guide" @click="guideOpen = !guideOpen">
+      <b>哪些局需要建中继区域？—— 局内网络与平台不互通时</b>
+      <span>中继区域 = 一台「跳板网关机」的登记信息。建好并挂接到集群后，该集群的发布/节点任务经它两条腿进局。</span>
+      <span class="g-link">{{ guideOpen ? '收起 ↑' : '查看首次装机流程 →' }}</span>
     </div>
-
-    <!-- 动作对照（独立卡，默认展开：学习内容是本页核心价值之一；示例页形态） -->
-    <details class="install-guide relay-guide" open>
-      <summary>「初始化网关 / 下发配置 / 配置跳板转发」，何时用哪个？（点击可收起）</summary>
-      <div class="guide-body">
-        <div class="guide-col">
-          <h4>🚀 初始化网关</h4>
-          <p class="when">何时用：首次装机、网关机重装 OpenResty 后</p>
-          <ul>
-            <li>写入 <b>8443 监听 server 块</b> + 当前白名单</li>
-            <li>校验后 reload，<b>幂等可重复执行</b></li>
-            <li>要求已填 OpenResty 前缀</li>
-          </ul>
-        </div>
-        <div class="guide-col">
-          <h4>📦 下发配置</h4>
-          <p class="when">何时用：集群挂接、节点增删、节点启停之后</p>
-          <ul>
-            <li>只推<b>节点白名单</b>（全量替换），不动 8443 监听</li>
-            <li><b>幂等</b>；空名单有危险确认</li>
-            <li>不执行会被网关 403 拦截</li>
-          </ul>
-        </div>
-        <div class="guide-col">
-          <h4>🔑 配置跳板转发</h4>
-          <p class="when">何时用：跳板 SSH 部署且网关 sshd 默认禁转发时</p>
-          <ul>
-            <li>root 写 sshd drop-in 放行 <b>PermitOpen</b></li>
-            <li><b>一次即可</b>；格式不兼容自动降级</li>
-            <li>root 密码仅本次使用，不保存</li>
-          </ul>
-        </div>
-        <div class="guide-symptom">
-          <h5>常见症状 → 建议动作</h5>
-          <table>
-            <tbody>
-              <tr>
-                <td>HTTP 腿不可达</td>
-                <td>先执行 <b>「更多 ▾ → 初始化网关」</b></td>
-              </tr>
-              <tr>
-                <td>SSH 腿报 administratively prohibited</td>
-                <td>执行 <b>「配置跳板转发」</b> 放行</td>
-              </tr>
-              <tr>
-                <td>状态列出现「清单缺组」</td>
-                <td>重新<b>保存一次该区域</b>（补齐 SSH 用户）即可重建清单组</td>
-              </tr>
-            </tbody>
-          </table>
+    <div v-if="guideOpen" class="relay-guide-body">
+      <!-- 结论式说明卡（relay-gateways-ux-redesign：证书管理 cert-banner 范式，样式对齐示例页） -->
+      <div class="relay-banner">
+        <span class="banner-icon">i</span>
+        <div class="banner-text">
+          <b>哪些局需要建中继区域？—— 局内网络与平台不互通时</b>
+          <p>
+            中继区域 = 一台「跳板网关机」的登记信息。建好并挂接到集群后，该集群的发布/节点任务经它两条腿进局：
+            <b>HTTP 腿</b>（管理请求走网关机 8443 反向代理）与 <b>SSH 腿</b>（安装/初始化类任务先跳到网关机再进局内）。
+            局内网络本就互通的，不用建——不建或禁用都按直连执行。
+          </p>
+          <div class="banner-steps">
+            <span class="bstep"><b>①</b>登记区域<i>新建，填地址与账号</i></span>
+            <span class="barrow">→</span>
+            <span class="bstep"><b>②</b>初始化网关<i>首次装机，写入 8443 监听</i></span>
+            <span class="barrow">→</span>
+            <span class="bstep"><b>③</b>下发配置<i>推送节点白名单</i></span>
+          </div>
         </div>
       </div>
-    </details>
 
-    <!-- 视图切换工具行（relay-region-topology-view D1：两视图共用页头/说明卡/动作对照） -->
-    <div class="viewbar">
-      <div class="view-toggle">
-        <button :class="{ on: viewMode === 'topo' }" @click="switchView('topo')">拓扑视图</button>
-        <button :class="{ on: viewMode === 'table' }" @click="switchView('table')">表格视图</button>
-      </div>
+      <!-- 动作对照（独立卡，默认展开：学习内容是本页核心价值之一；示例页形态） -->
+      <details class="install-guide">
+        <summary>「初始化网关 / 下发配置 / 配置跳板转发」，何时用哪个？（点击可收起）</summary>
+        <div class="guide-body">
+          <div class="guide-col">
+            <h4>🚀 初始化网关</h4>
+            <p class="when">何时用：首次装机、网关机重装 OpenResty 后</p>
+            <ul>
+              <li>写入 <b>8443 监听 server 块</b> + 当前白名单</li>
+              <li>校验后 reload，<b>幂等可重复执行</b></li>
+              <li>要求已填 OpenResty 前缀</li>
+            </ul>
+          </div>
+          <div class="guide-col">
+            <h4>📦 下发配置</h4>
+            <p class="when">何时用：集群挂接、节点增删、节点启停之后</p>
+            <ul>
+              <li>只推<b>节点白名单</b>（全量替换），不动 8443 监听</li>
+              <li><b>幂等</b>；空名单有危险确认</li>
+              <li>不执行会被网关 403 拦截</li>
+            </ul>
+          </div>
+          <div class="guide-col">
+            <h4>🔑 配置跳板转发</h4>
+            <p class="when">何时用：跳板 SSH 部署且网关 sshd 默认禁转发时</p>
+            <ul>
+              <li>root 写 sshd drop-in 放行 <b>PermitOpen</b></li>
+              <li><b>一次即可</b>；格式不兼容自动降级</li>
+              <li>root 密码仅本次使用，不保存</li>
+            </ul>
+          </div>
+          <div class="guide-symptom">
+            <h5>常见症状 → 建议动作</h5>
+            <table>
+              <tbody>
+                <tr>
+                  <td>HTTP 腿不可达</td>
+                  <td>先执行 <b>「更多菜单 → 初始化网关」</b></td>
+                </tr>
+                <tr>
+                  <td>SSH 腿报 administratively prohibited</td>
+                  <td>执行 <b>「配置跳板转发」</b> 放行</td>
+                </tr>
+                <tr>
+                  <td>状态列出现「清单缺组」</td>
+                  <td>重新<b>保存一次该区域</b>（补齐 SSH 用户）即可重建清单组</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </details>
     </div>
+    <!-- /relay-guide-body -->
 
-    <!-- 表格视图（既有内容卡逐字不动，仅包进表格分支） -->
-    <div v-show="viewMode === 'table'" class="table-view-wrap">
-      <div class="card">
-        <div class="card-header">
-          <h3>区域列表</h3>
-          <span class="spacer"></span>
-          <button class="btn btn-primary btn-sm" @click="openCreate()">新建区域</button>
+    <!-- 控制台列表页解剖（relay-region-list-console-restyle，向节点管理对齐）：
+         l5-card 单卡 = 工具条（搜索 + seg 拓扑|表格 + 刷新 + 列配置）→ 状态 chips 行 → 两视图分支；
+         状态过滤前端聚合（全量页 #85-④）；全量 5 区域不分页 → 静态条数行 -->
+    <div ref="cardRef" class="table-container l5-card">
+      <TableToolbar
+        :count="displayedRegions.length"
+        count-unit="个区域"
+        :show-count="false"
+        :show-mode="false"
+        :refreshing="loading"
+        @refresh="refreshAll"
+      >
+        <template #filters>
+          <SearchInput v-if="searchVisible" v-model="searchText" :width="150" placeholder="搜索区域码 / 名称" />
+          <div class="seg" id="viewSeg">
+            <span
+              class="seg-opt"
+              data-seg-view="topo"
+              :class="{ active: viewMode === 'topo' }"
+              @click="switchView('topo')"
+              >拓扑视图</span
+            >
+            <span
+              class="seg-opt"
+              data-seg-view="table"
+              :class="{ active: viewMode === 'table' }"
+              @click="switchView('table')"
+              >表格视图</span
+            >
+          </div>
+        </template>
+        <template #config>
+          <ColumnConfigPopover
+            v-model:open="columnPopoverVisible"
+            v-model:columns="columnsSelected"
+            v-model:actions="actionsSelected"
+            v-model:search="searchVisible"
+            :all-columns="popoverColumns"
+            :all-actions="[]"
+            width-resettable
+            @reset-widths="handleResetColumnWidths"
+          >
+            <button class="btn btn-secondary btn-sm">
+              <StrokeIcon name="sliders" :size="13" />
+              列配置
+              <CaretDownOutlined style="font-size: 10px" />
+            </button>
+          </ColumnConfigPopover>
+        </template>
+      </TableToolbar>
+
+      <!-- 状态 chips 行：启用/禁用 + 清单缺组专项（前端聚合，点击即客户端过滤） -->
+      <div class="l5-chiprow" data-test="status-chip-row">
+        <span class="chiprow-label">状态</span>
+        <div class="f-chips">
+          <button
+            v-for="c in statusChips"
+            :key="c.value"
+            type="button"
+            class="f-chip chip-status"
+            :class="{ active: statusFilter === c.value, empty: c.count === 0 }"
+            :aria-pressed="statusFilter === c.value ? 'true' : 'false'"
+            @click="selectStatus(c.value)"
+          >
+            {{ c.label }}<span class="f-count">{{ c.count }}</span>
+          </button>
         </div>
+        <span class="t-spacer"></span>
+      </div>
+
+      <!-- 表格视图（既有内容卡逐字不动，仅包进表格分支） -->
+      <div v-show="viewMode === 'table'" class="table-view-wrap">
         <div class="card-body table-body">
           <a-table
-            :columns="columns"
-            :data-source="regions"
+            :columns="visibleColumns"
+            :data-source="displayedRegions"
             :loading="loading"
             row-key="id"
             :pagination="false"
-            class="region-table"
+            class="region-table grid-table"
+            :scroll="{ x: minTableWidth }"
+            :table-layout="'fixed'"
           >
+            <template #headerCell="{ column, title }">
+              <span class="th-resize-wrap" :class="relayWrapClass(column)" @mousedown="startColumnMove($event, column)">
+                <span>{{ title }}</span>
+                <span
+                  v-if="String(column.key) !== 'index'"
+                  class="col-resize-handle"
+                  @mousedown="startColumnResize($event, column)"
+                />
+              </span>
+            </template>
             <template #bodyCell="{ column, record }">
-              <template v-if="column.key === 'region'">
+              <template v-if="column.key === 'index'">
+                <span class="nt-index">{{ record.__idx }}</span>
+              </template>
+              <template v-else-if="column.key === 'region'">
                 <div class="region-cell">
                   <b>{{ record.name }}</b>
                   <a-tag color="blue" class="mono">{{ record.code }}</a-tag>
@@ -134,19 +218,19 @@
               </template>
               <template v-else-if="column.key === 'status'">
                 <div class="status-cell">
-                  <div>
-                    <span :class="record.status === 'enabled' ? 'badge badge-success' : 'badge badge-neutral'">
-                      {{ record.status === 'enabled' ? '启用' : '禁用（直连回退）' }}
-                    </span>
-                    <!-- 清单漂移：区域已注册但 ansible inventory/gateways 缺该局主机组（init/push 前置会拦并给补齐片段） -->
-                    <a-tag
-                      v-if="record.inventory_group_missing"
-                      color="warning"
-                      title="ansible 清单 inventory/gateways 缺该局主机组，初始化/下发会被前置拦截"
-                      >清单缺组</a-tag
-                    >
-                  </div>
+                  <span class="pill" :class="record.status === 'enabled' ? 'pill-ok' : 'pill-dim'"
+                    ><span class="dot"></span>{{ record.status === 'enabled' ? '启用' : '禁用' }}</span
+                  >
+                  <span
+                    v-if="record.inventory_group_missing"
+                    class="warn-tag"
+                    title="ansible 清单 inventory/gateways 缺该局主机组，初始化/下发会被前置拦截"
+                    >清单缺组</span
+                  >
                 </div>
+              </template>
+              <template v-else-if="column.key === 'attached'">
+                <span class="attached-cell">{{ record.attached_cluster_count ?? 0 }}</span>
               </template>
               <template v-else-if="column.key === 'health'">
                 <div class="health-cell">
@@ -160,9 +244,10 @@
                 <span>{{ formatDateTime(record.updated_at) }}</span>
               </template>
               <template v-else-if="column.key === 'actions'">
-                <div class="table-actions">
+                <div class="action-cell">
                   <button
-                    class="btn btn-secondary btn-sm"
+                    type="button"
+                    class="btn btn-ghost btn-sm"
                     :disabled="rowBusy(record) || testing"
                     title="探测该区域两条腿，结果更新健康列；直连区域测直连可达性"
                     @click="handleTest(record)"
@@ -170,7 +255,8 @@
                     {{ testingId === record.id ? '测试中…' : '测试' }}
                   </button>
                   <button
-                    class="btn btn-primary btn-sm"
+                    type="button"
+                    class="op-pub"
                     :disabled="streamBusy"
                     title="把该局节点白名单推送到网关机；集群挂接、节点增删或启停后需要执行"
                     @click="handlePush(record)"
@@ -178,9 +264,11 @@
                     {{ activeId === record.id && activeKind === 'push' ? '下发中…' : '下发配置' }}
                   </button>
                   <a-dropdown :trigger="['click']">
-                    <button class="btn btn-secondary btn-sm" :disabled="rowBusy(record)">更多 ▾</button>
+                    <button type="button" class="action-trigger-btn" aria-label="更多操作" :disabled="rowBusy(record)">
+                      <StrokeIcon name="dots" />
+                    </button>
                     <template #overlay>
-                      <a-menu>
+                      <a-menu class="l5-action-menu">
                         <a-menu-item key="edit" :disabled="rowBusy(record)" @click="openEdit(record)">
                           <div class="menu-item-stack">
                             <span>编辑</span>
@@ -253,50 +341,59 @@
               </template>
             </template>
           </a-table>
-          <div v-if="!loading && regions.length === 0" class="empty-hint">
+          <div v-if="!loading && displayedRegions.length === 0" class="empty-hint">
             暂无区域。未配置任何区域时，全部集群按现状直连执行。点击右上角「新建区域」开始；首次装机流程：新建区域 →
             初始化网关 → 集群挂接区域 → 下发配置。
           </div>
+          <div v-else-if="!loading" class="l5-pager">
+            <span class="p-info"
+              >共 <b>{{ displayedRegions.length }}</b> 个区域</span
+            >
+          </div>
+        </div>
+      </div>
+
+      <!-- 拓扑视图（批次三：卡上就地 popover 编辑 + 图内新建草稿卡） -->
+      <div v-show="viewMode === 'topo'" class="topo-view">
+        <RelayTopologyCard
+          v-for="row in displayedRegions"
+          :key="row.id"
+          :gateway="row"
+          :topo="topoByCode[row.code] || null"
+          :health="healthState[row.id] || null"
+          @test="handleTest(row)"
+          @push="handlePush(row)"
+          @sshd="openSshdSetup(row)"
+          @preview="openConfigPreview(row)"
+          @whitelist="(el) => openWhitelistPopover(row, el)"
+          @init="(el) => openInitConfirm(row, el)"
+          @menu-action="(item) => handleCardMenuAction(row, item)"
+          @node-click="(node, cluster) => openNodeDetailModal(row, node, cluster)"
+          @cluster-click="(cluster, el) => openClusterPopover(cluster, el)"
+          @attach-click="(el) => openAttachPopover(row, el)"
+          @leg-click="(kind, el) => openLegPopover(row, kind, el)"
+          @name-click="(el) => openNamePopover(row, el)"
+          @badge-click="(el) => openStatusPopover(row, el)"
+          @node-box-click="(el) => openNodePopover(row, el, {}, true)"
+        />
+        <!-- 悬空区域码提示卡：集群挂了 region_code 但无注册行（防静默丢失） -->
+        <div v-for="code in topology?.unregistered_bound_codes ?? []" :key="'orphan-' + code" class="orphan-card">
+          <span class="tag warn">悬空挂接</span>
+          <span>
+            区域码 <span class="code-tag mono">{{ code }}</span> 已被
+            {{ orphanClusterCount(code) }} 个集群挂接，但区域表中无注册记录 ——
+            该局实际按直连执行。请核对集群所属区域，或
+          </span>
+          <button class="btn btn-secondary btn-sm" @click="openCreate">注册该区域</button>
+        </div>
+        <!-- 新建区域虚线卡：拓扑底部新建入口（点击打开新建弹窗，两视图共用） -->
+        <div class="create-card" @click="openCreate()">
+          <b>新建区域</b>
+          <div class="steps">登记区域 → 登记两腿 → 初始化网关 → 集群挂接 → 下发配置（全程在本图完成，不进弹窗）</div>
         </div>
       </div>
     </div>
-
-    <!-- 拓扑视图（批次三：卡上就地 popover 编辑 + 图内新建草稿卡） -->
-    <div v-show="viewMode === 'topo'" class="topo-view">
-      <RelayTopologyCard
-        v-for="row in regions"
-        :key="row.id"
-        :gateway="row"
-        :topo="topoByCode[row.code] || null"
-        :health="healthState[row.id] || null"
-        @test="handleTest(row)"
-        @push="handlePush(row)"
-        @sshd="openSshdSetup(row)"
-        @init="(el) => openInitConfirm(row, el)"
-        @menu-action="(item) => handleCardMenuAction(row, item)"
-        @node-click="(node, cluster) => openNodeDetailModal(row, node, cluster)"
-        @cluster-click="(cluster, el) => openClusterPopover(cluster, el)"
-        @attach-click="(el) => openAttachPopover(row, el)"
-        @leg-click="(kind, el) => openLegPopover(row, kind, el)"
-        @name-click="(el) => openNamePopover(row, el)"
-        @badge-click="(el) => openStatusPopover(row, el)"
-        @node-box-click="(el) => openNodePopover(row, el, {}, true)"
-      />
-      <!-- 悬空区域码提示卡：集群挂了 region_code 但无注册行（防静默丢失） -->
-      <div v-for="code in topology?.unregistered_bound_codes ?? []" :key="'orphan-' + code" class="orphan-card">
-        <span class="tag warn">悬空挂接</span>
-        <span>
-          区域码 <span class="code-tag mono">{{ code }}</span> 已被
-          {{ orphanClusterCount(code) }} 个集群挂接，但区域表中无注册记录 —— 该局实际按直连执行。请核对集群所属区域，或
-        </span>
-        <button class="btn btn-secondary btn-sm" @click="openCreate">注册该区域</button>
-      </div>
-      <!-- 新建区域虚线卡：拓扑底部新建入口（点击打开新建弹窗，两视图共用） -->
-      <div class="create-card" @click="openCreate()">
-        <b>新建区域</b>
-        <div class="steps">登记区域 → 登记两腿 → 初始化网关 → 集群挂接 → 下发配置（全程在本图完成，不进弹窗）</div>
-      </div>
-    </div>
+    <!-- /l5-card -->
 
     <!-- 新建 / 编辑弹窗（视图级内联弹窗，约定 #25） -->
     <div v-if="modal.open" class="modal-overlay" @click.self="closeModal">
@@ -685,6 +782,7 @@
             <div class="ferr">{{ pop.fieldErrors[f.key] }}</div>
           </div>
           <div v-if="pop.submitError" class="p-error">{{ pop.submitError }}</div>
+          <div v-if="pop.config.bodyHtml" class="p-body" v-html="pop.config.bodyHtml"></div>
           <div class="p-actions">
             <button v-if="pop.config.link" class="p-link" @click="pop.config.link.onClick()">
               {{ pop.config.link.label }}
@@ -719,11 +817,19 @@ import { computed, h, nextTick, onMounted, onUnmounted, reactive, ref, type VNod
 import StrokeIcon from '@/components/StrokeIcon.vue'
 import { useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
+import { CaretDownOutlined } from '@ant-design/icons-vue'
 import PageHeader from '@/components/PageHeader.vue'
+import PageStatBadges from '@/components/PageStatBadges.vue'
+import TableToolbar from '@/components/TableToolbar.vue'
+import ColumnConfigPopover from '@/components/ColumnConfigPopover.vue'
+import SearchInput from '@/components/SearchInput.vue'
 import NodeExecutionResultDrawer from '@/components/NodeExecutionResultDrawer.vue'
 import RelayTopologyCard from '@/components/RelayTopologyCard.vue'
 import { showOverlayModal } from '@/composables/useOverlayModal'
 import { useInstallStream } from '@/composables/useInstallStream'
+import { useColumnConfig, resolveOrderedColumns } from '@/composables/useColumnConfig'
+import { useColumnDragColumns } from '@/composables/useColumnDragColumns'
+import { useFitColumnWidths, toDesignWidths } from '@/composables/useFitColumnWidths'
 import {
   RELAY_HTTP_BASE_URL_ERROR_MSG,
   RELAY_HTTP_BASE_URL_PATTERN,
@@ -755,6 +861,7 @@ import {
   type RelayTopologyNode,
   type RelayTopologyOut,
   type RelayTopologyRegion,
+  probeRelayLeg,
 } from '@/api/relay'
 import { getApiErrorMessage } from '@/utils/error'
 import { formatDateTime } from '@/utils/format'
@@ -799,14 +906,137 @@ const execHighlights = ref<string[]>([])
 let finalEvent: Record<string, unknown> | null = null
 let elapsedTimer: number | undefined
 
+// ── 状态 chips 行 + 客户端过滤（relay-region-list-console-restyle：全量页前端聚合 #85-④）──
+const guideOpen = ref(false)
+const statusFilter = ref('')
+const searchText = ref('')
+const statusChips = computed(() => {
+  const total = regions.value.length
+  const enabled = regions.value.filter((r) => r.status === 'enabled').length
+  const missing = regions.value.filter((r) => r.inventory_group_missing).length
+  return [
+    { value: '', label: '全部', count: total },
+    { value: 'enabled', label: '启用', count: enabled },
+    { value: 'disabled', label: '禁用', count: total - enabled },
+    { value: '__missing__', label: '清单缺组', count: missing },
+  ]
+})
+function selectStatus(value: string): void {
+  if (statusFilter.value === value) return
+  statusFilter.value = value
+}
+/** chips + 搜索客户端过滤（全量页；两视图共用同源 displayedRegions） */
+const displayedRegions = computed(() => {
+  let list = regions.value
+  if (statusFilter.value === '__missing__') {
+    list = list.filter((r) => r.inventory_group_missing)
+  } else if (statusFilter.value) {
+    list = list.filter((r) => r.status === statusFilter.value)
+  }
+  const kw = searchText.value.trim().toLowerCase()
+  if (kw) {
+    list = list.filter((r) => r.name.toLowerCase().includes(kw) || (r.code || '').toLowerCase().includes(kw))
+  }
+  return list.map((r, i) => ({ ...r, __idx: i + 1 }))
+})
+// 页头徽标（#92 补充维度）：挂接集群数 + 网关主机去重数（状态总量归 chips「全部 N」）
+const headerStatItems = computed(() => [
+  { value: regions.value.reduce((sum, r) => sum + (r.attached_cluster_count || 0), 0), label: '挂接集群' },
+  {
+    value: new Set(regions.value.map((r) => (r.http_base_url || '').match(/:\/\/([^:/]+)/)?.[1] || '').filter(Boolean))
+      .size,
+    label: '网关主机',
+  },
+])
+
 const columns = [
-  { title: '区域', key: 'region' },
-  { title: '网关两腿', key: 'legs' },
-  { title: '状态', key: 'status' },
-  { title: '健康', key: 'health', width: 170 },
-  { title: '更新时间', key: 'updated_at' },
-  { title: '操作', key: 'actions', width: 230 },
+  { title: '#', key: 'index', width: 45 },
+  { title: '区域', key: 'region', width: 190 },
+  { title: '网关两腿', key: 'legs', width: 300, ellipsis: true },
+  { title: '状态', key: 'status', width: 150 },
+  { title: '挂接', key: 'attached', width: 80 },
+  { title: '健康', key: 'health', width: 160 },
+  { title: '更新时间', key: 'updated_at', width: 160 },
+  { title: '操作', key: 'actions', width: 180, align: 'right' as const },
 ]
+// 全量列键（含 index）——由 columns 派生：顺序清洗宇宙必须覆盖固定列 index（audit 回归教训）
+const ALL_COLUMN_KEYS = columns.map((c) => String(c.key))
+
+const {
+  popoverVisible: columnPopoverVisible,
+  columnsSelected,
+  searchVisible,
+  actionsSelected,
+  columnWidths: relayColumnWidths,
+  setColumnWidth: setRelayColumnWidth,
+  resetWidths: resetRelayColumnWidths,
+  columnOrder: relayColumnOrder,
+  setColumnOrder: setRelayColumnOrder,
+} = useColumnConfig({
+  key: 'relay_region_standalone',
+  defaultColumns: [...ALL_COLUMN_KEYS],
+  allColumns: [...ALL_COLUMN_KEYS],
+  defaultActions: [],
+  defaultSearchVisible: true,
+})
+
+const popoverColumns = ALL_COLUMN_KEYS.filter((k) => k !== 'index').map((k) => ({
+  key: k,
+  title: String(columns.find((c) => c.key === k)?.title ?? k),
+}))
+
+// 列序重建 = 共享纯函数单点（#79）
+const orderedColumns = computed(() => resolveOrderedColumns(columns, relayColumnOrder.value))
+
+// 列宽自适应（r6-② 方案 A）：设计总宽 1265；网关两腿为弹性列吸收余量；无选择列
+const cardRef = ref<HTMLElement | null>(null)
+const { widths: fittedColumnWidths, minTableWidth } = useFitColumnWidths({
+  designWidths: () => toDesignWidths(columns),
+  containerRef: cardRef,
+  overrides: () => relayColumnWidths.value,
+  flexKey: 'legs',
+  minWidths: () => ({
+    index: 45,
+    region: 130,
+    status: 100,
+    attached: 60,
+    health: 110,
+    updated_at: 130,
+    actions: 170,
+  }),
+})
+
+const visibleColumns = computed(() => {
+  const selected = new Set(columnsSelected.value)
+  const isVisible = (c: { key?: unknown }) => {
+    const k = String(c.key)
+    if (k === 'index') return true
+    return selected.has(k)
+  }
+  return orderedColumns.value
+    .filter(isVisible)
+    .map((c) => ({ ...c, width: fittedColumnWidths.value[String(c.key)] ?? c.width }))
+})
+
+const {
+  wrapClass: relayWrapClass,
+  startColumnResize,
+  startColumnMove,
+} = useColumnDragColumns({
+  columns: () => columns,
+  orderedKeys: () => orderedColumns.value.map((c) => String(c.key)),
+  getWidth: (key) => relayColumnWidths.value[key],
+  setColumnWidth: setRelayColumnWidth,
+  setColumnOrder: setRelayColumnOrder,
+  tableSelector: '.region-table',
+  fixedKeys: ['index'],
+})
+
+function handleResetColumnWidths(): void {
+  resetRelayColumnWidths()
+  columnPopoverVisible.value = false
+  message.success('已恢复默认列宽')
+}
 
 // ── 区域健康状态（组件态：体检是只读时点探测，不落库；刷新后回落「未检测」） ──
 interface HealthMeta {
@@ -993,7 +1223,7 @@ function orphanClusterCount(code: string): number {
   return (topology.value?.detachable ?? []).filter((c) => c.region_code === code).length
 }
 
-/** 拓扑卡「更多 ▾」动作分发：复用表格视图的既有 handlers（同一实现，不复制逻辑）。
+/** 拓扑卡「更多」动作分发：复用表格视图的既有 handlers（同一实现，不复制逻辑）。
  * 批次三注：case 'init'（重新初始化，重操作）保持既有确认弹窗；框上「初始化网关」按钮走轻确认 popover（openInitConfirm），
  * case 'edit' 保持旧弹窗（口令与高级参数编辑在弹窗内）。 */
 function handleCardMenuAction(record: RelayGateway, item: string) {
@@ -1117,9 +1347,18 @@ function openLegPopover(record: RelayGateway, kind: 'http' | 'ssh', anchor: HTML
   }
   const chained = !empty
   const chain = chained
-    ? () => {
+    ? async () => {
         const latest = regions.value.find((r) => r.id === record.id)
-        void handleTest(latest || record)
+        // 只探自己那条腿（2026-11-30 裁决 A）：不跑全量三段、不写体检快照
+        const legLabel = isHttp ? 'HTTP' : 'SSH'
+        try {
+          const { data } = await probeRelayLeg(record.code, isHttp ? 'http' : 'ssh')
+          if (data.ok) message.success(`${legLabel}腿可达 · ${data.elapsed_ms ?? 0}ms`)
+          else message.error(`${legLabel}腿不可达：${data.error ?? '未知原因'}`)
+        } catch (e) {
+          message.error(`${legLabel}腿探活失败：${getApiErrorMessage(e)}`)
+        }
+        void latest
       }
     : undefined
   pop.togglePopover(anchor, {
@@ -1364,6 +1603,36 @@ function startExecLatest(record: RelayGateway) {
   startExec(latest, 'init')
 }
 
+/** 8443 白名单 popover（relay-region-list-console-restyle #4b）：名单明细（拓扑 whitelist_state 四态）
+ *  + 左链接「查看将写入内容」（config-preview）+ 主按钮「重新初始化白名单」（既有下发确认流程） */
+function openWhitelistPopover(record: RelayGateway, anchor: HTMLElement) {
+  const topo = topoByCode.value[record.code]
+  const nodes = topo?.clusters.flatMap((c) => c.nodes) ?? []
+  const rows = nodes
+    .map((n) => {
+      const st = n.whitelist_state
+      const dot = st === 'synced' ? 'ok' : st === 'pending_add' ? 'pend' : 'off'
+      const tag =
+        st === 'synced' ? '已同步' : st === 'pending_add' ? '未下发' : st === 'pending_remove' ? '待移除' : '已停用'
+      return `<div class="wl-row"><span class="wl-dot ${dot}"></span><span class="mono">${n.ip}:${n.management_port}</span><span class="wl-tag">${tag}</span></div>`
+    })
+    .join('')
+  const synced = nodes.filter((n) => n.whitelist_state === 'synced').length
+  pop.openPopover(anchor, {
+    title: `8443 白名单 · ${record.name}`,
+    sub: `${synced}/${nodes.length} 已同步；全量替换语义：每次下发以当前启用节点整体重建名单`,
+    fields: [],
+    bodyHtml: !topo
+      ? '<div class="wl-list"><div class="wl-empty">拓扑明细加载中，以确认弹窗实际下发为准</div></div>'
+      : rows
+        ? `<div class="wl-list">${rows}</div><div class="wl-legend">● 已同步 · ● 未下发 · ● 待移除/已停用（不进名单）</div>`
+        : '<div class="wl-list"><div class="wl-empty">白名单未设置：该区域还没有启用节点。先挂接集群并启用节点，再「重新初始化白名单」。</div></div>',
+    link: { label: '查看将写入内容', onClick: () => void openConfigPreview(record) },
+    primaryLabel: '重新初始化白名单',
+    onApply: () => handlePush(record),
+  })
+}
+
 function openInitConfirm(record: RelayGateway, anchor: HTMLElement) {
   const src = regionSource(record)
   const preOk = !!src.openresty_prefix
@@ -1376,7 +1645,7 @@ function openInitConfirm(record: RelayGateway, anchor: HTMLElement) {
       '将向网关机写入 <b>8443 监听 server 块 + 当前白名单</b>，校验后 reload。<b>幂等可重复执行</b>。<br>' +
       `前置：SSH 腿 ✓ · SSH 账号 ${hasUser ? '✓' : '<span class="st-miss">缺失（先补账号）</span>'} · OpenResty 前缀 ${
         preOk ? '✓' : '<span class="st-miss">未填（下一步收集）</span>'
-      }`,
+      }<br>完整文件内容可在「更多菜单 → 查看配置」预览。`,
     onApply: () => {
       if (preOk) {
         startExecLatest(record)
@@ -1866,6 +2135,8 @@ function handlePush(record: RelayGateway) {
         null,
         `将「${record.name}」的节点白名单推送到该局全部网关机：本次将下发 ${enabledCount} 个启用节点（共 ${record.total_node_count ?? enabledCount} 个节点；全量替换，未启用的节点将从白名单移除）。`,
       ),
+      // 本次白名单清单（relay-region-list-console-restyle #4：下发前可见「具体下发了什么」）
+      buildWhitelistListNode(record),
       // 下发漂移（openspec: relay-push-drift-preview）：相对快照的将新增/将移除提示
       pushDriftLine(record),
       mutedHint('该局全部网关机都下发成功才算成功。确认后打开执行日志，可实时查看过程。'),
@@ -1874,6 +2145,39 @@ function handlePush(record: RelayGateway) {
     okText: driftOkText(record),
     onOk: () => startExec(record, 'push'),
   })
+}
+
+/** 本次白名单清单 VNode（#4）：启用节点 ip:port 逐行 + 增/移除标记；拓扑明细缺失时回退漂移行提示 */
+function buildWhitelistListNode(record: RelayGateway): VNode {
+  const nodes = topoByCode.value[record.code]?.clusters.flatMap((c) => c.nodes) ?? []
+  const enabled = nodes.filter((n) => n.status === 1)
+  const added = new Set(record.push_drift?.added ?? [])
+  const removed = new Set(record.push_drift?.removed ?? [])
+  const lines = (enabled.length ? enabled : nodes).map((n) => {
+    const key = `${n.ip}:${n.management_port}`
+    const tags = [
+      added.has(key) || added.has(n.ip) ? '将新增' : '',
+      removed.has(key) || removed.has(n.ip) ? '将移除' : '',
+    ].filter(Boolean)
+    return h(
+      'div',
+      { style: 'font-family: var(--font-mono); font-size: 12px; padding: 1px 0;' },
+      `${key}${tags.length ? '　' + tags.join(' · ') : ''}`,
+    )
+  })
+  return h(
+    'div',
+    {
+      style:
+        'max-height: 180px; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; margin: 8px 0; background: var(--bg);',
+    },
+    [
+      h('div', { style: 'font-weight: 600; font-size: 12px; margin-bottom: 4px;' }, '本次白名单（全量替换）'),
+      ...(lines.length
+        ? lines
+        : [h('div', { style: 'color: var(--muted); font-size: 12px;' }, '（拓扑明细加载中，以确认后实际下发为准）')]),
+    ],
+  )
 }
 
 const DRIFT_LIST_LIMIT = 10
@@ -1944,6 +2248,85 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+/* hover 对齐设计 .op-btn（accent 淡底 + accent 字 + accent 边；灰底为 btn-ghost 全局默认，
+   与设计稿不符——node-task-list-console-restyle 用户实测裁决） */
+.node-task-list .btn-ghost:hover {
+  background: var(--accent-bg);
+  color: var(--accent);
+  border-color: oklch(56% 0.16 210 / 30%);
+}
+
+/* 中继页行内动作家族（relay-region-list-console-restyle）：
+   测试/下发配置/⋯ = 节点管理行内同款 ghost/op-pub/dots；
+   拓扑卡不在 .table-container 内，dots 塑形在此页内补（26×24 白底描边 fs12） */
+.relay-gateways .action-trigger-btn {
+  width: 26px;
+  min-width: 26px;
+  height: 24px;
+  padding: 0;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  border-radius: var(--radius-sm);
+}
+.relay-gateways .btn-ghost:hover {
+  background: var(--accent-bg);
+  color: var(--accent);
+  border-color: oklch(56% 0.16 210 / 30%);
+}
+.relay-gateways .status-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.relay-gateways .pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 9px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.relay-gateways .pill .dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+.relay-gateways .pill-ok {
+  background: oklch(55% 0.15 145 / 12%);
+  color: var(--success);
+}
+.relay-gateways .pill-ok .dot {
+  background: var(--success);
+}
+.relay-gateways .pill-dim {
+  background: var(--bg);
+  color: var(--muted);
+  border: 1px dashed var(--border);
+}
+.relay-gateways .pill-dim .dot {
+  background: var(--muted);
+}
+.relay-gateways .warn-tag {
+  display: inline-block;
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 4px;
+  background: oklch(70% 0.15 65 / 15%);
+  color: oklch(58% 0.14 65);
+  white-space: nowrap;
+}
+.relay-gateways .attached-cell {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+}
 .relay-gateways {
   display: flex;
   flex-direction: column;
@@ -2695,6 +3078,51 @@ onUnmounted(() => {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+.topo-pop :deep(.wl-list) {
+  max-height: 180px;
+  overflow-y: auto;
+  margin-bottom: 6px;
+}
+.topo-pop :deep(.wl-row) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  padding: 1px 0;
+}
+.topo-pop :deep(.wl-dot) {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.topo-pop :deep(.wl-dot.ok) {
+  background: var(--success);
+}
+.topo-pop :deep(.wl-dot.pend) {
+  background: var(--accent);
+}
+.topo-pop :deep(.wl-dot.off) {
+  background: var(--border);
+}
+.topo-pop :deep(.wl-tag) {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--muted);
+}
+.topo-pop :deep(.wl-empty) {
+  font-size: 12px;
+  color: var(--muted);
+}
+.topo-pop :deep(.wl-legend) {
+  font-size: 11px;
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+  padding-top: 6px;
+}
+.topo-pop .p-body {
+  font-size: 12px;
+}
 .topo-pop .p-note {
   margin-top: 10px;
   font-size: 12px;
@@ -2711,5 +3139,33 @@ onUnmounted(() => {
 }
 .topo-pop .p-note :deep(.st-miss) {
   color: var(--warning);
+}
+
+/* 指引横幅一行化（relay-region-list-console-restyle） */
+.relay-guide {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  margin-bottom: 16px;
+  border: 1px solid oklch(56% 0.16 210 / 25%);
+  background: var(--accent-bg);
+  border-radius: var(--radius-md);
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.relay-guide b {
+  color: var(--fg);
+  flex-shrink: 0;
+}
+.relay-guide .g-link {
+  color: var(--accent);
+  cursor: pointer;
+  white-space: nowrap;
+  margin-left: auto;
+}
+.relay-guide-body {
+  margin-bottom: 16px;
 }
 </style>

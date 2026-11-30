@@ -1780,3 +1780,72 @@ describe('mockup-parity · 节点任务列表页控制台改版（node-task-list
     expect(css).toContain('.table-container.l5-card .action-cell .btn-sm {')
   })
 })
+
+describe('mockup-parity · 中继区域管理列表页控制台改版（relay-region-list-console-restyle，基准 proposal-c/relay-regions.html）', () => {
+  const rg = page('RelayGateways.vue')
+  const topoCard = readFileSync(resolve(process.cwd(), 'src/components/RelayTopologyCard.vue'), 'utf-8')
+
+  it('rr-① l5-card 单卡解剖 + grid-table + 数值滚动（非 max-content）', () => {
+    expect(rg).toContain('class="table-container l5-card"')
+    expect(rg).toContain('region-table grid-table')
+    expect(rg).toContain(':scroll="{ x: minTableWidth }"')
+    expect(rg).not.toContain("x: 'max-content'")
+  })
+
+  it('rr-② TableToolbar + 列配置（relay_region_standalone 键）+ 指引横幅一行化 + 旧 viewbar/card-header 退役', () => {
+    expect(rg).toContain('<TableToolbar')
+    expect(rg).toContain("key: 'relay_region_standalone'")
+    expect(rg).toContain('relay-guide')
+    expect(rg).not.toContain('class="viewbar"')
+    expect(rg).not.toContain('card-header')
+  })
+
+  it('rr-③ 状态 chips 行（启用/禁用/清单缺组）+ 旧状态下拉退役（前端聚合）', () => {
+    expect(rg).toContain('data-test="status-chip-row"')
+    expect(rg).toContain('chiprow-label">状态')
+    expect(rg).not.toContain('data-test="filter-status"')
+  })
+
+  it('rr-④ 页头徽标 = 挂接集群 + 网关主机（不重复 chips 状态总量）', () => {
+    expect(rg).toContain('PageStatBadges')
+    expect(rg).toContain("label: '挂接集群'")
+    expect(rg).toContain("label: '网关主机'")
+  })
+
+  it('rr-⑤ 列顺序宇宙含 index + resolveOrderedColumns 单点（audit 回归教训）', () => {
+    expect(rg).toMatch(/ALL_COLUMN_KEYS = columns\.map\(/)
+    expect(rg).toContain('resolveOrderedColumns(columns, relayColumnOrder.value)')
+    expect(rg).not.toMatch(/const seq = stored\.length \? stored :/)
+  })
+
+  it('rr-⑪ 8443 白名单 chip 可点击：emit whitelist + popover 双动作（查看将写入内容 / 重新初始化白名单）', () => {
+    expect(topoCard).toContain('emitWhitelistClick')
+    expect(rg).toContain('@whitelist="(el) => openWhitelistPopover(row, el)"')
+    expect(rg).toContain("primaryLabel: '重新初始化白名单'")
+    expect(rg).toContain("label: '查看将写入内容'")
+  })
+
+  it('rr-⑦ seg = 全站 .seg-opt.active（节点管理分组/平铺同款，.on 退役）', () => {
+    expect(rg).toContain(':class="{ active: viewMode === \'topo\' }"')
+    expect(rg).not.toContain('{ on: viewMode')
+  })
+
+  it('rr-⑩ 拓扑五列 grid 定宽 + push-box 查看链接（@preview → config-preview）+ ghost 已填摘要', () => {
+    expect(topoCard).toMatch(
+      /minmax\(130px, 150px\) minmax\(170px, 230px\) minmax\(210px, 280px\) minmax\(190px, 300px\)\s*minmax\(240px, 1fr\)/,
+    )
+    expect(topoCard).toContain('查看将写入内容')
+    expect(topoCard).toContain('ghostFilledParts')
+    expect(rg).toContain('@preview="openConfigPreview(row)"')
+  })
+
+  it('rr-⑥ 行内动作家族：测试 btn-ghost + 下发配置 op-pub + ⋯ 三圆横排（表格与拓扑卡双处、更多 ▾ 退役）', () => {
+    expect(rg.match(/class="op-pub"/g)?.length ?? 0).toBeGreaterThanOrEqual(1) // 表格行下发配置
+    expect(rg).toContain('class="btn btn-ghost btn-sm"')
+    expect(rg).toContain('@click="handleTest(record)"')
+    expect(rg).toContain('<StrokeIcon name="dots" />')
+    expect(rg).toContain('l5-action-menu')
+    expect(rg).not.toContain('更多 ▾')
+    expect(rg).not.toContain('link-action')
+  })
+})

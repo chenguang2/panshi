@@ -124,3 +124,6 @@ backend/ansible/inventory/gateways.*
 backend/ansible/inventory/*.bak*
 backend/ansible/inventory/backups/
 data/
+
+# runner 递归扫描 inventory/ 的根治产物：清单备份一律落 inventory 之外（2026-11-30）
+backend/ansible/inventory_backups/

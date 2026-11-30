@@ -201,7 +201,7 @@ class TestAnsibleInventoryAPI:
         assert resp.status_code == 200
         saved = inv_env.read_text(encoding="utf-8")
         assert saved == new_raw  # 原文写回（含注释）
-        baks = list((inv_env.parent / "backups").glob("host.bak.*"))
+        baks = list((inv_env.parent.parent / "inventory_backups").glob("host.bak.*"))
         assert len(baks) == 1 and baks[0].read_text(encoding="utf-8") == VALID_INVENTORY
 
     async def test_put_invalid_yaml_returns_400_with_line_and_no_write(self, inv_env):
@@ -218,7 +218,7 @@ class TestAnsibleInventoryAPI:
         assert resp.status_code == 400
         assert "第 2 行" in resp.json()["detail"]
         assert inv_env.read_text(encoding="utf-8") == VALID_INVENTORY  # 文件未变
-        assert not list((inv_env.parent / "backups").glob("host.bak.*"))  # 未产生备份
+        assert not list((inv_env.parent.parent / "inventory_backups").glob("host.bak.*"))  # 未产生备份
 
     async def test_put_hosts_vars_renders_to_file(self, inv_env):
         async with await self._client() as client:
@@ -526,7 +526,7 @@ class TestBackupsAndRestore(TestAnsibleInventoryAPI):
     BACKUP_TEXT = VALID_INVENTORY
 
     def _make_backups(self, inv_path):
-        backup_dir = inv_path.parent / "backups"
+        backup_dir = inv_path.parent.parent / "inventory_backups"
         backup_dir.mkdir(parents=True, exist_ok=True)
         (backup_dir / self.BAK_OLD).write_text(self.BACKUP_TEXT, encoding="utf-8")
         (backup_dir / self.BAK_NEW).write_text(self.BACKUP_TEXT, encoding="utf-8")
@@ -598,7 +598,7 @@ class TestBackupsAndRestore(TestAnsibleInventoryAPI):
         inv_env.write_text(VALID_INVENTORY, encoding="utf-8")
         self._make_backups(inv_env)
         restored_text = self.BACKUP_TEXT.replace("'pass1'", "'restored_pass'")
-        (inv_env.parent / "backups" / self.BAK_NEW).write_text(restored_text, encoding="utf-8")
+        (inv_env.parent.parent / "inventory_backups" / self.BAK_NEW).write_text(restored_text, encoding="utf-8")
 
         async with await self._client() as client:
             headers = await self._login(client)
@@ -608,7 +608,7 @@ class TestBackupsAndRestore(TestAnsibleInventoryAPI):
         assert resp.status_code == 200
         assert inv_env.read_text(encoding="utf-8") == restored_text
         # 恢复可逆：恢复动作先把恢复前的当前文件自动备份
-        baks = list((inv_env.parent / "backups").glob("host.bak.*"))
+        baks = list((inv_env.parent.parent / "inventory_backups").glob("host.bak.*"))
         assert any(b.read_text(encoding="utf-8") == VALID_INVENTORY
                    for b in baks if b.name not in (self.BAK_OLD, self.BAK_NEW))
 
@@ -647,7 +647,7 @@ class TestBackupsAndRestore(TestAnsibleInventoryAPI):
         inv_env.write_text(VALID_INVENTORY, encoding="utf-8")
         cleanup = await _create_node(TEST_IP_MANAGED)
         try:
-            backup_dir = inv_env.parent / "backups"
+            backup_dir = inv_env.parent.parent / "inventory_backups"
             backup_dir.mkdir(parents=True, exist_ok=True)
             backup_text = "all:\n  children:\n    edge_cluster:\n      hosts:\n        10.9.9.9:\n"
             (backup_dir / self.BAK_NEW).write_text(backup_text, encoding="utf-8")

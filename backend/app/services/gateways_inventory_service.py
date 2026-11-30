@@ -81,16 +81,29 @@ def _gateway_ip(gw) -> str:
     return tail.split(":", 1)[0] if tail else gw.code
 
 
+def _backup_dir_for(target: Path) -> Path:
+    """备份目录：与 inventory 同级的 inventory_backups/。
+
+    必须在 ansible/inventory/ 之外——ansible-runner 会把 private_data_dir/inventory
+    整目录（递归）当清单源自动加载，备份放里面会被逐个当主机清单解析：
+    每轮 init/push 打一串「Failed to parse inventory」WARNING 并白耗解析时间
+    （2026-11-30 asdfassadfasdf 初始化取证实测）。"""
+    return target.parent.parent / "inventory_backups"
+
+
 def render_and_write(gateways: list, orphan_groups: list[str] | None = None,
                      previous_text_path: str | None = None) -> None:
-    """渲染并原子写盘：备份旧文件 → tmp+rename → 0600。备份保留最近 _BACKUP_KEEP 份。"""
+    """渲染并原子写盘：备份旧文件（inventory 之外的 inventory_backups/）→ tmp+rename → 0600。
+    备份保留最近 _BACKUP_KEEP 份。"""
     p = Path(previous_text_path or GATEWAYS_PATH)
     text = render_content(gateways, orphan_groups)
     if p.exists() and not p.read_text(encoding="utf-8").startswith(GENERATED_HEADER[:20]):
+        backup_dir = _backup_dir_for(p)
+        backup_dir.mkdir(parents=True, exist_ok=True)
         stamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S_%f")
-        backup = p.with_name(f"gateways.bak.{stamp}")
+        backup = backup_dir / f"gateways.bak.{stamp}"
         backup.write_text(p.read_text(encoding="utf-8"), encoding="utf-8")
-        _rotate_backups(p.parent)
+        _rotate_backups(backup_dir)
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_name(f"{p.name}.tmp")
     tmp.write_text(text, encoding="utf-8")

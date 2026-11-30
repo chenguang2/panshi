@@ -330,11 +330,12 @@ describe('RelayGateways', () => {
     expect(text).toContain('登记区域')
     expect(text).toContain('初始化网关')
     expect(text).toContain('下发配置')
-    // 对照表独立卡默认展开（示例页形态）
-    const guide = wrapper.find('.relay-guide')
-    expect(guide.exists()).toBe(true)
-    expect((guide.element as HTMLDetailsElement).open).toBe(true)
-    expect(guide.text()).toContain('何时用哪个')
+    // 一行横幅默认收起（relay-region-list-console-restyle）：动作对照表在展开后出现；
+    // 点击「查看首次装机流程 →」链接与整行等效（#1 修复：链接不再 stop 吞事件）
+    expect(wrapper.text()).not.toContain('何时用哪个')
+    await wrapper.find('.relay-guide .g-link').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('何时用哪个')
   })
 
   it('直连语义降级为提示：分组说明含直连文案，不再有分段选择（编辑模式断言；用户新建模式两腿段隐藏）', async () => {
@@ -547,7 +548,7 @@ describe('RelayGateways', () => {
     // tooltip 承载全部分段明细（title 挂在 .health-state 本体上）
     expect(health.attributes('title')).toContain('connect timeout')
     // 体检时间
-    expect(wrapper.find('.mock-row[data-code="luju"] .health-time').text()).toMatch(/^\d{4}\//)
+    expect(wrapper.find('.mock-row[data-code="luju"] .health-time').text()).toMatch(/^\d{4}-\d{2}-\d{2}/)
   })
 
   it('全量体检：页头按钮无参调用 check_all，结果弹窗按区域分组', async () => {
@@ -766,9 +767,13 @@ describe('RelayGateways', () => {
     const wrapper = await mountPage()
     await flushPromises()
     const row = wrapper.find('.mock-row[data-code="luju"]')
-    const rowButtons = row.findAll('.table-actions button')
-    const texts = rowButtons.filter((b) => !b.classes().includes('mock-menu-item')).map((b) => b.text())
-    expect(texts).toEqual(['测试', '下发配置', '更多 ▾'])
+    const rowButtons = row.findAll('.action-cell button')
+    const texts = rowButtons
+      .filter((b) => !b.classes().includes('mock-menu-item'))
+      .map((b) => b.text())
+      .map((t) => t.trim())
+    // 行内动作家族（rr-⑥）：测试 ghost + 下发配置 op-pub + ⋯ dots（无文字）
+    expect(texts).toEqual(['测试', '下发配置', ''])
 
     const items = row.findAll('.mock-menu-item')
     const itemTexts = items.map((b) => b.text().replace(/\s+/g, ' ').trim())
@@ -825,7 +830,7 @@ describe('RelayGateways', () => {
     expect(otherBy('查看配置').classes()).not.toContain('mock-menu-disabled')
   })
 
-  it('动作列宽 230 且提供更新时间列', async () => {
+  it('动作列宽 180 且提供更新时间列', async () => {
     const wrapper = await mountPage()
     const cols = JSON.parse(wrapper.find('.mock-table').attributes('data-columns') || '[]') as {
       key: string
@@ -833,7 +838,7 @@ describe('RelayGateways', () => {
     }[]
     expect(cols.some((c) => c.key === 'updated_at')).toBe(true)
     const actions = cols.find((c) => c.key === 'actions')!
-    expect(actions.width).toBe(230)
+    expect(actions.width).toBe(180)
     expect(wrapper.text()).toContain('2026-11-03')
   })
 
@@ -977,6 +982,14 @@ describe('RelayGateways', () => {
     expect(text).toContain('较上次成功下发将新增 1 个节点：10.20.0.1:9180。')
     expect(text).not.toContain('将移除')
     expect(opts.okText).toBe('开始下发')
+  })
+
+  it('下发确认弹窗内嵌本次白名单清单（#4：可见具体下发了什么）', async () => {
+    const opts = await openPushDialog({ enabled_node_count: 2, total_node_count: 3 })
+    const text = vnodeText(opts.content)
+    expect(text).toContain('本次白名单（全量替换）')
+    // 拓扑未 mock → 明细回退提示行（头行恒渲染）
+    expect(text).toContain('以确认后实际下发为准')
   })
 
   it('下发漂移：无快照提示首次写入', async () => {
@@ -1319,11 +1332,58 @@ describe('RelayGateways', () => {
     expect(topo.findAll('.cluster-card').length).toBe(1)
   })
 
+  it('8443 白名单 chip popover：名单明细 + 查看将写入内容 + 重新初始化白名单（#4b）', async () => {
+    mockWithTopology()
+    const wrapper = await mountPage()
+    const chip = wrapper.findAll('.leg-chip').find((c) => c.text().includes('8443 白名单'))!
+    await chip.trigger('click')
+    await flushPromises()
+    const popEl = document.body.querySelector('.topo-pop')!
+    expect(popEl.textContent).toContain('8443 白名单 · 路局A')
+    expect(popEl.textContent).toContain('10.10.2.1:8080')
+    expect(popEl.textContent).toContain('已同步')
+    const link = Array.from(popEl.querySelectorAll('button')).find((b) => b.textContent!.includes('查看将写入内容'))!
+    expect(link).toBeTruthy()
+    const primary = Array.from(popEl.querySelectorAll('button')).find((b) =>
+      b.textContent!.includes('重新初始化白名单'),
+    )!
+    await primary.click()
+    await flushPromises()
+    const opts = (globalThis as Record<string, unknown>).__lastOverlayOpts as { content: unknown }
+    expect(vnodeText(opts.content)).toContain('本次白名单（全量替换）')
+    wrapper.unmount()
+  })
+
+  it('下发确认弹窗：白名单清单取拓扑节点（#4 内嵌清单含 ip:port）', async () => {
+    mockWithTopology()
+    mockGet.mockImplementation((url: string) => {
+      if (url === '/relay/gateways')
+        return Promise.resolve({ data: [{ ...REGIONS[0], enabled_node_count: 2, total_node_count: 3 }] })
+      if (url === '/relay/topology') return Promise.resolve({ data: TOPOLOGY })
+      return Promise.reject(new Error(`unmocked get ${url}`))
+    })
+    const wrapper = await mountPage()
+    await wrapper
+      .findAll('[data-seg-view]')
+      .find((b) => b.text().includes('表格视图'))!
+      .trigger('click')
+    await flushPromises()
+    const pushBtn = wrapper.findAll('button').find((b) => b.text().includes('下发配置'))!
+    await pushBtn.trigger('click')
+    await flushPromises()
+    // overlay 走 mock 句柄：content 为 VNode，经 vnodeText 断言
+    const opts = (globalThis as Record<string, unknown>).__lastOverlayOpts as { content: unknown }
+    const text = vnodeText(opts.content)
+    expect(text).toContain('本次白名单（全量替换）')
+    expect(text).toContain('10.10.2.1:8080')
+    wrapper.unmount()
+  })
+
   it('视图切换：切到表格后表格可见、拓扑隐藏；既有表格 DOM 零改动（#217 断言继承）', async () => {
     mockWithTopology()
     const wrapper = await mountPage()
     await wrapper
-      .findAll('.view-toggle button')
+      .findAll('[data-seg-view]')
       .find((b) => b.text().includes('表格视图'))!
       .trigger('click')
     expect(wrapper.find('.table-view-wrap').isVisible()).toBe(true)
@@ -1607,7 +1667,7 @@ describe('RelayGateways', () => {
     expect(popEl()).toBeNull()
   })
 
-  it('3.2 HTTP 腿编辑态「保存并测试」：保存后链式调用既有体检端点', async () => {
+  it('3.2 SSH 腿编辑态「保存并测试」：保存后只调单腿探活端点（2026-11-30 裁决 A，不再跑全量体检）', async () => {
     const wrapper = await mountTopoPage()
     await cardOf(wrapper, 'jinan')
       .findAll('.leg-chip')
@@ -1618,7 +1678,13 @@ describe('RelayGateways', () => {
     await clickPopButton('保存并测试')
 
     expect(mockPut).toHaveBeenCalledTimes(1)
-    expect(mockGet).toHaveBeenCalledWith('/relay/health-check?region=jinan', { timeout: 180_000 })
+    expect(mockGet).toHaveBeenCalledWith(
+      '/relay/health-check/leg',
+      expect.objectContaining({ params: { region: 'jinan', leg: 'ssh' } }),
+    )
+    // 全量体检端点不再被链式调用
+    const fullCalls = (mockGet.mock.calls as [string][]).filter(([u]) => String(u).startsWith('/relay/health-check?'))
+    expect(fullCalls).toEqual([])
     expect(popEl()).toBeNull()
   })
 
@@ -1839,7 +1905,7 @@ describe('RelayGateways', () => {
     expect(mockRouterPush).toHaveBeenCalledWith({ path: '/nodes', query: { cluster_id: '11' } })
   })
 
-  it('3.7 新建走弹窗：虚线卡/页头/表格工具行三入口统一 openCreate，新建模式仅 2 必填', async () => {
+  it('3.7 新建走弹窗：虚线卡/页头两入口统一 openCreate，新建模式仅 2 必填', async () => {
     const wrapper = await mountTopoPage()
     await wrapper.find('.create-card').trigger('click')
     await flushPromises()
@@ -1859,13 +1925,17 @@ describe('RelayGateways', () => {
     await flushPromises()
     expect(wrapper.find('.modal-overlay').exists()).toBe(false)
 
-    // 表格视图工具行入口同样打开弹窗（草稿卡已移除，弹窗两视图共用）
+    // 页头唯一主 CTA 同样打开弹窗（旧 card-header 重复按钮已退役，弹窗两视图共用）
     await wrapper
-      .findAll('.view-toggle button')
+      .findAll('[data-seg-view]')
       .find((b) => b.text().includes('表格视图'))!
       .trigger('click')
     await flushPromises()
-    await wrapper.find('.card-header button').trigger('click')
+    await wrapper
+      .find('.page-header')
+      .findAll('button')
+      .find((b) => b.text().includes('新建区域'))!
+      .trigger('click')
     await flushPromises()
     expect(wrapper.find('.modal-overlay').exists()).toBe(true)
   })
