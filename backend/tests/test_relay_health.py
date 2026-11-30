@@ -122,7 +122,7 @@ def test_self_jump_node_ssh_leg_skipped(test_db, monkeypatch):
 
 
 def test_sampling_prefers_non_self_jump_node(test_db, monkeypatch):
-    """同集群既有自跳节点又有远端节点时，抽样应选远端节点——否则跳板问题被掩盖。"""
+    """全量探测下自跳节点跳过 SSH 腿（管理腿仍探测）、远端节点照常走跳板。"""
     import asyncio
 
     _seed_self_region(test_db)
@@ -148,6 +148,75 @@ def test_sampling_prefers_non_self_jump_node(test_db, monkeypatch):
 
     asyncio.run(relay_health.check_region("selfreg", db=test_db))
     assert probed == ["10.7.8.8"]  # 选中远端节点，而非自跳的 10.7.7.7
+
+
+@pytest.mark.asyncio
+async def test_seg3_probes_all_nodes_and_summary_counts(test_db, test_db_factory, monkeypatch):
+    """2026-11-30 用户裁决：正常节点也要可见——探测全部启用节点（原每集群抽 1 台），
+    摘要 = 「N/M 台正常」+ 失败节点点名。"""
+    test_db.add(RelayGateway(id=11, code="allreg", name="全量局",
+                             http_base_url="https://10.6.1.1:8443",
+                             ssh_jump="tunnel@10.6.1.1:22"))
+    test_db.add(Cluster(id=11, name="c11", region_code="allreg", status=1))
+    test_db.add(Node(id=11, cluster_id=11, ip="10.6.1.1", service_port=80,
+                     management_port=9180, ssh_port=22, edge_path="/e"))
+    test_db.add(Node(id=12, cluster_id=11, ip="10.6.2.2", service_port=80,
+                     management_port=9180, ssh_port=22, edge_path="/e"))
+    await test_db.commit()
+
+    probed: list[str] = []
+
+    async def ok(*args, **kwargs):
+        return None
+
+    async def mgmt(base_url, ip, mgmt_port, timeout):
+        probed.append(ip)
+        if ip == "10.6.2.2":
+            raise TimeoutError("timed out")
+
+    monkeypatch.setattr(relay_health, "_tcp_probe", _fake_probe(ok=True))
+    monkeypatch.setattr(relay_health, "_probe_node_mgmt_via_gateway", mgmt)
+    monkeypatch.setattr(relay_health, "_probe_node_ssh_via_jump", ok)
+
+    res = await relay_health.check_region("allreg", db=test_db)
+    seg3 = next(s for s in res["segments"] if s["name"] == "抽样节点两腿")
+    assert sorted(probed) == ["10.6.1.1", "10.6.2.2"]  # 两台都探测
+    assert len(seg3["nodes"]) == 2
+    assert seg3["ok"] is False
+    assert "1/2 台正常" in seg3["error"], seg3["error"]
+    assert "节点 10.6.2.2" in seg3["error"]
+
+
+def test_seg3_error_names_the_node(test_db, monkeypatch):
+    """段摘要报错必须带节点 IP（2026-11-30 实测：摘要只有「管理腿(经网关): timed out」，
+    无法定位是哪台节点；nodes[] 明细里有 IP 但摘要字符串没拼进去）。"""
+    import asyncio
+
+    async def _seed():
+        test_db.add(RelayGateway(id=9, code="errreg", name="错报局",
+                                 http_base_url="https://10.4.4.4:8443",
+                                 ssh_jump="tunnel@10.4.4.4:22"))
+        test_db.add(Cluster(id=9, name="c9", region_code="errreg", status=1))
+        test_db.add(Node(id=9, cluster_id=9, ip="10.4.4.4", service_port=80,
+                         management_port=9180, ssh_port=22, edge_path="/e"))
+        await test_db.commit()
+
+    asyncio.run(_seed())
+
+    async def ok(*args, **kwargs):
+        return None
+
+    async def mgmt_boom(base_url, ip, mgmt_port, timeout):
+        raise TimeoutError("timed out")
+
+    monkeypatch.setattr(relay_health, "_tcp_probe", _fake_probe(ok=True))
+    monkeypatch.setattr(relay_health, "_probe_node_mgmt_via_gateway", mgmt_boom)
+    monkeypatch.setattr(relay_health, "_probe_node_ssh_via_jump", ok)
+
+    res = asyncio.run(relay_health.check_region("errreg", db=test_db))
+    seg3 = next(s for s in res["segments"] if s["name"] == "抽样节点两腿")
+    assert seg3["ok"] is False
+    assert "10.4.4.4" in seg3["error"], seg3["error"]
 
 
 def test_normal_node_ssh_leg_still_probed(test_db, monkeypatch):
@@ -257,7 +326,6 @@ async def test_region_filter_and_all(test_db, test_db_factory, all_up, monkeypat
     one = await relay_health.check_region("luju", db=test_db)
     assert one["region"] == "luju"
 
-    monkeypatch.setattr(relay_health, "_sample_nodes", lambda nodes, limit=1: nodes[:1])
     everything = await relay_health.check_all(db=test_db)
     regions = {r["region"] for r in everything["regions"]}
     assert {"luju", "dead"} <= regions
@@ -323,14 +391,40 @@ async def test_check_all_ends_db_transaction_before_probe(test_db, test_db_facto
     assert all(v is False for v in seen.values())
 
 
+
+
 @pytest.mark.asyncio
-async def test_sampling_per_cluster(test_db, test_db_factory, all_up):
-    await _seed(test_db)
-    sampled = relay_health._sample_nodes(
-        [Node(id=1, cluster_id=1, ip="10.1.1.1", service_port=80, management_port=9180,
-              ssh_port=22, edge_path="/e"),
-         Node(id=2, cluster_id=2, ip="10.1.2.2", service_port=80, management_port=9180,
-              ssh_port=22, edge_path="/e")],
-        limit=1,
-    )
-    assert len(sampled) == 2  # 每集群一台 → 两集群各取一台
+async def test_check_leg_probes_only_requested_leg(test_db, test_db_factory, monkeypatch):
+    """腿 chip「保存并测试」只测自己那条腿（2026-11-30 用户裁决 A）：
+    leg=http → 只 TCP 探 http_base_url；leg=ssh → 只探 ssh_jump。不跑全量三段。"""
+    from app.services import relay_health as rh
+    from app.models.relay import RelayGateway
+
+    test_db.add(RelayGateway(id=21, code="legreg", name="单腿局",
+                             http_base_url="https://10.21.1.1:8443",
+                             ssh_jump="tunnel@10.21.2.2:2222"))
+    await test_db.commit()
+
+    seen: list[tuple[str, int, bool]] = []
+
+    async def probe(host, port, timeout, tls=False):
+        seen.append((host, port, tls))
+
+    monkeypatch.setattr(rh, "_tcp_probe", probe)
+
+    res = await rh.check_leg_region("legreg", "http", db=test_db)
+    assert res["ok"] is True and res["leg"] == "http"
+    assert seen == [("10.21.1.1", 8443, True)]  # 只探 HTTP 腿（https → TLS）
+
+    seen.clear()
+    res = await rh.check_leg_region("legreg", "ssh", db=test_db)
+    assert res["ok"] is True and res["leg"] == "ssh"
+    assert seen == [("10.21.2.2", 2222, False)]  # 只探 SSH 跳板
+
+    seen.clear()
+    res = await rh.check_leg_region("legreg", "bogus", db=test_db)
+    assert res["ok"] is False
+    assert seen == []  # 非法 leg 不探测
+
+    res = await rh.check_leg_region("missing", "http", db=test_db)
+    assert res["ok"] is False and "不存在" in res["error"]

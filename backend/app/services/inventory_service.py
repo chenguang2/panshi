@@ -42,7 +42,12 @@ _BACKUP_NAME_RE = re.compile(r"^host\.bak\.(\d{14})$")
 
 
 def _backup_dir() -> Path:
-    return _inventory_path().parent / "backups"
+    """备份目录：与 inventory 同级的 inventory_backups/（必须在 ansible/inventory/ 之外）。
+
+    ansible-runner 会把 private_data_dir/inventory 整目录（递归）当清单源自动加载，
+    host.bak.* 留在 inventory/ 内（含 backups/ 子目录）会被逐个解析：每轮 init/push
+    打一串「Failed to parse inventory」WARNING 并白耗解析时间（2026-11-30 实测）。"""
+    return _inventory_path().parent.parent / "inventory_backups"
 
 
 def _backup_file(name: str) -> Path:
@@ -337,17 +342,16 @@ def save_inventory(new_text: str) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
         if path.exists():
             ts = datetime.now().strftime("%Y%m%d%H%M%S")
-            # 备份移入 backups/ 子目录——inventory 目录会被 ansible-runner 整体当作
-            # inventory 源（-i <dir>），host.bak.* 留在同目录会被 Ansible 尝试解析，
-            # 产生 "Invalid host pattern 'all:'" 告警并可能污染主机清单。
-            backup_dir = path.parent / "backups"
+            backup_dir = _backup_dir()
             backup_dir.mkdir(parents=True, exist_ok=True)
-            # 自愈：把历史遗留在 inventory 目录的 host.bak.* 一并迁入
-            for legacy in path.parent.glob("host.bak.*"):
-                try:
-                    shutil.move(str(legacy), backup_dir / legacy.name)
-                except OSError:
-                    pass
+            # 自愈：把历史遗留在 inventory/ 根与旧 backups/ 子目录的 host.bak.* 一并迁入
+            # （旧落点 inventory/backups/ 仍在 runner 递归扫描范围内，2026-11-30 迁出）
+            for legacy_dir in (path.parent, path.parent / "backups"):
+                for legacy in legacy_dir.glob("host.bak.*"):
+                    try:
+                        shutil.move(str(legacy), backup_dir / legacy.name)
+                    except OSError:
+                        pass
             shutil.copy2(path, backup_dir / f"host.bak.{ts}")
             _rotate_backups(backup_dir, keep=_BACKUP_KEEP)
         fd, tmp_name = tempfile.mkstemp(dir=str(path.parent), prefix=".host.tmp")

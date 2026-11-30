@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>中继区域管理 · 方案 C 网关控制台感 — 磐石网关管理平台</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+.page-header h1 { font-size: 21px; }
+.ph-inline { flex-shrink: 0; white-space: nowrap; }
+.ph-lite { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.ph-lite b { font-family: var(--font-mono); color: var(--fg); font-weight: 600; }
+.ph-lite.lite-accent { border-color: oklch(56% 0.16 210 / 30%); background: var(--accent-bg); color: var(--accent); }
+.ph-lite.lite-accent b { color: var(--accent); }
+/* 指引横幅（真实页指引卡降为一行可折叠说明，不抢表格视觉） */
+.relay-guide { display: flex; align-items: center; gap: 8px; padding: 8px 14px; margin-bottom: 16px; border: 1px solid oklch(56% 0.16 210 / 25%); background: var(--accent-bg); border-radius: var(--radius-md); font-size: 12px; color: var(--muted); }
+.relay-guide b { color: var(--fg); }
+.relay-guide .g-link { color: var(--accent); cursor: pointer; white-space: nowrap; }
+/* 区域列：名称 + code mono 徽标 */
+.region-cell { display: inline-flex; align-items: center; gap: 8px; }
+.code-tag { font-family: var(--font-mono); font-size: 11px; background: oklch(56% 0.16 210 / 10%); color: var(--accent); border-radius: 4px; padding: 1px 6px; }
+/* 两腿列：HTTP/SSH 前缀标签 + mono 地址 */
+.legs-cell { display: flex; flex-direction: column; gap: 3px; }
+.leg-line { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+.leg-label { font-size: 10px; font-weight: 700; letter-spacing: .04em; color: var(--muted); background: var(--bg); border: 1px solid var(--border); border-radius: 3px; padding: 0 4px; line-height: 16px; flex-shrink: 0; }
+.leg-line .mono { font-family: var(--font-mono); font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 状态胶囊 */
+.pill { display: inline-flex; align-items: center; gap: 5px; padding: 1px 9px; border-radius: 10px; font-size: 11px; font-weight: 500; white-space: nowrap; }
+.pill .dot { width: 5px; height: 5px; border-radius: 50%; }
+.pill-ok { background: oklch(55% 0.15 145 / 12%); color: var(--success); }
+.pill-ok .dot { background: var(--success); }
+.pill-dim { background: var(--bg); color: var(--muted); border: 1px dashed var(--border); }
+.warn-tag { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 4px; background: oklch(70% 0.15 65 / 15%); color: oklch(58% 0.14 65); white-space: nowrap; }
+.pb-view { display: inline-block; font-size: 11px; color: var(--accent); cursor: pointer; text-decoration: underline; }
+.wl-row { display: flex; align-items: center; gap: 8px; font-size: 12px; padding: 2px 0; }
+.wl-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.wl-dot.ok { background: var(--success); }
+.wl-dot.off { background: var(--border); }
+.wl-tag { margin-left: auto; font-size: 11px; color: var(--muted); }
+.wl-legend { font-size: 11px; color: var(--muted); border-top: 1px solid var(--border); margin-top: 6px; padding-top: 6px; }
+.direct-note { font-size: 11px; color: var(--muted); opacity: .8; }
+/* 打开菜单的行提层 + 菜单 fixed 化由 JS 处理（外壳 overflow:hidden 会裁掉任何溢出内容，
+   与真实页 antd dropdown 传送 body 同思路：JS 以 fixed + 触发器坐标 + z 3000 呈现） */
+.l5-table tbody tr:has(.l5-menu.open) td { position: relative; }
+.l5-table-wrap:has(.l5-menu.open) { overflow: visible; }
+.l5-table-wrap:has(.l5-menu.open) { overflow: visible; }
+/* 健康 */
+.health-state { font-size: 12px; color: var(--muted); }
+.health-state.ok { color: var(--success); }
+.health-state.bad { color: var(--danger); }
+.health-time { font-family: var(--font-mono); font-size: 11px; color: var(--muted); opacity: .75; margin-left: 6px; }
+.c-mono { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+/* 视图切换 seg（nodes 分组|平铺同款解剖） */
+.seg { display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; flex-shrink: 0; }
+.seg-opt { padding: 4px 12px; font-size: 12px; color: var(--muted); cursor: pointer; }
+.seg-opt.on { background: var(--accent-bg); color: var(--accent); font-weight: 500; }
+/* 弹层表单（新建区域：真实页字段集简化代表） */
+.form-row { display: flex; gap: 16px; margin-bottom: 14px; }
+.field-inline { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.form-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+.required { color: var(--danger); }
+.form-input { height: 32px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); font-size: 12.5px; color: var(--fg); outline: none; width: 100%; font-family: var(--font-body); }
+.form-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+.form-hint { font-size: 11px; color: var(--muted); }
+.cred-row { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.cred-value { font-family: var(--font-mono); font-size: 14px; letter-spacing: .04em; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 14px; flex: 1; }
+
+/* ── 拓扑视图（RelayTopologyCard 五段横向流 1:1）── */
+.topo-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 16px; }
+.topo-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.th-left { display: inline-flex; align-items: center; gap: 8px; }
+.t-name { font-size: 13.5px; font-weight: 700; }
+.pencil-inline { font-style: normal; font-size: 11px; color: var(--muted); opacity: .6; cursor: pointer; }
+.hchip { font-size: 11px; padding: 1px 8px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); color: var(--muted); }
+.hchip.ok { color: var(--success); border-color: oklch(55% 0.15 145 / 30%); background: oklch(55% 0.15 145 / 10%); }
+.th-actions { display: inline-flex; align-items: center; gap: 6px; }
+.th-sub { padding: 6px 16px; font-size: 11.5px; color: var(--muted); border-bottom: 1px solid var(--border); font-family: var(--font-mono); }
+.th-sub b { color: var(--fg); }
+.th-sub b.ok { color: var(--success); }
+.th-sub b.no { color: var(--muted); }
+.th-sub .sep { margin: 0 6px; opacity: .5; }
+.th-sub .c-add { color: var(--accent); }
+.topo-body { display: grid; grid-template-columns: minmax(130px, 150px) minmax(170px, 230px) minmax(210px, 280px) minmax(190px, 300px) minmax(240px, 1fr); gap: 14px; padding: 14px 16px; align-items: stretch; }
+.tedge { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-width: 0; }
+.tedge::before { content: ''; position: absolute; left: -2px; right: 12px; top: 50%; height: 2px; background: oklch(70% 0.01 240); }
+.tedge::after { content: ''; position: absolute; right: 3px; top: 50%; transform: translateY(-50%); border-left: 9px solid oklch(70% 0.01 240); border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
+.tedge .leg-chip { position: relative; z-index: 1; background: var(--surface); }
+.tedge .leg-chip.dim { background: var(--bg); }
+.tcol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.tnode { position: relative; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+.tnode.editable { cursor: pointer; }
+.tnode.ghost { border-style: dashed; }
+.n-title { font-size: 12.5px; font-weight: 600; }
+.n-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.n-main { font-size: 12px; margin-top: 2px; }
+.pencil { position: absolute; top: 6px; right: 8px; font-style: normal; font-size: 10px; color: var(--accent); opacity: .7; }
+.leg-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; background: var(--bg); border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px; color: var(--fg); white-space: nowrap; overflow: hidden; }
+.leg-chip b { font-size: 11px; }
+.leg-chip.dim { color: var(--muted); border-style: dashed; }
+.st-ok { color: var(--success); }
+.cluster-card { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+.cc-head { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; margin-bottom: 4px; }
+.n-count { font-size: 11px; color: var(--muted); font-family: var(--font-mono); font-weight: 400; }
+.goto { margin-left: auto; font-size: 11px; color: var(--accent); font-style: normal; font-weight: 400; cursor: pointer; }
+.nrow { display: flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 12px; color: var(--fg); padding: 2px 0; }
+.nrow .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.nrow .dot.ok { background: var(--success); }
+.nrow .dot.off { background: var(--border); }
+.tag.dim { font-size: 10px; padding: 0 5px; border-radius: 3px; background: var(--bg); border: 1px solid var(--border); color: var(--muted); }
+.create-card { border: 1px dashed var(--border); border-radius: 10px; padding: 14px 16px; text-align: center; cursor: pointer; color: var(--muted); }
+.create-card b { color: var(--accent); font-size: 13px; }
+.create-card .steps { font-size: 11.5px; margin-top: 4px; }
+.create-card:hover { border-color: oklch(56% 0.16 210 / 40%); background: var(--accent-bg); }
+.code-tag.small { font-size: 10px; padding: 0 5px; }
+</style>
+</head>
+<body>
+<div class="app-layout">
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="sidebar-logo-icon">磐</div>
+    <span class="sidebar-logo-text">磐石</span>
+    <span class="sidebar-logo-version">v1.0</span>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">核心功能</div>
+      <a class="nav-item" href="#"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h5v5H3V3zm7 0h5v5h-5V3zM3 10h5v5H3v-5zm7 0h5v5h-5v-5z"/></svg><span>概览</span></a>
+      <a class="nav-item" href="clusters.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h14v5H2V3zm0 7h14v5H2v-5z"/></svg><span>集群管理</span></a>
+      <a class="nav-item" href="routes.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l5-7v5h9v4H7v5l-5-7z"/></svg><span>路由管理</span></a>
+      <a class="nav-item" href="upstreams.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v10M5 8l4 4 4-4M2 16h14"/></svg><span>上游管理</span></a>
+      <a class="nav-item" href="nodes.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3a2 2 0 110 4 2 2 0 010-4zM3.5 14a2 2 0 110-4 2 2 0 010 4zM14.5 14a2 2 0 110-4 2 2 0 010 4z"/></svg><span>节点管理</span></a>
+      <a class="nav-item" href="plugin-groups.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h5v5H3V3zm7 0h5v5h-5V3zM3 10h12v5H3v-5z"/></svg><span>插件组</span></a>
+      <a class="nav-item" href="plugin-metadata.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h8l3 3v9a1 1 0 01-1 1H5a1 1 0 01-1-1V4a1 1 0 011-1z"/><path d="M9 7v4M9 13v-1"/></svg><span>插件元数据</span></a>
+      <a class="nav-item" href="global-rules.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2l6 3v4c0 3-2.5 5.5-6 7-3.5-1.5-6-4-6-7V5l6-3z"/></svg><span>全局规则</span></a>
+      <a class="nav-item" href="static-resources.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3a1 1 0 011-1h6l4 4v10a1 1 0 01-1 1H6a1 1 0 01-1-1V3zM11 2v4h4"/></svg><span>静态资源</span></a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">证书管理</div>
+      <a class="nav-item" href="ca-certs.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="12.5" r="2.5"/><path d="M8 12.5h7M13 12.5v2.5M15 12.5v2.5"/></svg><span>CA 根证书</span></a>
+      <a class="nav-item" href="server-certs.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="10" height="8" rx="1"/><path d="M6.5 8V6a2.5 2.5 0 015 0v2"/></svg><span>服务器证书</span></a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">边缘网络</div>
+      <a class="nav-item" href="stream-proxies.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="2" width="12" height="4" rx="1"/><rect x="4" y="7" width="10" height="4" rx="1"/><rect x="5" y="12" width="8" height="4" rx="1"/></svg><span>四层代理</span></a>
+      <a class="nav-item" href="dns-udp-proxies.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="4" r="2"/><circle cx="4" cy="14" r="2"/><circle cx="14" cy="14" r="2"/><path d="M9 6v3M4 12l2-2M14 12l-2-2"/></svg><span>DNS代理[UDP]</span></a>
+      <a class="nav-item" href="dns-http-proxies.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="4" r="2"/><circle cx="4" cy="14" r="2"/><circle cx="14" cy="14" r="2"/><path d="M9 6v3M4 12l2-2M14 12l-2-2"/></svg><span>DNS代理[HTTP]</span></a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">系统管理</div>
+      <a class="nav-item" href="#"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="14" height="10" rx="1"/><path d="M6 16h6"/></svg><span>数据库管理</span></a>
+      <a class="nav-item" href="#"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2l5 3v6l-5 3-5-3V5l5-3z"/></svg><span>插件管理</span></a>
+      <a class="nav-item" href="audit-logs.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h12v12H3V3zm3 4h6M6 10h4"/></svg><span>审计日志</span></a>
+      <a class="nav-item" href="users.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9a3 3 0 100-6 3 3 0 000 6zM3 16c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg><span>用户管理</span></a>
+      <a class="nav-item" href="plugin-switches.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h8a4 4 0 010 8H5a4 4 0 010-8zM5 15a2 2 0 110-4 2 2 0 010 4z"/></svg><span>插件开关</span></a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">Edge功能</div>
+      <a class="nav-item" href="#"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2l7 7-7 7-7-7z"/></svg><span>Edge直连</span></a>
+      <a class="nav-item" href="#"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v10M5 8l4 4 4-4M2 16h14"/></svg><span>数据导入</span></a>
+      <a class="nav-item" href="#"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h8v8H5V7zM7 7V5h4v2"/></svg><span>工具箱</span></a>
+      <a class="nav-item" href="edge-autostart.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h8v10H5V4zM7 2h4v2H7V2zM8 9l2 1.5L8 12V9z"/></svg><span>自启动管理</span></a>
+      <a class="nav-item" href="#"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M4 10h10M4 14h6"/></svg><span>Ansible 主机清单</span></a>
+      <a class="nav-item" href="node-tasks.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="12" height="10" rx="1"/><path d="M6 8l2 2-2 2M10 12h3"/></svg><span>节点任务</span></a>
+      <a class="nav-item active" href="#"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="6"/><path d="M9 5v4l3 2"/></svg><span>中继区域管理</span></a>
+    </div>
+  </nav>
+</aside>
+<div class="main-area">
+<header class="top-header"><div class="top-header-breadcrumb"><a href="#">首页</a><span>/</span><span>中继区域管理</span></div><div class="top-header-actions"><div class="h-search"><input type="text" placeholder="搜索功能或页面..."><svg class="s-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div><div class="header-user"><div class="header-avatar">管</div><span>管理员</span></div></div></header>
+<div class="content-area">
+<!-- 页头：唯一主操作「新建区域」恒最右（#90）；徽标 = 挂接集群数 + 网关主机数（#92 补充维度，不重复 chips 状态总量） -->
+<div class="page-header" style="margin-bottom:16px;"><div><h1>中继区域管理<span class="ph-inline"><span class="ph-lite lite-accent"><b>2</b> 挂接集群</span><span class="ph-lite"><b>1</b> 网关主机</span></span></h1><p>维护各局中继网关注册信息：配置网关地址与 SSH 跳板后，该局节点的管理与数据通道将经由网关中转；未配置区域的集群按直连执行。</p></div><div class="page-header-actions"><button class="btn btn-secondary">全量体检</button><button class="btn btn-primary" id="btnCreate"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>新建区域</button></div></div>
+<!-- 指引横幅（真实页指引卡降为一行，可展开；不抢表格视觉） -->
+<div class="relay-guide"><b>哪些局需要建中继区域？—— 局内网络与平台不互通时</b><span>中继区域 = 一台「跳板网关机」的登记信息。建好并挂接到集群后，该集群的发布/节点任务经它两条腿进局。</span><span class="g-link" data-modal="mCreate">查看首次装机流程 →</span></div>
+<div class="l5-card">
+<!-- 工具条：搜索150 → seg(拓扑|表格) → spacer → 刷新 → 列配置
+     （状态维度由 chips 行承担 #85；拓扑视图为既有自定义视图，形态不变） -->
+<div class="l5-toolbar nowrap" style="gap:6px;"><div class="l5-search"><input type="text" style="width:150px" placeholder="搜索区域码 / 名称"><svg class="s-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div><div class="seg" id="viewSeg"><span class="seg-opt on" data-seg-view="topo">拓扑视图</span><span class="seg-opt" data-seg-view="table">表格视图</span></div><span class="t-spacer"></span><button class="tool-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 11-2.64-6.36"/><path d="M21 3v6h-6"/></svg>刷新</button><div class="pop-anchor"><button class="tool-btn" data-pop="popCol"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>列配置 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button><div class="l5-popover" id="popCol"><div class="pop-title">选择显示列 <span class="pop-note">序号列恒展示，不参与勾选</span></div><div class="l5-pop-label">显示字段</div><div class="l5-checks"><label class="l5-check"><input type="checkbox" checked>区域</label><label class="l5-check"><input type="checkbox" checked>网关两腿</label><label class="l5-check"><input type="checkbox" checked>状态</label><label class="l5-check"><input type="checkbox" checked>挂接集群</label><label class="l5-check"><input type="checkbox" checked>健康</label><label class="l5-check"><input type="checkbox" checked>更新时间</label><label class="l5-check"><input type="checkbox" checked>操作</label></div><hr class="pop-sep"><div class="pop-hint"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 8 22 12 18 16"/><polyline points="6 8 2 12 6 16"/><line x1="2" y1="12" x2="22" y2="12"/></svg><span>拖动表头右缘可调整列宽，拖动表头整格可调整列序</span></div><div class="pop-foot"><button class="btn btn-primary btn-sm">重置列宽</button></div></div></div></div>
+<!-- 状态 chips 行（#85）：启用/禁用 + 清单缺组专项，前端聚合（全量页） -->
+<div class="l5-chiprow"><span class="chiprow-label">状态</span><div class="f-chips"><span class="f-chip chip-status active">全部<span class="f-count">5</span></span><span class="f-chip chip-status">启用<span class="f-count">5</span></span><span class="f-chip chip-status empty">禁用<span class="f-count">0</span></span><span class="f-chip chip-status empty">清单缺组<span class="f-count">0</span></span></div><span class="t-spacer"></span></div>
+<!-- ═══ 视图分支 A：拓扑视图（真实页默认；RelayTopologyCard 五段横向流 1:1） ═══ -->
+<div id="viewTopo" style="padding: 4px 16px 16px;">
+  <div class="topo-card">
+    <div class="topo-head">
+      <div class="th-left"><span class="t-name">上海局 <i class="pencil-inline">✎</i></span><span class="code-tag">kjc</span><span class="pill pill-ok"><span class="dot"></span>启用</span><span class="hchip">未检测</span></div>
+      <div class="th-actions"><button class="btn btn-ghost btn-sm">测试</button><button class="btn btn-ghost btn-sm">下发配置</button><div class="menu-anchor"><button class="op-btn dots-trigger" data-menu-btn="mt0" title="更多操作" style="padding:0 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button><div class="l5-menu" id="mt0"><button class="mi"><span class="mi-main">编辑</span><span class="mi-sub">修改地址、账号与状态</span></button><button class="mi"><span class="mi-main">挂接集群</span><span class="mi-sub">把集群挂到本区域（含从其它区域改挂）</span></button><button class="mi"><span class="mi-main">初始化网关</span><span class="mi-sub">首次装机必做：写入 8443 监听（幂等可重复）</span></button><button class="mi"><span class="mi-main">配置跳板转发</span><span class="mi-sub">放行网关 sshd 转发（需 root，一次即可）</span></button><button class="mi"><span class="mi-main">查看配置</span><span class="mi-sub">预览将写入网关机的文件内容</span></button><button class="mi"><span class="mi-main">查看凭据</span><span class="mi-sub">查看网关机 SSH 口令（记录审计）</span></button><button class="mi"><span class="mi-main">禁用</span><span class="mi-sub">停止经网关中转，回退直连</span></button><hr class="menu-sep"><button class="mi danger"><span class="mi-main">删除</span><span class="mi-sub">已被 1 个集群挂接，先解挂再删除</span></button></div></div></div>
+    </div>
+    <div class="th-sub">白名单 <b>0</b>/<b>1</b> 已同步 · 上次下发 2026-11-10 13:50:00 <span class="sep">·</span>登记 <b class="ok">✓</b> 两腿 <b class="ok">✓</b> 初始化 <b class="no">○</b> 挂接 <b class="ok">✓</b> 下发 <b class="no">○</b> <span class="sep">·</span><span class="c-add">下一步：初始化网关</span></div>
+    <div class="topo-body">
+      <div class="tcol"><div class="tnode"><div class="n-title">中控平台</div><div class="n-sub">发布 · 任务发起方</div></div></div>
+      <div class="tedge"><span class="leg-chip"><b>SSH 跳板</b> <span class="c-mono">jboss@192.168.0.13</span> <span class="st-ok">✓</span></span></div>
+      <div class="tcol"><div class="tnode editable"><i class="pencil">✎ 就地编辑</i><div class="n-title">网关机 · 上海局 <span class="code-tag small">kjc</span></div><div class="n-main c-mono">jboss@192.168.0.13:22</div><div class="n-sub c-mono">/work/jboss/tunnel/openresty…/nginx</div></div></div>
+      <div class="tedge"><span class="leg-chip"><b>HTTP 腿</b> <span class="c-mono">http://192.168.0.13:8443</span></span><span class="leg-chip"><b>8443 白名单</b> 0 节点</span><span class="leg-chip dim">sshd PermitOpen · 未验证</span></div>
+      <div class="tcol tcol-clusters"><div class="cluster-card"><div class="cc-head">可监测 <span class="n-count">1 节点</span><i class="pencil-inline">✎</i><span class="goto">挂接/解挂 ›</span></div><div class="nrow"><span class="dot off"></span>192.168.100.42:16620 <span class="tag dim">未同步</span></div></div></div>
+    </div>
+  </div>
+  <div class="topo-card">
+    <div class="topo-head">
+      <div class="th-left"><span class="t-name">北京局 <i class="pencil-inline">✎</i></span><span class="code-tag">bj</span><span class="pill pill-ok"><span class="dot"></span>启用</span><span class="hchip ok">正常 · 2/2 腿</span></div>
+      <div class="th-actions"><button class="btn btn-ghost btn-sm">测试</button><button class="btn btn-ghost btn-sm">下发配置</button><div class="menu-anchor"><button class="op-btn dots-trigger" data-menu-btn="mt1" title="更多操作" style="padding:0 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button><div class="l5-menu" id="mt1"><button class="mi"><span class="mi-main">编辑</span><span class="mi-sub">修改地址、账号与状态</span></button><button class="mi"><span class="mi-main">挂接集群</span><span class="mi-sub">把集群挂到本区域（含从其它区域改挂）</span></button><button class="mi"><span class="mi-main">初始化网关</span><span class="mi-sub">首次装机必做：写入 8443 监听（幂等可重复）</span></button><button class="mi"><span class="mi-main">配置跳板转发</span><span class="mi-sub">放行网关 sshd 转发（需 root，一次即可）</span></button><button class="mi"><span class="mi-main">查看配置</span><span class="mi-sub">预览将写入网关机的文件内容</span></button><button class="mi"><span class="mi-main">查看凭据</span><span class="mi-sub">查看网关机 SSH 口令（记录审计）</span></button><button class="mi"><span class="mi-main">禁用</span><span class="mi-sub">停止经网关中转，回退直连</span></button><hr class="menu-sep"><button class="mi danger"><span class="mi-main">删除</span><span class="mi-sub">已被 1 个集群挂接，先解挂再删除</span></button></div></div></div>
+    </div>
+    <div class="th-sub">白名单 <b>3</b>/<b>4</b> 已同步 · 上次下发 2026-11-09 21:40:12 <span class="sep">·</span>登记 <b class="ok">✓</b> 两腿 <b class="ok">✓</b> 初始化 <b class="ok">✓</b> 挂接 <b class="ok">✓</b> 下发 <b class="ok">✓</b></div>
+    <div class="topo-body">
+      <div class="tcol"><div class="tnode"><div class="n-title">中控平台</div><div class="n-sub">发布 · 任务发起方</div></div></div>
+      <div class="tedge"><span class="leg-chip"><b>SSH 跳板</b> <span class="c-mono">jboss@192.168.0.13</span> <span class="st-ok">✓</span></span></div>
+      <div class="tcol"><div class="tnode editable"><i class="pencil">✎ 就地编辑</i><div class="n-title">网关机 · 北京局 <span class="code-tag small">bj</span></div><div class="n-main c-mono">jboss@192.168.0.13:22</div><div class="n-sub c-mono">/work/jboss/tunnel/openresty…/nginx</div></div></div>
+      <div class="tedge"><span class="leg-chip"><b>HTTP 腿</b> <span class="c-mono">http://192.168.0.13:8443</span> <span class="st-ok">✓</span></span><span class="leg-chip" style="cursor:pointer" data-pop="popWl" title="点击查看名单明细与操作"><b>8443 白名单</b> 3 节点 <span class="st-ok">✓</span></span><span class="leg-chip"><b>sshd PermitOpen</b> <span class="st-ok">✓</span></span><span class="pb-view">查看将写入内容</span><div class="l5-popover" id="popWl" style="width:280px"><div class="pop-title">8443 白名单 · 北京局</div><div class="wl-row"><span class="wl-dot ok"></span><span class="mono">192.168.0.13:16620</span><span class="wl-tag">已同步</span></div><div class="wl-row"><span class="wl-dot ok"></span><span class="mono">192.168.0.14:16620</span><span class="wl-tag">已同步</span></div><div class="wl-row"><span class="wl-dot ok"></span><span class="mono">192.168.0.15:16620</span><span class="wl-tag">已同步</span></div><div class="wl-row"><span class="wl-dot off"></span><span class="mono">192.168.0.24:16620</span><span class="wl-tag">已停用</span></div><div class="wl-legend">● 已同步　● 未下发　● 待移除/已停用（不进名单）</div><div class="pop-foot" style="display:flex;gap:6px"><button class="btn btn-secondary btn-sm" style="flex:1">查看将写入内容</button><button class="btn btn-primary btn-sm" style="flex:1">重新初始化白名单</button></div></div></div>
+      <div class="tcol tcol-clusters"><div class="cluster-card"><div class="cc-head">test-2 <span class="n-count">4 节点</span><i class="pencil-inline">✎</i><span class="goto">挂接/解挂 ›</span></div><div class="nrow"><span class="dot ok"></span>192.168.0.13:16620</div><div class="nrow"><span class="dot ok"></span>192.168.0.14:16620</div><div class="nrow"><span class="dot ok"></span>192.168.0.15:16620</div><div class="nrow"><span class="dot off"></span>192.168.0.24:16620 <span class="tag dim">未同步</span></div></div></div>
+    </div>
+  </div>
+  <div class="topo-card">
+    <div class="topo-head">
+      <div class="th-left"><span class="t-name">bbb <i class="pencil-inline">✎</i></span><span class="code-tag">aaa</span><span class="pill pill-ok"><span class="dot"></span>启用</span><span class="pill pill-dim">直连 · 无网关机</span></div>
+      <div class="th-actions"><button class="btn btn-ghost btn-sm">测试</button><div class="menu-anchor"><button class="op-btn dots-trigger" data-menu-btn="mt2" title="更多操作" style="padding:0 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button><div class="l5-menu" id="mt2"><button class="mi"><span class="mi-main">编辑</span><span class="mi-sub">登记两腿地址、账号与状态</span></button><button class="mi"><span class="mi-main">挂接集群</span><span class="mi-sub">把集群挂到本区域（含从其它区域改挂）</span></button><button class="mi"><span class="mi-main">查看凭据</span><span class="mi-sub">查看网关机 SSH 口令（记录审计）</span></button><button class="mi"><span class="mi-main">禁用</span><span class="mi-sub">停止经网关中转，回退直连</span></button><hr class="menu-sep"><button class="mi danger"><span class="mi-main">删除</span><span class="mi-sub">未被集群挂接时可删除</span></button></div></div></div>
+    </div>
+    <div class="topo-body">
+      <div class="tcol"><div class="tnode"><div class="n-title">中控平台</div><div class="n-sub">发布 · 任务发起方</div></div></div>
+      <div class="tedge"><span class="leg-chip dim">SSH 跳板 · 未登记</span></div>
+      <div class="tcol"><div class="tnode ghost"><div class="n-title" style="color: var(--muted)">未配置网关机</div><div class="n-sub">直连路径</div><div class="n-sub">登记 SSH 跳板即创建机器身份</div></div></div>
+      <div class="tedge"><span class="leg-chip dim">HTTP 腿 · 未配置</span><span class="leg-chip dim">直连</span></div>
+      <div class="tcol tcol-clusters"><div style="font-size: 12px; color: var(--muted)">未挂接集群</div></div>
+    </div>
+  </div>
+  <div class="create-card" id="btnCreateTopo"><b>新建区域</b><div class="steps">登记区域 → 登记网关机（SSH 跳板）→ 登记 HTTP 腿 → 初始化网关 → 集群挂接 → 下发配置（全程在本图完成，不进弹窗）</div></div>
+</div>
+<!-- ═══ 视图分支 B：表格视图（控制台列表语言） ═══ -->
+<div id="viewTable" style="display: none;">
+<div class="l5-table-wrap"><table class="l5-table" style="min-width:1265px"><colgroup><col style="width:45px"><col style="width:190px"><col style="width:300px"><col style="width:150px"><col style="width:80px"><col style="width:160px"><col style="width:160px"><col style="width:180px"></colgroup><thead><tr><th class="c-c">#</th><th class="resizable">区域</th><th class="resizable">网关两腿</th><th class="resizable">状态</th><th class="resizable">挂接</th><th class="resizable">健康</th><th class="resizable">更新时间</th><th class="resizable" style="text-align:right">操作</th></tr></thead><tbody>
+<tr class="au-row"><td class="c-c"><span class="c-idx">1</span></td><td><div class="region-cell"><span class="c-strong">中继区测试</span><span class="code-tag">areatest</span></div></td><td><div class="legs-cell"><span class="leg-line"><span class="leg-label">HTTP</span><span class="mono">http://192.168.0.13:8443</span></span><span class="leg-line"><span class="leg-label">SSH</span><span class="mono">jboss@192.168.0.13</span></span></div></td><td><span class="pill pill-ok"><span class="dot"></span>启用</span></td><td class="nw"><span class="c-mono">0</span></td><td class="nw"><span class="health-state">未检测</span></td><td class="nw"><span class="c-mono">2026-11-10 13:57:14</span></td><td class="nw"><div class="ops" style="justify-content:flex-end"><button class="op-btn" title="探测该区域两条腿，结果更新健康列">测试</button><button class="op-pub" title="把该局节点白名单推送到网关机；集群挂接、节点增删或启停后需要执行">下发配置</button><div class="menu-anchor"><button class="op-btn dots-trigger" data-menu-btn="mr0" title="更多操作" style="padding:0 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button><div class="l5-menu" id="mr0"><button class="mi"><span class="mi-main">编辑</span><span class="mi-sub">修改地址、账号与状态</span></button><button class="mi"><span class="mi-main">挂接集群</span><span class="mi-sub">把集群挂到本区域（含从其它区域改挂）；解挂在拓扑集群卡选「不挂接」</span></button><button class="mi"><span class="mi-main">初始化网关</span><span class="mi-sub">首次装机必做：写入 8443 监听（幂等可重复）</span></button><button class="mi"><span class="mi-main">配置跳板转发</span><span class="mi-sub">放行网关 sshd 转发（需 root，一次即可）</span></button><button class="mi"><span class="mi-main">查看配置</span><span class="mi-sub">预览将写入网关机的文件内容</span></button><button class="mi"><span class="mi-main">查看凭据</span><span class="mi-sub">查看网关机 SSH 口令（记录审计）</span></button><button class="mi"><span class="mi-main">禁用</span><span class="mi-sub">停止经网关中转，回退直连</span></button><hr class="menu-sep"><button class="mi danger"><span class="mi-main">删除</span><span class="mi-sub">未被集群挂接时可删除</span></button></div></div></div></td></tr>
+<tr class="au-row"><td class="c-c"><span class="c-idx">2</span></td><td><div class="region-cell"><span class="c-strong">上海局</span><span class="code-tag">kjc</span></div></td><td><div class="legs-cell"><span class="leg-line"><span class="leg-label">HTTP</span><span class="mono">http://192.168.0.13:8443</span></span><span class="leg-line"><span class="leg-label">SSH</span><span class="mono">jboss@192.168.0.13</span></span></div></td><td><span class="pill pill-ok"><span class="dot"></span>启用</span></td><td class="nw"><span class="c-mono">1</span></td><td class="nw"><span class="health-state">未检测</span></td><td class="nw"><span class="c-mono">2026-11-06 09:54:48</span></td><td class="nw"><div class="ops" style="justify-content:flex-end"><button class="op-btn" title="探测该区域两条腿，结果更新健康列">测试</button><button class="op-pub" title="把该局节点白名单推送到网关机；集群挂接、节点增删或启停后需要执行">下发配置</button><div class="menu-anchor"><button class="op-btn dots-trigger" data-menu-btn="mr1" title="更多操作" style="padding:0 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button><div class="l5-menu" id="mr1"><button class="mi"><span class="mi-main">编辑</span><span class="mi-sub">修改地址、账号与状态</span></button><button class="mi"><span class="mi-main">挂接集群</span><span class="mi-sub">把集群挂到本区域（含从其它区域改挂）；解挂在拓扑集群卡选「不挂接」</span></button><button class="mi"><span class="mi-main">初始化网关</span><span class="mi-sub">首次装机必做：写入 8443 监听（幂等可重复）</span></button><button class="mi"><span class="mi-main">配置跳板转发</span><span class="mi-sub">放行网关 sshd 转发（需 root，一次即可）</span></button><button class="mi"><span class="mi-main">查看配置</span><span class="mi-sub">预览将写入网关机的文件内容</span></button><button class="mi"><span class="mi-main">查看凭据</span><span class="mi-sub">查看网关机 SSH 口令（记录审计）</span></button><button class="mi"><span class="mi-main">禁用</span><span class="mi-sub">停止经网关中转，回退直连</span></button><hr class="menu-sep"><button class="mi danger"><span class="mi-main">删除</span><span class="mi-sub">已被 1 个集群挂接，先解挂再删除</span></button></div></div></div></td></tr>
+<tr class="au-row"><td class="c-c"><span class="c-idx">3</span></td><td><div class="region-cell"><span class="c-strong">北京局</span><span class="code-tag">bj</span></div></td><td><div class="legs-cell"><span class="leg-line"><span class="leg-label">HTTP</span><span class="mono">http://192.168.0.13:8443</span></span><span class="leg-line"><span class="leg-label">SSH</span><span class="mono">jboss@192.168.0.13</span></span></div></td><td><span class="pill pill-ok"><span class="dot"></span>启用</span></td><td class="nw"><span class="c-mono">1</span></td><td class="nw"><span class="health-state ok">正常 · 2/2 腿</span><span class="health-time">10:02:15</span></td><td class="nw"><span class="c-mono">2026-11-05 17:24:22</span></td><td class="nw"><div class="ops" style="justify-content:flex-end"><button class="op-btn" title="探测该区域两条腿，结果更新健康列">测试</button><button class="op-pub" title="把该局节点白名单推送到网关机；集群挂接、节点增删或启停后需要执行">下发配置</button><div class="menu-anchor"><button class="op-btn dots-trigger" data-menu-btn="mr2" title="更多操作" style="padding:0 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button><div class="l5-menu" id="mr2"><button class="mi"><span class="mi-main">编辑</span><span class="mi-sub">修改地址、账号与状态</span></button><button class="mi"><span class="mi-main">挂接集群</span><span class="mi-sub">把集群挂到本区域（含从其它区域改挂）；解挂在拓扑集群卡选「不挂接」</span></button><button class="mi"><span class="mi-main">初始化网关</span><span class="mi-sub">首次装机必做：写入 8443 监听（幂等可重复）</span></button><button class="mi"><span class="mi-main">配置跳板转发</span><span class="mi-sub">放行网关 sshd 转发（需 root，一次即可）</span></button><button class="mi"><span class="mi-main">查看配置</span><span class="mi-sub">预览将写入网关机的文件内容</span></button><button class="mi"><span class="mi-main">查看凭据</span><span class="mi-sub">查看网关机 SSH 口令（记录审计）</span></button><button class="mi"><span class="mi-main">禁用</span><span class="mi-sub">停止经网关中转，回退直连</span></button><hr class="menu-sep"><button class="mi danger"><span class="mi-main">删除</span><span class="mi-sub">已被 1 个集群挂接，先解挂再删除</span></button></div></div></div></td></tr>
+<tr class="au-row"><td class="c-c"><span class="c-idx">4</span></td><td><div class="region-cell"><span class="c-strong">bbb</span><span class="code-tag">aaa</span></div></td><td><div class="legs-cell"><span class="leg-line"><span class="leg-label">HTTP</span><span class="mono">http://192.168.0.13:8443</span></span><span class="leg-line"><span class="leg-label">SSH</span><span class="mono">jboss@192.168.0.13</span></span></div></td><td><span class="pill pill-ok"><span class="dot"></span>启用</span><span class="warn-tag" title="ansible 清单 inventory/gateways 缺该局主机组，初始化/下发会被前置拦截">清单缺组</span></td><td class="nw"><span class="c-mono">0</span></td><td class="nw"><span class="health-state bad">异常 · HTTP 不通</span><span class="health-time">10:05:40</span></td><td class="nw"><span class="c-mono">2026-11-10 14:01:26</span></td><td class="nw"><div class="ops" style="justify-content:flex-end"><button class="op-btn" title="探测该区域两条腿，结果更新健康列">测试</button><button class="op-pub" title="把该局节点白名单推送到网关机；集群挂接、节点增删或启停后需要执行">下发配置</button><div class="menu-anchor"><button class="op-btn dots-trigger" data-menu-btn="mr3" title="更多操作" style="padding:0 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button><div class="l5-menu" id="mr3"><button class="mi"><span class="mi-main">编辑</span><span class="mi-sub">修改地址、账号与状态</span></button><button class="mi"><span class="mi-main">挂接集群</span><span class="mi-sub">把集群挂到本区域（含从其它区域改挂）；解挂在拓扑集群卡选「不挂接」</span></button><button class="mi"><span class="mi-main">初始化网关</span><span class="mi-sub">首次装机必做：写入 8443 监听（幂等可重复）</span></button><button class="mi"><span class="mi-main">配置跳板转发</span><span class="mi-sub">放行网关 sshd 转发（需 root，一次即可）</span></button><button class="mi"><span class="mi-main">查看配置</span><span class="mi-sub">预览将写入网关机的文件内容</span></button><button class="mi"><span class="mi-main">查看凭据</span><span class="mi-sub">查看网关机 SSH 口令（记录审计）</span></button><button class="mi"><span class="mi-main">禁用</span><span class="mi-sub">停止经网关中转，回退直连</span></button><hr class="menu-sep"><button class="mi danger"><span class="mi-main">删除</span><span class="mi-sub">未被集群挂接时可删除</span></button></div></div></div></td></tr>
+<tr class="au-row"><td class="c-c"><span class="c-idx">5</span></td><td><div class="region-cell"><span class="c-strong">QQQ</span><span class="code-tag">qqq</span></div></td><td><div class="legs-cell"><span class="leg-line"><span class="leg-label">HTTP</span><span class="mono">http://192.168.0.13:8443</span></span><span class="leg-line"><span class="leg-label">SSH</span><span class="mono">jboss@192.168.0.13</span></span></div></td><td><span class="pill pill-ok"><span class="dot"></span>启用</span></td><td class="nw"><span class="c-mono">0</span></td><td class="nw"><span class="health-state">未检测</span></td><td class="nw"><span class="c-mono">2026-11-11 10:28:07</span></td><td class="nw"><div class="ops" style="justify-content:flex-end"><button class="op-btn" title="探测该区域两条腿，结果更新健康列">测试</button><button class="op-pub" title="把该局节点白名单推送到网关机；集群挂接、节点增删或启停后需要执行">下发配置</button><div class="menu-anchor"><button class="op-btn dots-trigger" data-menu-btn="mr4" title="更多操作" style="padding:0 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button><div class="l5-menu" id="mr4"><button class="mi"><span class="mi-main">编辑</span><span class="mi-sub">修改地址、账号与状态</span></button><button class="mi"><span class="mi-main">挂接集群</span><span class="mi-sub">把集群挂到本区域（含从其它区域改挂）；解挂在拓扑集群卡选「不挂接」</span></button><button class="mi"><span class="mi-main">初始化网关</span><span class="mi-sub">首次装机必做：写入 8443 监听（幂等可重复）</span></button><button class="mi"><span class="mi-main">配置跳板转发</span><span class="mi-sub">放行网关 sshd 转发（需 root，一次即可）</span></button><button class="mi"><span class="mi-main">查看配置</span><span class="mi-sub">预览将写入网关机的文件内容</span></button><button class="mi"><span class="mi-main">查看凭据</span><span class="mi-sub">查看网关机 SSH 口令（记录审计）</span></button><button class="mi"><span class="mi-main">禁用</span><span class="mi-sub">停止经网关中转，回退直连</span></button><hr class="menu-sep"><button class="mi danger"><span class="mi-main">删除</span><span class="mi-sub">未被集群挂接时可删除</span></button></div></div></div></td></tr>
+</tbody></table></div>
+<!-- 分页条：全量 5 区域（列表不分页，条数常显） -->
+<div class="l5-pager"><span class="p-info">共 <b>5</b> 个区域</span><span class="p-nav"></span></div>
+</div>
+<!-- /viewTable -->
+
+</div>
+</div>
+</div>
+
+<!-- ═══ 浮层：新建区域（真实页字段集：名称/区域码/两腿地址/SSH 账号/前缀） ═══ -->
+<div class="modal-overlay" id="mCreate"><div class="modal modal-wide" style="width:680px">
+  <div class="modal-header"><h2>新建区域</h2><button class="modal-close" data-close>&times;</button></div>
+  <div class="modal-body">
+    <div class="form-row">
+      <div class="field-inline"><label class="form-label">区域名称 <span class="required">*</span></label><input class="form-input" placeholder="上海局" /></div>
+      <div class="field-inline"><label class="form-label">区域码 <span class="required">*</span></label><input class="form-input" placeholder="kjc（小写字母数字）" /></div>
+    </div>
+    <div class="form-row">
+      <div class="field-inline"><label class="form-label">HTTP 管理腿 <span class="required">*</span></label><input class="form-input" placeholder="http://192.168.0.13:8443" /><span class="form-hint">平台经此地址访问网关 8443 管理面</span></div>
+      <div class="field-inline"><label class="form-label">SSH 跳板 <span class="required">*</span></label><input class="form-input" placeholder="jboss@192.168.0.13" /><span class="form-hint">ansible 经此跳板进局（用户@地址）</span></div>
+    </div>
+    <div class="form-row">
+      <div class="field-inline"><label class="form-label">SSH 用户</label><input class="form-input" placeholder="jboss" /></div>
+      <div class="field-inline" style="flex:0 0 120px"><label class="form-label">SSH 端口</label><input class="form-input" value="22" /></div>
+      <div class="field-inline"><label class="form-label">OpenResty 前缀</label><input class="form-input" placeholder="/work/jboss/tunnel/openresty-1.21.4.1/nginx" /></div>
+    </div>
+    <div class="form-row">
+      <div class="field-inline"><label class="form-label">SSH 口令</label><input class="form-input" type="password" placeholder="网关机口令（加密存储，不回显）" /></div>
+    </div>
+  </div>
+  <div class="modal-footer"><button class="btn btn-secondary" data-close>取消</button><button class="btn btn-primary">保存</button></div>
+</div></div>
+
+<!-- ═══ 浮层：查看凭据（真实页 credential modal 同构：口令 mono 展示 + 复制，记录审计） ═══ -->
+<div class="modal-overlay" id="mCred"><div class="modal" style="width:460px">
+  <div class="modal-header"><h2>查看凭据 — 上海局（kjc）</h2><button class="modal-close" data-close>&times;</button></div>
+  <div class="modal-body">
+    <div class="cred-row"><span class="cred-value">············</span><button class="btn btn-secondary btn-sm">复制</button></div>
+    <p class="form-hint" style="margin:10px 0 0">查看操作已记录审计日志。</p>
+  </div>
+  <div class="modal-footer"><button class="btn btn-secondary" data-close>关闭</button></div>
+</div></div>
+
+<div class="l5-prop-tag">方案 C · <b>网关控制台感</b></div>
+<script>
+(function(){
+  'use strict';
+  function closeAll(){ document.querySelectorAll('.l5-popover.open, .l5-menu.open').forEach(function(p){ p.classList.remove('open'); }); }
+  document.querySelectorAll('[data-pop]').forEach(function(btn){
+    btn.addEventListener('click', function(e){
+      e.stopPropagation();
+      var pop = document.getElementById(btn.getAttribute('data-pop'));
+      if(!pop) return;
+      var was = pop.classList.contains('open');
+      closeAll();
+      if(!was) pop.classList.add('open');
+    });
+  });
+  document.querySelectorAll('[data-menu-btn]').forEach(function(btn){
+    btn.addEventListener('click', function(e){
+      e.stopPropagation();
+      var menu = document.getElementById(btn.getAttribute('data-menu-btn'));
+      if(!menu) return;
+      var was = menu.classList.contains('open');
+      closeAll();
+      if(!was){
+        menu.classList.add('open');
+        // fixed 化（外壳 overflow:hidden 裁剪规避，同 antd dropdown 传送 body 思路）：
+        // 右对齐触发器、优先向上弹，视口内夹取
+        var r = btn.getBoundingClientRect();
+        menu.style.position = 'fixed';
+        menu.style.right = 'auto';
+        menu.style.left = Math.max(8, r.right - menu.offsetWidth) + 'px';
+        var top = r.top - menu.offsetHeight - 6;
+        if (top < 64) top = r.bottom + 6; // 向上放不下 → 向下
+        menu.style.top = top + 'px';
+        menu.style.zIndex = 3000;
+      }
+    });
+  });
+  document.addEventListener('click', closeAll);
+  document.querySelectorAll('.f-chip').forEach(function(el){
+    el.addEventListener('click', function(){
+      el.closest('.f-chips').querySelectorAll('.f-chip').forEach(function(o){ o.classList.remove('active'); });
+      el.classList.add('active');
+    });
+  });
+  document.querySelectorAll('[data-seg-view]').forEach(function(el){
+    el.addEventListener('click', function(){
+      el.closest('.seg').querySelectorAll('.seg-opt').forEach(function(o){ o.classList.remove('on'); });
+      el.classList.add('on');
+      var topo = el.getAttribute('data-seg-view') === 'topo';
+      document.getElementById('viewTopo').style.display = topo ? '' : 'none';
+      document.getElementById('viewTable').style.display = topo ? 'none' : '';
+    });
+  });
+  document.querySelectorAll('.mi:not(.danger)').forEach(function(mi){
+    mi.addEventListener('click', function(){
+      if (mi.textContent.indexOf('查看凭据') !== -1) { closeAll(); document.getElementById('mCred').classList.add('open'); }
+    });
+  });
+  document.getElementById('btnCreate').addEventListener('click', function(){ document.getElementById('mCreate').classList.add('open'); });
+  document.querySelectorAll('.modal-overlay').forEach(function(ov){
+    ov.addEventListener('click', function(e){
+      if (e.target === ov || e.target.closest('[data-close]')) ov.classList.remove('open');
+    });
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') document.querySelectorAll('.modal-overlay.open').forEach(function(ov){ ov.classList.remove('open'); });
+  });
+  document.querySelectorAll('a[href="#"]').forEach(function(a){ a.addEventListener('click', function(e){ e.preventDefault(); }); });
+})();
+</script>
+</body>
+</html>

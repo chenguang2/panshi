@@ -25,16 +25,24 @@
       </div>
       <div class="th-actions">
         <button
-          class="btn btn-secondary btn-sm"
+          class="btn btn-ghost btn-sm"
           title="探测该区域两条腿，结果更新体检徽章；直连区域测直连可达性"
           @click="emitTest"
         >
           测试
         </button>
+        <button
+          v-if="stage === 'steady'"
+          class="op-pub"
+          title="把该局节点白名单推送到网关机；集群挂接、节点增删或启停后需要执行"
+          @click="emitPush"
+        >
+          下发配置
+        </button>
         <a-dropdown :trigger="['click']">
-          <button class="btn btn-secondary btn-sm">更多 ▾</button>
+          <button class="action-trigger-btn" aria-label="更多操作"><StrokeIcon name="dots" /></button>
           <template #overlay>
-            <a-menu>
+            <a-menu class="l5-action-menu">
               <a-menu-item key="edit" @click="emitMenu('edit')">
                 <div class="menu-item-stack">
                   <span>编辑</span>
@@ -97,8 +105,13 @@
       <template v-if="stage === 'steady'">
         <template v-if="!gateway.push_drift">尚无成功下发记录</template>
         <template v-else>
-          白名单 <b>{{ gateway.enabled_node_count ?? 0 }}</b
-          >/<b>{{ gateway.total_node_count ?? 0 }}</b> 已同步
+          <template v-if="(gateway.enabled_node_count ?? 0) === 0"
+            >白名单 空 · 无启用节点<span class="sep">·</span>挂接集群并启用后下发</template
+          >
+          <template v-else
+            >白名单 <b>{{ gateway.enabled_node_count ?? 0 }}</b
+            >/<b>{{ gateway.total_node_count ?? 0 }}</b> 已同步</template
+          >
           <template v-if="driftAddedCount > 0"
             ><span class="sep">·</span><span class="c-add">{{ driftAddedCount }} 个未下发</span></template
           >
@@ -125,19 +138,7 @@
         </div>
       </div>
 
-      <div class="edge">
-        <span
-          v-if="httpConfigured"
-          class="leg-chip clickable"
-          title="点击编辑：发布、回滚等管理请求经它进入该局"
-          @click="emitLegClick('http', $event)"
-        >
-          <b>HTTP 腿</b> <span class="mono">{{ httpDisplay }}</span>
-          <span :class="httpSeg && !httpSeg.ok ? 'st-fail' : 'st-ok'">{{ legBadge(httpSeg) }}</span>
-        </span>
-        <span v-else class="leg-chip dim clickable" title="点击登记 HTTP 腿" @click="emitLegClick('http', $event)">
-          HTTP 腿 · 未配置
-        </span>
+      <div class="edge edge-ssh">
         <span
           v-if="sshConfigured"
           class="leg-chip clickable"
@@ -210,31 +211,76 @@
         <div v-else-if="stage === 'legs-partial'" class="node ghost">
           <div class="n-title muted">未配置网关机</div>
           <div class="n-sub">SSH 腿未登记 · 初始化不可用</div>
+          <div v-if="ghostFilledParts.length" class="n-sub ghost-filled">
+            已登记：{{ ghostFilledParts.join(' · ') }}（待 SSH 跳板地址）
+          </div>
         </div>
 
         <!-- fresh：两腿均空（直连形态 #11） -->
         <div v-else class="node ghost" title="登记两腿后此处显示网关机真实形态">
           <div class="n-title muted">未配置网关机</div>
           <div class="n-sub">直连路径</div>
+          <div v-if="ghostFilledParts.length" class="n-sub ghost-filled">
+            已登记：{{ ghostFilledParts.join(' · ') }}（待两腿地址）
+          </div>
         </div>
       </div>
 
       <div class="edge">
         <template v-if="stage === 'fresh'">
+          <span class="leg-chip dim clickable" title="点击登记 HTTP 腿" @click="emitLegClick('http', $event)">
+            HTTP 腿 · 未配置
+          </span>
           <span class="leg-chip dim">直连</span>
         </template>
         <template v-else>
           <span
-            class="leg-chip"
-            title="初始化/下发写入网关机 nginx 的节点白名单 map（edge_targets.conf）；✓ = 名单已同步（与当前节点一致）"
+            v-if="httpConfigured"
+            class="leg-chip clickable"
+            title="点击编辑：发布、回滚等管理请求经它进入该局"
+            @click="emitLegClick('http', $event)"
+          >
+            <b>HTTP 腿</b> <span class="mono">{{ httpDisplay }}</span>
+            <span :class="httpSeg && !httpSeg.ok ? 'st-fail' : 'st-ok'">{{ legBadge(httpSeg) }}</span>
+          </span>
+          <span v-else class="leg-chip dim clickable" title="点击登记 HTTP 腿" @click="emitLegClick('http', $event)">
+            HTTP 腿 · 未配置
+          </span>
+          <span
+            v-if="!whitelistStarted"
+            class="leg-chip dim"
+            title="白名单未开始：先挂接集群并启用节点，名单才有内容（挂接后此处可查看明细与重新初始化）"
+          >
+            8443 白名单 · 未开始
+          </span>
+          <span
+            v-else
+            class="leg-chip clickable"
+            title="点击查看名单明细与操作（查看将写入内容 / 重新初始化白名单）"
+            @click="emitWhitelistClick($event)"
           >
             <b>8443 白名单</b> {{ syncedCount }} 节点<span v-if="whitelistSynced" class="st-ok">✓</span>
           </span>
           <span
+            v-if="sshdChipState === 'ok'"
             class="leg-chip"
-            title="「配置跳板转发」以 root 写入 sshd drop-in（PermitOpen）；✓ = 体检证实经跳板转发可达"
+            title="✓ = 体检经跳板 SSH 转发探活成功（网关 sshd 已放行 TCP 转发 + PermitOpen）"
           >
-            <b>sshd PermitOpen</b><span v-if="sampleSeg?.ok" class="st-ok">✓</span>
+            <b>sshd PermitOpen</b><span class="st-ok">✓</span>
+          </span>
+          <span
+            v-else-if="sshdChipState === 'prohibited'"
+            class="leg-chip"
+            title="网关 sshd 禁 TCP 转发（体检报 administratively prohibited）：点下方「配置跳板转发」放行"
+          >
+            <b>sshd PermitOpen</b><span class="st-fail">✗</span>
+          </span>
+          <span
+            v-else
+            class="leg-chip dim"
+            title="未验证：点卡头「测试」跑一次体检即可确认（SSH 腿失败若因节点不可达则与此无关）"
+          >
+            sshd PermitOpen · 未验证
           </span>
           <!-- B″ 动作框（初始化网关同款语言：需要时出现、完成即隐）；确认/凭据摩擦由既有 handlePush / openSshdSetup 弹窗承担 -->
           <div v-if="showPushBox" class="push-box">
@@ -245,12 +291,18 @@
               <span v-if="driftRemovedCount" class="c-rm">{{ driftRemovedCount }} 个待移除</span>
             </div>
             <button
-              class="btn btn-primary btn-sm"
+              class="op-pub"
               title="把该局节点白名单推送到网关机（全量替换）；确认弹窗中可核对本次规模与漂移"
               @click="emitPush"
             >
               下发配置
             </button>
+            <span
+              class="pb-view"
+              title="预览将写入网关机的全部配置文件（8443 监听 / edge_targets.conf / nginx include）"
+              @click.stop="emitPreview"
+              >查看将写入内容</span
+            >
           </div>
           <div v-if="showSshdBox" class="push-box sshd">
             <div class="pb-title">跳板转发待配置 <span class="tag warn">体检证据</span></div>
@@ -293,6 +345,7 @@
             </span>
             <span v-if="nodeSkipped(node.ip)" class="tag skip">自跳直连</span>
             <span v-if="nodeHealthFail(node.ip)" class="tag gerr">✗</span>
+            <span v-if="nodeHealthOk(node.ip)" class="tag gok" title="最近一次体检：管理腿/SSH 腿均可达">✓</span>
           </div>
         </div>
         <div v-if="!topo && (gateway.attached_cluster_count || 0) > 0" class="degraded-hint">
@@ -310,6 +363,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import StrokeIcon from '@/components/StrokeIcon.vue'
 import {
   type RelayGateway,
   type RelayHealthResult,
@@ -342,6 +396,10 @@ const props = defineProps<{
 const emit = defineEmits<{
   test: []
   push: []
+  /** 打开 config-preview（查看将写入网关机的文件内容） */
+  preview: []
+  /** 打开 8443 白名单 popover（名单明细 + 查看内容 / 重新初始化） */
+  whitelist: [anchor: HTMLElement]
   /** 跳板转发动作框按钮 → 视图打开既有 root 凭据表单弹窗（openSshdSetup；「更多」菜单的 sshd 不经此） */
   sshd: []
   /** ready-init 框上「初始化网关」按钮 → 视图打开初始化轻确认 popover（「更多」菜单的 init 不经此） */
@@ -361,6 +419,11 @@ const emit = defineEmits<{
   /** 批次三草稿卡接线预留（草稿卡在视图层，本组件不触发） */
   create: []
 }>()
+
+const emitPreview = () => emit('preview')
+function emitWhitelistClick(e: MouseEvent) {
+  emit('whitelist', e.currentTarget as HTMLElement)
+}
 
 // ── 阶段机（单点派生：composables/useRelayTopology.ts；topo 优先，缺失回退列表行） ──
 const stageSource = computed<RelayStageSource>(() => props.topo ?? props.gateway)
@@ -401,6 +464,20 @@ const prefixTrunc = computed(() => {
 })
 
 /** 8443 白名单 chip 的节点数：拓扑明细优先（synced 计数），缺失回退列表行启用节点数 */
+/** 白名单是否已开始：挂接集群数为 0 时名单必然为空（用户裁决 2026-11-30：
+ *  白名单步骤在挂接集群之后，未挂接不得显示成「0 节点」伪状态） */
+const whitelistStarted = computed(() => attachedCount.value > 0)
+
+/** ghost 态已填项摘要（relay-region-list-console-restyle #3：先填网关机卡、后配腿的顺序下，
+ *  已保存的 SSH 账号/前缀不再被「未配置网关机」ghost 文案掩盖） */
+const ghostFilledParts = computed(() => {
+  const src = stageSource.value
+  const parts: string[] = []
+  if (src.ssh_user) parts.push('SSH 账号 ✓')
+  if (src.openresty_prefix) parts.push('OpenResty 前缀 ✓')
+  return parts
+})
+
 const syncedCount = computed(() => {
   if (props.topo) {
     return props.topo.clusters.reduce((acc, c) => acc + c.nodes.filter((n) => n.whitelist_state === 'synced').length, 0)
@@ -412,6 +489,19 @@ const syncedCount = computed(() => {
 const httpSeg = computed(() => props.health?.result.segments?.[0])
 const sshSeg = computed(() => props.health?.result.segments?.[1])
 const sampleSeg = computed(() => props.health?.result.segments?.[2])
+
+/** sshd PermitOpen 三态（2026-11-30 用户裁决）：
+ * ok = 段 3 存在「经跳板 SSH 转发探活成功」的节点（ssh_skipped 的自跳直连不算证据）；
+ * prohibited = 体检证据含 administratively prohibited（网关 sshd 禁转发，确凿）；
+ * 其余（未体检 / SSH 腿失败但归因节点侧）→ 未验证，不冒充结论 */
+const sshdChipState = computed<'ok' | 'prohibited' | 'unverified'>(() => {
+  const seg3 = props.health?.result?.segments?.[2] as
+    { ok?: boolean; error?: string; nodes?: { ok?: boolean; ssh_skipped?: boolean; error?: string }[] } | undefined
+  if (seg3?.nodes?.some((n) => n.ok && !n.ssh_skipped)) return 'ok'
+  const text = `${seg3?.error ?? ''}${(seg3?.nodes ?? []).map((n) => n.error ?? '').join('')}`
+  if (text.includes('administratively prohibited')) return 'prohibited'
+  return 'unverified'
+})
 /** 8443 白名单 ✓：steady 且已成功下发过（push_drift 非空）且零漂移；从未下发/有漂移不亮（漂移由 B″ 黄框报警） */
 const whitelistSynced = computed(
   () => stage.value === 'steady' && !!props.gateway.push_drift && driftAddedCount.value + driftRemovedCount.value === 0,
@@ -447,6 +537,11 @@ function healthEntry(ip: string) {
 
 function nodeSkipped(ip: string): boolean {
   return healthEntry(ip)?.ssh_skipped === true
+}
+
+function nodeHealthOk(ip: string): boolean {
+  const entry = healthEntry(ip)
+  return !!entry && entry.ok === true
 }
 
 function nodeHealthFail(ip: string): boolean {
@@ -650,10 +745,17 @@ function emitNodeBoxClick(e: MouseEvent) {
 
 /* 图体：平台 → 两腿 → 网关机 → 分发 → 集群们 */
 .topo-body {
-  display: flex;
+  /* 五列 grid 定宽（relay-region-list-console-restyle #5）：白名单列从 ~150 加宽到 280，
+     挂接集群列 minmax(300,1fr) —— 修复 push-box 虚线框被挤压、与左右贴边 */
+  display: grid;
+  /* 弹性五列（2026-11-30 用户实测：定宽 1300px+ 在窄窗必出横向滚动条，
+     且 edge 列内容远窄于列宽留下大片空白）：窄窗收缩至内容附近，宽窗恢复设计尺寸 */
+  grid-template-columns:
+    minmax(130px, 150px) minmax(170px, 230px) minmax(210px, 280px) minmax(190px, 300px)
+    minmax(240px, 1fr);
+  gap: 14px;
   align-items: stretch;
   padding: 22px 18px;
-  gap: 0;
   overflow-x: auto;
 }
 .col {
@@ -677,7 +779,11 @@ function emitNodeBoxClick(e: MouseEvent) {
 .node .n-title.muted {
   color: var(--muted);
 }
-.node .n-sub {
+.node .ghost-filled {
+  color: var(--success);
+  opacity: 0.9;
+}
+.n-sub {
   color: var(--muted);
   font-size: 11px;
   margin-top: 2px;
@@ -780,6 +886,16 @@ function emitNodeBoxClick(e: MouseEvent) {
 }
 /* B″ 动作框（2026-11-10）：分发边上「待下发 / 跳板转发待配置」——初始化网关同款语言
    （需要时出现、完成即隐）；确认与凭据摩擦由既有 handlePush / openSshdSetup 弹窗承担 */
+.pb-view {
+  display: inline-block;
+  font-size: 11px;
+  color: var(--accent);
+  cursor: pointer;
+  text-decoration: underline;
+}
+.pb-view:hover {
+  color: var(--accent-hover);
+}
 .push-box {
   position: relative;
   z-index: 1;
@@ -871,10 +987,8 @@ function emitNodeBoxClick(e: MouseEvent) {
 
 /* 集群列 */
 .col-clusters {
-  flex: 1 1 auto;
-  min-width: 330px;
-  max-width: 520px;
   gap: 12px;
+  min-width: 0;
 }
 .cluster-card {
   border: 1.5px solid var(--border-strong);
@@ -958,6 +1072,10 @@ function emitNodeBoxClick(e: MouseEvent) {
   background: oklch(50% 0.018 240 / 8%);
   color: var(--muted);
   font-weight: 400;
+}
+.tag.gok {
+  background: oklch(70% 0.15 150 / 14%);
+  color: var(--success);
 }
 .tag.gerr {
   background: oklch(60% 0.2 25 / 12%);

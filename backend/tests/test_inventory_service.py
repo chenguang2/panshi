@@ -185,24 +185,31 @@ class TestSaveInventory:
         save_inventory("all:\n  children: {}\n")
 
         assert inv_path.read_text(encoding="utf-8") == "all:\n  children: {}\n"
-        baks = sorted((inv_dir / "backups").glob("host.bak.*"))
+        # 备份目录必须在 ansible/inventory/ 之外（runner 递归扫描整个 inventory 目录，
+        # host.bak 留在里面会被当清单源解析——与 gateways.bak 同款根治，2026-11-30）
+        backup_dir = inv_dir.parent / "inventory_backups"
+        baks = sorted(backup_dir.glob("host.bak.*"))
         assert len(baks) == 1
         assert baks[0].read_text(encoding="utf-8") == "old: content\n"
+        # inventory 根与旧 backups/ 子目录都不残留
+        assert not list(inv_dir.glob("host.bak.*"))
+        assert not list((inv_dir / "backups").glob("host.bak.*"))
 
     def test_backup_rotation_keeps_newest_10(self, inv_env):
         inv_path, inv_dir = inv_env
         from app.services.inventory_service import save_inventory
 
+        backup_dir = inv_dir.parent / "inventory_backups"
+        backup_dir.mkdir(parents=True, exist_ok=True)
         inv_dir.mkdir(parents=True, exist_ok=True)
-        (inv_dir / "backups").mkdir(parents=True, exist_ok=True)
         inv_path.write_text("current\n", encoding="utf-8")
         # 预置 12 份旧备份（时间戳命名，字典序即时间序）
         for i in range(1, 13):
-            (inv_dir / "backups" / f"host.bak.2026010{i:02d}000000").write_text(f"bak{i}\n")
+            (backup_dir / f"host.bak.2026010{i:02d}000000").write_text(f"bak{i}\n")
 
         save_inventory("new\n")
 
-        baks = sorted((inv_dir / "backups").glob("host.bak.*"))
+        baks = sorted(backup_dir.glob("host.bak.*"))
         assert len(baks) == 10
         # 最旧的两份被删除
         names = [b.name for b in baks]
@@ -477,7 +484,7 @@ class TestListBackupsSavedAtUtc:
     def inv_env(self, tmp_path, monkeypatch):
         from app.services import ansible_service
 
-        backup_dir = tmp_path / "inventory" / "backups"
+        backup_dir = tmp_path / "inventory_backups"
         backup_dir.mkdir(parents=True)
         (backup_dir / "host.bak.20261027123532").write_text("all:\n", encoding="utf-8")
         monkeypatch.setattr(

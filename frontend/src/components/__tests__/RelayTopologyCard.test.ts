@@ -98,6 +98,27 @@ const HEALTH_FAIL: { checkedAt: string; result: RelayHealthResult } = {
   },
 }
 
+const HEALTH_MIXED: { checkedAt: string; result: RelayHealthResult } = {
+  checkedAt: '2026-11-06T01:12:00.000Z',
+  result: {
+    region: 'jinan',
+    ok: false,
+    segments: [
+      { name: '网关HTTP腿', ok: true, elapsed_ms: 5 },
+      { name: 'SSH跳板', ok: true, elapsed_ms: 6 },
+      {
+        name: '抽样节点两腿',
+        ok: false,
+        elapsed_ms: 10074,
+        nodes: [
+          { node: '10.10.2.1', ok: true },
+          { node: '10.10.2.2', ok: false, error: '管理腿(经网关): timed out' },
+        ],
+      },
+    ],
+  },
+}
+
 const HEALTH_SSHD_PROHIBITED: { checkedAt: string; result: RelayHealthResult } = {
   checkedAt: '2026-11-06T01:12:00.000Z',
   result: {
@@ -184,27 +205,50 @@ describe('useRelayTopology 阶段机派生（design D7 单点函数）', () => {
     expect(stageOf(source)).toBe(expected)
   })
 
-  it('nextStepOf 指引序列：登记 HTTP 腿→登记 SSH 跳板→补 SSH 账号→初始化网关→挂接集群→下发配置→已完成', () => {
-    expect(nextStepOf({}, 0, null)).toBe('登记 HTTP 腿')
+  it('nextStepOf 指引序列：登记 SSH 跳板→登记 HTTP 腿→补 SSH 账号→初始化网关→挂接集群→下发配置→已完成（2026-11-30 拓扑重排）', () => {
+    expect(nextStepOf({}, 0, null)).toBe('登记 SSH 跳板（网关机）')
     expect(nextStepOf({ http_base_url: 'http://10.10.1.1:8443' }, 0, null)).toBe('登记 SSH 跳板')
-    expect(nextStepOf({ ssh_jump: 'tunnel@10.10.1.1:22' }, 0, null)).toBe('补 SSH 账号')
-    expect(nextStepOf({ ssh_jump: 'tunnel@10.10.1.1:22', ssh_user: 'jboss' }, 0, null)).toBe('初始化网关')
-    // SSH-only 区域（有 ssh_jump 无 http）越过登记 HTTP 腿直达初始化
-    expect(nextStepOf({ ssh_jump: 't@10.10.1.1:22', ssh_user: 'jboss' }, 0, null)).toBe('初始化网关')
-    expect(nextStepOf({ last_pushed_at: '2026-11-05T10:22:00', ssh_jump: 't@h:22', ssh_user: 'j' }, 0, null)).toBe(
-      '挂接集群',
+    expect(nextStepOf({ ssh_jump: 'tunnel@10.10.1.1:22' }, 0, null)).toBe('登记 HTTP 腿')
+    expect(nextStepOf({ ssh_jump: 'tunnel@10.10.1.1:22', http_base_url: 'http://10.10.1.1:8443' }, 0, null)).toBe(
+      '补 SSH 账号',
     )
+    // SSH+账号齐、HTTP 未登记 → 指引补 HTTP 腿（初始化按钮不受 HTTP 门控，stage 仍 ready-init）
+    expect(nextStepOf({ ssh_jump: 't@10.10.1.1:22', ssh_user: 'jboss' }, 0, null)).toBe('登记 HTTP 腿')
     expect(
-      nextStepOf({ last_pushed_at: '2026-11-05T10:22:00', ssh_jump: 't@h:22', ssh_user: 'j' }, 2, {
-        added: ['1.1.1.1:1'],
-        removed: [],
-      }),
+      nextStepOf(
+        {
+          last_pushed_at: '2026-11-05T10:22:00',
+          ssh_jump: 't@h:22',
+          http_base_url: 'http://10.10.1.1:8443',
+          ssh_user: 'j',
+        },
+        0,
+        null,
+      ),
+    ).toBe('挂接集群')
+    expect(
+      nextStepOf(
+        {
+          last_pushed_at: '2026-11-05T10:22:00',
+          ssh_jump: 't@h:22',
+          http_base_url: 'http://10.10.1.1:8443',
+          ssh_user: 'j',
+        },
+        2,
+        { added: ['1.1.1.1:1'], removed: [] },
+      ),
     ).toBe('下发配置')
     expect(
-      nextStepOf({ last_pushed_at: '2026-11-05T10:22:00', ssh_jump: 't@h:22', ssh_user: 'j' }, 2, {
-        added: [],
-        removed: [],
-      }),
+      nextStepOf(
+        {
+          last_pushed_at: '2026-11-05T10:22:00',
+          ssh_jump: 't@h:22',
+          http_base_url: 'http://10.10.1.1:8443',
+          ssh_user: 'j',
+        },
+        2,
+        { added: [], removed: [] },
+      ),
     ).toBe('已完成')
   })
 
@@ -323,16 +367,17 @@ describe('RelayTopologyCard 图元渲染', () => {
 
   it('分发 chip ✓ 徽章：已同步零漂移 → 8443 chip ✓；体检抽样段通过 → sshd chip ✓', () => {
     const clean = mountCard({ ...BASE_GATEWAY, push_drift: { added: [], removed: [] } }, TOPO, HEALTH_OK)
-    // .edge 有两列（两腿列 / 分发列），取分发列
+    // .edge 两列：SSH 列 / 分发列（含 HTTP 腿 + 白名单/sshd chips），取分发列
     const distChips = clean.findAll('.edge')[1]!.findAll('.leg-chip')
-    expect(distChips[0]!.text()).toContain('✓')
     expect(distChips[1]!.text()).toContain('✓')
+    // HEALTH_OK 的 SSH 节点是 ssh_skipped（网关机自跳直连）——转发未被证实 → 未验证（2026-11-30 三态裁决）
+    expect(distChips[2]!.text()).toContain('未验证')
   })
 
   it('分发 chip ✓ 徽章边界：有漂移 / 从未下发 → 8443 chip 无 ✓；抽样段失败/未体检 → sshd chip 无 ✗（不冤枉 PermitOpen）', () => {
     const distChipsOf = (w: ReturnType<typeof mountCard>) => w.findAll('.edge')[1]!.findAll('.leg-chip')
     const drifted = distChipsOf(mountCard(BASE_GATEWAY, TOPO, HEALTH_OK))
-    expect(drifted[0]!.text()).not.toContain('✓')
+    expect(drifted[1]!.text()).not.toContain('✓')
     const neverPushed = distChipsOf(
       mountCard(
         { ...BASE_GATEWAY, push_drift: null, last_pushed_at: null },
@@ -340,7 +385,7 @@ describe('RelayTopologyCard 图元渲染', () => {
         HEALTH_OK,
       ),
     )
-    expect(neverPushed[0]!.text()).not.toContain('✓')
+    expect(neverPushed[1]!.text()).not.toContain('✓')
     const sampledFail = distChipsOf(mountCard(BASE_GATEWAY, TOPO, HEALTH_FAIL))
     expect(sampledFail[1]!.text()).not.toContain('✗')
     expect(distChipsOf(mountCard(BASE_GATEWAY, TOPO, null))[1]!.text()).not.toContain('✓')
@@ -421,7 +466,7 @@ describe('RelayTopologyCard 图元渲染', () => {
     expect(text).toContain('登记网关机两腿后可经中继进局')
     expect(text).toContain('当前按直连执行')
     expect(text).toContain('直连 · 无网关机')
-    expect(text).toContain('下一步：登记 HTTP 腿')
+    expect(text).toContain('下一步：登记 SSH 跳板（网关机）')
   })
 })
 
@@ -503,6 +548,62 @@ describe('RelayTopologyCard 动作 emit', () => {
 })
 
 describe('RelayTopologyCard 就地编辑入口 emit（批次三 popover 接线）', () => {
+  it('sshd PermitOpen chip 三态：经跳板探活成功 ✓ / prohibited 证据 ✗ / 未体检 未验证（2026-11-30 用户裁决）', () => {
+    const verified = mountCard(BASE_GATEWAY, TOPO, {
+      checkedAt: '2026-11-06T01:12:00.000Z',
+      result: {
+        region: 'jinan',
+        ok: true,
+        segments: [
+          { name: '网关HTTP腿', ok: true, elapsed_ms: 5 },
+          { name: 'SSH跳板', ok: true, elapsed_ms: 6 },
+          {
+            name: '抽样节点两腿',
+            ok: true,
+            elapsed_ms: 9,
+            nodes: [{ node: '10.10.2.2', ok: true }],
+          },
+        ],
+      },
+    })
+    expect(
+      verified
+        .findAll('.tag, .leg-chip')
+        .find((c) => c.text().includes('PermitOpen'))!
+        .text(),
+    ).toContain('✓')
+
+    const prohibited = mountCard(BASE_GATEWAY, TOPO, HEALTH_SSHD_PROHIBITED)
+    expect(prohibited.text()).toMatch(/sshd PermitOpen[^]*✗/)
+
+    const unverified = mountCard(BASE_GATEWAY, TOPO, null)
+    expect(unverified.text()).toContain('sshd PermitOpen · 未验证')
+  })
+
+  it('节点行健康标记对称：体检通过节点 ✓、失败节点 ✗（2026-11-30 用户裁决：正常的也要有对勾）', () => {
+    const wrapper = mountCard(BASE_GATEWAY, TOPO, HEALTH_MIXED)
+    const okTag = wrapper.findAll('.tag.gok')
+    const errTag = wrapper.findAll('.tag.gerr')
+    expect(okTag.length).toBe(1)
+    expect(errTag.length).toBe(1)
+  })
+
+  it('未挂接集群：8443 白名单 chip = dim「未开始」且不可点击（用户裁决：白名单在挂接集群之后）', async () => {
+    const wrapper = mountCard(BASE_GATEWAY, { ...TOPO, clusters: [] }, HEALTH_OK)
+    const chip = wrapper.findAll('.leg-chip').find((c) => c.text().includes('8443 白名单'))!
+    expect(chip.text()).toContain('未开始')
+    expect(chip.classes()).toContain('dim')
+    await chip.trigger('click')
+    expect(wrapper.emitted('whitelist')).toBeFalsy()
+  })
+
+  it('8443 白名单 chip 点击 emit whitelist（锚点元素透传，#4b 查看内容/重新初始化入口）', async () => {
+    const wrapper = mountCard(BASE_GATEWAY, TOPO, HEALTH_OK)
+    const chip = wrapper.findAll('.leg-chip').find((c) => c.text().includes('8443 白名单'))!
+    await chip.trigger('click')
+    expect(wrapper.emitted('whitelist')).toBeTruthy()
+  })
+
   it('两腿 chip 点击 emit leg-click（配置态与未配置 dim 态均可点，kind 区分 http/ssh）', async () => {
     const wrapper = mountCard(BASE_GATEWAY, TOPO, null)
     const chips = wrapper.findAll('.leg-chip')

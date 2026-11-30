@@ -18,7 +18,6 @@ from app.services.ansible_service import _relay_key_args
 
 _SEGMENT_TIMEOUT = 10.0
 _REGION_BUDGET = 60.0
-_SAMPLE_PER_CLUSTER = 1
 
 
 async def _tcp_probe(host: str, port: int, timeout: float, tls: bool = False) -> None:
@@ -36,19 +35,6 @@ async def _tcp_probe(host: str, port: int, timeout: float, tls: bool = False) ->
         await writer.wait_closed()
     except Exception:
         pass
-
-
-def _sample_nodes(nodes: list[Node], limit: int = _SAMPLE_PER_CLUSTER) -> list[Node]:
-    """每集群抽取 limit 台（默认 1），避免长耗时全量探测。"""
-    per_cluster: dict[int, int] = {}
-    picked: list[Node] = []
-    for n in nodes:
-        count = per_cluster.get(n.cluster_id, 0)
-        if count >= max(1, limit):
-            continue
-        per_cluster[n.cluster_id] = count + 1
-        picked.append(n)
-    return picked
 
 
 async def _probe_node_mgmt_via_gateway(base_url: str, ip: str, mgmt_port: int, timeout: float) -> None:
@@ -179,14 +165,13 @@ async def _probe_region(region: RelayGateway, nodes: list[Node]) -> dict:
     )
     segments.append(seg2)
 
-    # 段 3：抽样节点两腿（前两段失败时级联跳过）——节点端口从武清不可直探，
+    # 段 3：节点两腿探测（前两段失败时级联跳过）——节点端口从武清不可直探，
     # 经中继路径探测：管理腿走网关 HTTP（X-Edge-Target），SSH 腿走跳板 stdio 转发；
     # 两者均无需节点凭据（任何 HTTP 响应 / 转发建立成功即视为路径存活）。
+    # 2026-11-30 起探测全部启用节点（原每集群抽 1 台：正常节点无探测结果，用户无「对勾」可看；
+    # 部署规模 ≤18 集群×3 节点，60s 区域预算内全量并发探测无压力）。
     if seg2["ok"] and seg1["ok"]:
-        # 优先抽"真正走跳板"的节点：自跳节点不经过跳板，若抽到它会掩盖跳板本身的问题
-        # （跳板转发被拒等）。全部为自跳时才回退用全量。
-        candidates = [n for n in nodes if not jump_host or n.ip != jump_host] or nodes
-        samples = _sample_nodes(candidates)
+        samples = list(nodes)
 
         async def _probe_node(n: Node) -> dict:
             try:
@@ -223,8 +208,15 @@ async def _probe_region(region: RelayGateway, nodes: list[Node]) -> dict:
                 "nodes": node_results,
             }
             if not seg3_ok:
-                first_bad = next((r for r in node_results if not r["ok"]), None)
-                seg3["error"] = first_bad.get("error", "节点探测失败") if first_bad else "节点探测失败"
+                bads = [r for r in node_results if not r["ok"]]
+                passed = len(node_results) - len(bads)
+                # 摘要点名失败节点并带正常台数（2026-11-30 实测 + 用户裁决：正常的也要可见）
+                seg3["error"] = (
+                    f"{passed}/{len(node_results)} 台正常；"
+                    + "；".join(f"节点 {r['node']} {r['error']}" for r in bads)
+                    if bads
+                    else "节点探测失败"
+                )
         except asyncio.TimeoutError:
             seg3 = {
                 "name": "抽样节点两腿",
@@ -242,6 +234,44 @@ async def _probe_region(region: RelayGateway, nodes: list[Node]) -> dict:
         "segments": segments,
         "elapsed_ms": int((time.monotonic() - start) * 1000),
     }
+
+
+async def check_leg_region(region_code: str, leg: str, db: AsyncSession) -> dict:
+    """单腿探活（2026-11-30 用户裁决 A）：腿 chip「保存并测试」只测自己那条腿，
+    不跑全量三段、不触节点、不写体检快照（完整结果仍由卡头「测试」承担）。
+
+    http → TCP 探 http_base_url（https 叠加 TLS 握手）；ssh → TCP 探 ssh_jump host:port。"""
+    region = await _load_region(db, region_code)
+    if region is None:
+        return {"region": region_code, "leg": leg, "ok": False, "error": "区域不存在"}
+    if leg not in ("http", "ssh"):
+        return {"region": region_code, "leg": leg, "ok": False, "error": "leg 须为 http 或 ssh"}
+    await db.commit()  # 探测前结束读事务（AGENTS #29 同类）
+
+    start = time.monotonic()
+    try:
+        if leg == "http":
+            parsed = urlparse(region.http_base_url or "")
+            if not parsed.hostname:
+                return {"region": region_code, "leg": leg, "ok": False, "error": "未配置 http_base_url"}
+            await _tcp_probe(parsed.hostname, parsed.port or (443 if parsed.scheme == "https" else 80),
+                             _SEGMENT_TIMEOUT, tls=parsed.scheme == "https")
+        else:
+            jump = region.ssh_jump or ""
+            if ":" in jump.rsplit("@", 1)[-1]:
+                user_host, gw_port = jump.rsplit(":", 1)
+                gw_port = int(gw_port)
+            else:
+                user_host, gw_port = jump, 22
+            host = user_host.rsplit("@", 1)[-1] if user_host else ""
+            if not host:
+                return {"region": region_code, "leg": leg, "ok": False, "error": "未配置 ssh_jump"}
+            await _tcp_probe(host, gw_port, _SEGMENT_TIMEOUT)
+        return {"region": region_code, "leg": leg, "ok": True,
+                "elapsed_ms": int((time.monotonic() - start) * 1000)}
+    except Exception as e:
+        return {"region": region_code, "leg": leg, "ok": False,
+                "elapsed_ms": int((time.monotonic() - start) * 1000), "error": str(e) or type(e).__name__}
 
 
 async def check_region(region_code: str, db: AsyncSession) -> dict:

@@ -120,6 +120,14 @@ export function relayHealthCheck(region?: string) {
   })
 }
 
+/** 单腿探活（腿 chip「保存并测试」只测对应腿，不跑全量三段；2026-11-30 裁决 A） */
+export function probeRelayLeg(region: string, leg: 'http' | 'ssh') {
+  return api.get<{ region: string; leg: string; ok: boolean; elapsed_ms?: number; error?: string }>(
+    '/relay/health-check/leg',
+    { params: { region, leg } },
+  )
+}
+
 /** 只读预览该区域将写入网关机的配置文件内容（供界面复制 / ansible 不可用时手工配置）。 */
 export function getRelayConfigPreview(id: number) {
   return api.get<RelayConfigPreview>(`/relay/gateways/${id}/config-preview`)

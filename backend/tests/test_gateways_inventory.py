@@ -127,22 +127,30 @@ class TestRenderer:
         text = Path(gw_path).read_text(encoding="utf-8")
         assert text.startswith(gis.GENERATED_HEADER)
         assert stat.S_IMODE(os.stat(gw_path).st_mode) == 0o600
-        backups = list(Path(gw_path).parent.glob("gateways.bak.*"))
+        # 备份目录必须在 ansible/inventory/ 之外（ansible-runner 递归扫描 private_data_dir/inventory，
+        # 备份放里面会被当清单源解析——2026-11-30 实测每轮 WARNING + 白耗解析时间）
+        backup_dir = Path(gw_path).parent.parent / "inventory_backups"
+        backups = list(backup_dir.glob("gateways.bak.*"))
         assert len(backups) == 1
         assert "old: content" in backups[0].read_text(encoding="utf-8")
+        # inventory 根目录不残留备份
+        assert not list(Path(gw_path).parent.glob("gateways.bak.*"))
 
     def test_backup_rotation_keeps_recent_ten(self, gw_path, isolated_session):
         import asyncio
 
+        backup_dir = Path(gw_path).parent.parent / "inventory_backups"
+        backup_dir.mkdir(parents=True, exist_ok=True)
         _write(gw_path, "seed: legacy\n")
         for i in range(12):
-            Path(f"{gw_path}.bak.{i:019d}").write_text(str(i), encoding="utf-8")
+            (backup_dir / f"gateways.bak.{i:019d}").write_text(str(i), encoding="utf-8")
 
         async def run():
             gis.render_and_write([], orphan_groups=[], previous_text_path=gw_path)
 
         asyncio.run(run())
-        backups = sorted(Path(gw_path).parent.glob("gateways.bak.*"))
+        backup_dir = Path(gw_path).parent.parent / "inventory_backups"
+        backups = sorted(backup_dir.glob("gateways.bak.*"))
         assert len(backups) == 10
         # 最旧的被清掉
         assert "0" not in [b.suffix for b in backups]

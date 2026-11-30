@@ -61,6 +61,8 @@ export interface TopoPopoverConfig {
   altSave?: string
   /** 底部注记（HTML 片段，仅限本仓库常量文案，照 mockup 加粗强调） */
   note?: string
+  /** 正文 HTML（渲染在动作行之上；白名单明细等以内容为主体的 popover 用） */
+  bodyHtml?: string
   /** 无字段确认型的主按钮禁用（如无可挂接候选） */
   primaryDisabled?: boolean
   /** 动作区左侧链接（如「打开集群 ›」） */
