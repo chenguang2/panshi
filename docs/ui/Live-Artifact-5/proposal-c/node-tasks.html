@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>节点任务 · 方案 C 网关控制台感 — 磐石网关管理平台</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+.page-header h1 { font-size: 21px; }
+.ph-inline { flex-shrink: 0; white-space: nowrap; }
+.ph-lite { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.ph-lite b { font-family: var(--font-mono); color: var(--fg); font-weight: 600; }
+.ph-lite.lite-accent { border-color: oklch(56% 0.16 210 / 30%); background: var(--accent-bg); color: var(--accent); }
+.ph-lite.lite-accent b { color: var(--accent); }
+/* 结果列解剖（真实页 result-cell 同构）：状态胶囊 + 计数行 + 分段进度条 + 失败归因 */
+.result-cell { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.result-head { display: flex; align-items: center; gap: 8px; }
+.result-counts { font-size: 11px; color: var(--muted); font-family: var(--font-mono); white-space: nowrap; }
+.result-bar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--bg); }
+.result-bar .seg { height: 100%; }
+.seg-ok { background: var(--success); }
+.seg-bad { background: var(--danger); }
+.seg-run { background: var(--accent); }
+.seg-dim { background: var(--border); }
+.result-cause { font-size: 11px; color: var(--danger); opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.time-cell { display: flex; flex-direction: column; gap: 2px; }
+.time-main { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.time-duration { font-size: 11px; color: var(--muted); opacity: 0.75; font-family: var(--font-mono); }
+.time-live { font-size: 12px; color: var(--accent); font-family: var(--font-mono); }
+.nt-task-type { font-size: 12.5px; color: var(--fg); }
+/* 工具条文件入口（真实页 link-action 同构） */
+.nt-file-entry { display: inline-flex; align-items: center; gap: 4px; border: none; background: none; font-size: 12px; color: var(--muted); cursor: pointer; padding: 4px 6px; border-radius: 4px; }
+.nt-file-entry:hover { color: var(--accent); background: var(--accent-bg); }
+.nt-file-count { font-family: var(--font-mono); font-size: 11px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 0 5px; line-height: 14px; }
+.nt-bar-sep { width: 1px; height: 16px; background: var(--border); display: inline-block; margin: 0 4px; }
+/* 状态胶囊（TaskStatusTag 同族） */
+.pill { display: inline-flex; align-items: center; gap: 5px; padding: 1px 9px; border-radius: 10px; font-size: 11px; font-weight: 500; white-space: nowrap; }
+.pill .dot { width: 5px; height: 5px; border-radius: 50%; }
+.pill-ok { background: oklch(55% 0.15 145 / 12%); color: var(--success); }
+.pill-ok .dot { background: var(--success); }
+.pill-run { background: oklch(56% 0.16 210 / 12%); color: var(--accent); }
+.pill-run .dot { background: var(--accent); }
+.pill-warn { background: oklch(70% 0.15 65 / 15%); color: oklch(58% 0.14 65); }
+.pill-warn .dot { background: oklch(58% 0.14 65); }
+.pill-bad { background: oklch(58% 0.19 25 / 12%); color: var(--danger); }
+.pill-bad .dot { background: var(--danger); }
+.pill-dim { background: var(--bg); color: var(--muted); border: 1px solid var(--border); }
+.pill-dim .dot { background: var(--muted); }
+/* 详情日志抽屉与弹层（真实页 NodeTaskLogDrawer / modal-wide 同构） */
+.dw-row { display: flex; gap: 12px; margin-bottom: 10px; font-size: 12.5px; }
+.dw-row .k { min-width: 64px; color: var(--muted); flex-shrink: 0; }
+.log-box { font-family: var(--font-mono); font-size: 11.5px; line-height: 1.7; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; color: var(--fg); max-height: 320px; overflow: auto; }
+.log-line { white-space: pre-wrap; word-break: break-all; }
+.log-ok { color: var(--success); }
+.log-bad { color: var(--danger); }
+.log-dim { color: var(--muted); }
+.form-row { display: flex; gap: 16px; margin-bottom: 14px; }
+.field-inline { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.form-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+.required { color: var(--danger); }
+.form-input { height: 32px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); font-size: 12.5px; color: var(--fg); outline: none; width: 100%; font-family: var(--font-body); }
+.form-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+textarea.form-input { height: 76px; padding: 8px 10px; resize: vertical; line-height: 1.6; }
+.node-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.node-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 12px; font-size: 12px; background: var(--accent-bg); color: var(--accent); border: 1px solid oklch(56% 0.16 210 / 25%); cursor: pointer; }
+.node-chip.off { background: var(--surface); color: var(--muted); border-color: var(--border); }
+.file-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.file-table th { text-align: left; font-size: 11px; color: var(--muted); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+.file-table td { padding: 7px 8px; border-bottom: 1px solid var(--border); }
+.file-table .c-mono { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="app-layout">
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="sidebar-logo-icon">磐</div>
+    <span class="sidebar-logo-text">磐石</span>
+    <span class="sidebar-logo-version">v1.0</span>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">核心功能</div>
+      <a class="nav-item" href="#"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h5v5H3V3zm7 0h5v5h-5V3zM3 10h5v5H3v-5zm7 0h5v5h-5v-5z"/></svg><span>概览</span></a>
+      <a class="nav-item" href="clusters.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h14v5H2V3zm0 7h14v5H2v-5z"/></svg><span>集群管理</span></a>
+      <a class="nav-item" href="routes.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l5-7v5h9v4H7v5l-5-7z"/></svg><span>路由管理</span></a>
+      <a class="nav-item" href="upstreams.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v10M5 8l4 4 4-4M2 16h14"/></svg><span>上游管理</span></a>
+      <a class="nav-item" href="nodes.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3a2 2 0 110 4 2 2 0 010-4zM3.5 14a2 2 0 110-4 2 2 0 010 4zM14.5 14a2 2 0 110-4 2 2 0 010 4z"/></svg><span>节点管理</span></a>
+      <a class="nav-item" href="plugin-groups.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h5v5H3V3zm7 0h5v5h-5V3zM3 10h12v5H3v-5z"/></svg><span>插件组</span></a>
+      <a class="nav-item" href="plugin-metadata.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h8l3 3v9a1 1 0 01-1 1H5a1 1 0 01-1-1V4a1 1 0 011-1z"/><path d="M9 7v4M9 13v-1"/></svg><span>插件元数据</span></a>
+      <a class="nav-item" href="global-rules.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2l6 3v4c0 3-2.5 5.5-6 7-3.5-1.5-6-4-6-7V5l6-3z"/></svg><span>全局规则</span></a>
+      <a class="nav-item" href="static-resources.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3a1 1 0 011-1h6l4 4v10a1 1 0 01-1 1H6a1 1 0 01-1-1V3zM11 2v4h4"/></svg><span>静态资源</span></a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">证书管理</div>
+      <a class="nav-item" href="ca-certs.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="12.5" r="2.5"/><path d="M8 12.5h7M13 12.5v2.5M15 12.5v2.5"/></svg><span>CA 根证书</span></a>
+      <a class="nav-item" href="server-certs.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="10" height="8" rx="1"/><path d="M6.5 8V6a2.5 2.5 0 015 0v2"/></svg><span>服务器证书</span></a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">边缘网络</div>
+      <a class="nav-item" href="stream-proxies.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="2" width="12" height="4" rx="1"/><rect x="4" y="7" width="10" height="4" rx="1"/><rect x="5" y="12" width="8" height="4" rx="1"/></svg><span>四层代理</span></a>
+      <a class="nav-item" href="dns-udp-proxies.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="4" r="2"/><circle cx="4" cy="14" r="2"/><circle cx="14" cy="14" r="2"/><path d="M9 6v3M4 12l2-2M14 12l-2-2"/></svg><span>DNS代理[UDP]</span></a>
+      <a class="nav-item" href="dns-http-proxies.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="4" r="2"/><circle cx="4" cy="14" r="2"/><circle cx="14" cy="14" r="2"/><path d="M9 6v3M4 12l2-2M14 12l-2-2"/></svg><span>DNS代理[HTTP]</span></a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">系统管理</div>
+      <a class="nav-item" href="#"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="14" height="10" rx="1"/><path d="M6 16h6"/></svg><span>数据库管理</span></a>
+      <a class="nav-item" href="#"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2l5 3v6l-5 3-5-3V5l5-3z"/></svg><span>插件管理</span></a>
+      <a class="nav-item" href="audit-logs.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h12v12H3V3zm3 4h6M6 10h4"/></svg><span>审计日志</span></a>
+      <a class="nav-item" href="users.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9a3 3 0 100-6 3 3 0 000 6zM3 16c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg><span>用户管理</span></a>
+      <a class="nav-item" href="plugin-switches.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h8a4 4 0 010 8H5a4 4 0 010-8zM5 15a2 2 0 110-4 2 2 0 010 4z"/></svg><span>插件开关</span></a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">Edge功能</div>
+      <a class="nav-item" href="#"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2l7 7-7 7-7-7z"/></svg><span>Edge直连</span></a>
+      <a class="nav-item" href="#"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v10M5 8l4 4 4-4M2 16h14"/></svg><span>数据导入</span></a>
+      <a class="nav-item" href="#"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h8v8H5V7zM7 7V5h4v2"/></svg><span>工具箱</span></a>
+      <a class="nav-item" href="edge-autostart.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h8v10H5V4zM7 2h4v2H7V2zM8 9l2 1.5L8 12V9z"/></svg><span>自启动管理</span></a>
+      <a class="nav-item" href="#"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M4 10h10M4 14h6"/></svg><span>Ansible 主机清单</span></a>
+      <a class="nav-item active" href="#"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="12" height="10" rx="1"/><path d="M6 8l2 2-2 2M10 12h3"/></svg><span>节点任务</span></a>
+      <a class="nav-item" href="#"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="6"/><path d="M9 5v4l3 2"/></svg><span>中继区域管理</span></a>
+    </div>
+  </nav>
+</aside>
+<div class="main-area">
+<header class="top-header"><div class="top-header-breadcrumb"><a href="#">首页</a><span>/</span><span>节点任务</span></div><div class="top-header-actions"><div class="h-search"><input type="text" placeholder="搜索功能或页面..."><svg class="s-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div><div class="header-user"><div class="header-avatar">管</div><span>管理员</span></div></div></header>
+<div class="content-area">
+<!-- 页头：唯一主操作「新建任务」恒最右（#90）；徽标 = 涉及集群数（状态维度归 chips 行，不重复 #92） -->
+<div class="page-header" style="margin-bottom:20px;"><div><h1>节点任务<span class="ph-inline"><span class="ph-lite lite-accent"><b>4</b> 涉及集群</span><span class="ph-lite"><b>1</b> 进行中</span></span></h1><p>跨集群查看和管理节点运维任务（安装/升级/启动/停止等），支持取消与重试</p></div><div class="page-header-actions"><button class="btn btn-primary" id="btnCreate"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>新建任务</button></div></div>
+<div class="l5-card">
+<!-- 工具条：搜索150 → 分组104 → 集群120 → 类型104 → 时间104 → spacer → 暂存文件/任务源文件 → 刷新 → 列配置
+     （filter-architecture #85-⑥ 口径；文件入口为页面级辅助入口，置于工具条右簇） -->
+<div class="l5-toolbar nowrap" style="gap:6px;"><div class="l5-search"><input type="text" style="width:150px" placeholder="搜索任务号 / 节点 IP / 命令"><svg class="s-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div><select class="l5-select" style="width:104px"><option>全部分组</option><option>生产</option><option>未分组</option></select><select class="l5-select" style="width:120px"><option>全部集群</option><option>test</option><option>jd</option></select><select class="l5-select" style="width:104px"><option>全部类型</option></select><select class="l5-select" style="width:104px"><option>全部时间</option><option>近 24 小时</option><option>近 7 天</option></select><span class="t-spacer"></span><button class="nt-file-entry" data-modal="mStaged">暂存文件 <span class="nt-file-count">2</span></button><button class="nt-file-entry" data-modal="mTaskFiles">任务源文件 <span class="nt-file-count">3</span></button><span class="nt-bar-sep" aria-hidden="true"></span><button class="tool-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 11-2.64-6.36"/><path d="M21 3v6h-6"/></svg>刷新</button><div class="pop-anchor"><button class="tool-btn" data-pop="popCol"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>列配置 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button><div class="l5-popover" id="popCol"><div class="pop-title">选择显示列 <span class="pop-note">序号列恒展示，不参与勾选</span></div><div class="l5-pop-label">显示字段</div><div class="l5-checks"><label class="l5-check"><input type="checkbox" checked>任务类型</label><label class="l5-check"><input type="checkbox" checked>集群</label><label class="l5-check"><input type="checkbox" checked>结果</label><label class="l5-check"><input type="checkbox" checked>时间</label><label class="l5-check"><input type="checkbox" checked>操作</label></div><div class="l5-pop-label">搜索</div><div class="l5-checks"><label class="l5-check"><input type="checkbox" checked>显示搜索框</label></div><hr class="pop-sep"><div class="pop-hint"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 8 22 12 18 16"/><polyline points="6 8 2 12 6 16"/><line x1="2" y1="12" x2="22" y2="12"/></svg><span>拖动表头右缘可调整列宽，拖动表头整格可调整列序</span></div><div class="pop-foot"><button class="btn btn-primary btn-sm">重置列宽</button></div></div></div></div>
+<!-- 状态 chips 行（filter-architecture #85）：8 态全量呈现，0 项淡显；点击即筛 -->
+<div class="l5-chiprow"><span class="chiprow-label">状态</span><div class="f-chips"><span class="f-chip chip-status active">全部<span class="f-count">6</span></span><span class="f-chip chip-status">待执行<span class="f-count">1</span></span><span class="f-chip chip-status">执行中<span class="f-count">1</span></span><span class="f-chip chip-status">成功<span class="f-count">1</span></span><span class="f-chip chip-status">部分成功<span class="f-count">1</span></span><span class="f-chip chip-status">失败<span class="f-count">1</span></span><span class="f-chip chip-status">已取消<span class="f-count">1</span></span><span class="f-chip chip-status empty">跳过<span class="f-count">0</span></span></div><span class="t-spacer"></span></div>
+<!-- 批量条（has-sel 态样张）：仅「批量删除」（真实页能力集）+ 取消选择 -->
+<div class="l5-batchbar has-sel" id="batchBar"><span class="b-count">已选 2 项</span><span class="b-sep"></span><button class="btn btn-danger btn-sm"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg> 批量删除</button><span class="b-spacer"></span><button class="btn btn-secondary btn-sm">取消选择</button></div>
+<div class="l5-table-wrap"><table class="l5-table" style="min-width:1164px"><colgroup><col style="width:34px"><col style="width:45px"><col style="width:170px"><col style="width:150px"><col style="width:445px"><col style="width:210px"><col style="width:110px"></colgroup><thead><tr><th class="cbx c-c"><input type="checkbox" id="selAll"></th><th class="c-c">#</th><th class="resizable">任务类型</th><th class="resizable">集群</th><th class="resizable">结果</th><th class="resizable">时间</th><th class="resizable" style="text-align:right">操作</th></tr></thead><tbody>
+<tr data-row><td class="cbx c-c"><input type="checkbox" class="row-cb"></td><td class="c-c"><span class="c-idx">1</span></td><td><span class="nt-task-type" title="任务 #1 · admin 创建">命令执行</span></td><td class="nw"><span class="c-strong">test</span></td><td><div class="result-cell"><div class="result-head"><span class="pill pill-ok"><span class="dot"></span>成功</span><span class="result-counts">成功 3 · 失败 0</span></div><div class="result-bar"><span class="seg seg-ok" style="width:100%"></span></div></div></td><td><div class="time-cell"><span class="time-main">2026-11-11 09:12:11</span><span class="time-duration">32s</span></div></td><td class="nw"><div class="ops" style="justify-content:flex-end"><button class="op-btn" data-modal="mLog">详情</button><div class="menu-anchor"><button class="op-btn dots-trigger" data-menu-btn="mt0" title="更多操作" style="padding:0 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button><div class="l5-menu" id="mt0"><hr class="menu-sep"><button class="mi danger"><span class="mi-main">删除</span><span class="mi-sub">删任务记录与日志，不影响节点已执行结果</span></button></div></div></div></td></tr>
+<tr data-row><td class="cbx c-c"><input type="checkbox" class="row-cb" checked></td><td class="c-c"><span class="c-idx">2</span></td><td><span class="nt-task-type" title="任务 #2 · admin 创建">安装 Edge</span></td><td class="nw"><span class="c-strong">test</span></td><td><div class="result-cell"><div class="result-head"><span class="pill pill-run"><span class="dot"></span>执行中</span><span class="result-counts">成功 2 · 失败 0</span></div><div class="result-bar"><span class="seg seg-ok" style="width:66%"></span><span class="seg seg-run" style="width:34%"></span></div></div></td><td><div class="time-cell"><span class="time-live">进行中 · 已用时 1m32s</span></div></td><td class="nw"><div class="ops" style="justify-content:flex-end"><button class="op-btn" data-modal="mLog">详情</button><div class="menu-anchor"><button class="op-btn dots-trigger" data-menu-btn="mt1" title="更多操作" style="padding:0 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button><div class="l5-menu" id="mt1"><button class="mi"><span class="mi-main">取消</span><span class="mi-sub">终止进程链：已开始节点记已取消，未开始记跳过</span></button><hr class="menu-sep"></div></div></div></td></tr>
+<tr data-row><td class="cbx c-c"><input type="checkbox" class="row-cb" checked></td><td class="c-c"><span class="c-idx">3</span></td><td><span class="nt-task-type" title="任务 #3 · admin 创建">状态查询</span></td><td class="nw"><span class="c-strong">jd</span></td><td><div class="result-cell"><div class="result-head"><span class="pill pill-warn"><span class="dot"></span>部分成功</span><span class="result-counts">成功 2 · 失败 1</span></div><div class="result-bar"><span class="seg seg-ok" style="width:66%"></span><span class="seg seg-bad" style="width:34%"></span></div><div class="result-cause" title="10.99.9.9 连接超时">10.99.9.9 连接超时</div></div></td><td><div class="time-cell"><span class="time-main">2026-11-10 17:04:05</span><span class="time-duration">1m02s</span></div></td><td class="nw"><div class="ops" style="justify-content:flex-end"><button class="op-btn" data-modal="mLog">详情</button><div class="menu-anchor"><button class="op-btn dots-trigger" data-menu-btn="mt2" title="更多操作" style="padding:0 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button><div class="l5-menu" id="mt2"><button class="mi"><span class="mi-main">重试</span><span class="mi-sub">只重跑失败节点；上次日志归档保留</span></button><hr class="menu-sep"><button class="mi danger"><span class="mi-main">删除</span><span class="mi-sub">删任务记录与日志，不影响节点已执行结果</span></button></div></div></div></td></tr>
+<tr data-row><td class="cbx c-c"><input type="checkbox" class="row-cb"></td><td class="c-c"><span class="c-idx">4</span></td><td><span class="nt-task-type" title="任务 #4 · admin 创建">启动</span></td><td class="nw"><span class="c-strong">app</span></td><td><div class="result-cell"><div class="result-head"><span class="pill pill-bad"><span class="dot"></span>失败</span><span class="result-counts">成功 0 · 失败 3</span></div><div class="result-bar"><span class="seg seg-bad" style="width:100%"></span></div><div class="result-cause" title="3 台节点 SSH 不可达">3 台节点 SSH 不可达</div></div></td><td><div class="time-cell"><span class="time-main">2026-11-09 22:18:40</span><span class="time-duration">45s</span></div></td><td class="nw"><div class="ops" style="justify-content:flex-end"><button class="op-btn" data-modal="mLog">详情</button><div class="menu-anchor"><button class="op-btn dots-trigger" data-menu-btn="mt3" title="更多操作" style="padding:0 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button><div class="l5-menu" id="mt3"><button class="mi"><span class="mi-main">重试</span><span class="mi-sub">只重跑失败节点；上次日志归档保留</span></button><hr class="menu-sep"><button class="mi danger"><span class="mi-main">删除</span><span class="mi-sub">删任务记录与日志，不影响节点已执行结果</span></button></div></div></div></td></tr>
+<tr data-row><td class="cbx c-c"><input type="checkbox" class="row-cb"></td><td class="c-c"><span class="c-idx">5</span></td><td><span class="nt-task-type" title="任务 #5 · admin 创建">Reload</span></td><td class="nw"><span class="c-strong">test-dns</span></td><td><div class="result-cell"><div class="result-head"><span class="pill pill-dim"><span class="dot"></span>已取消</span><span class="result-counts">成功 1 · 取消 2</span></div><div class="result-bar"><span class="seg seg-ok" style="width:33%"></span><span class="seg seg-dim" style="width:67%"></span></div></div></td><td><div class="time-cell"><span class="time-main">2026-11-08 14:30:02</span><span class="time-duration">12s</span></div></td><td class="nw"><div class="ops" style="justify-content:flex-end"><button class="op-btn" data-modal="mLog">详情</button><div class="menu-anchor"><button class="op-btn dots-trigger" data-menu-btn="mt4" title="更多操作" style="padding:0 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button><div class="l5-menu" id="mt4"><button class="mi"><span class="mi-main">重试</span><span class="mi-sub">只重跑失败节点；上次日志归档保留</span></button><hr class="menu-sep"><button class="mi danger"><span class="mi-main">删除</span><span class="mi-sub">删任务记录与日志，不影响节点已执行结果</span></button></div></div></div></td></tr>
+<tr data-row><td class="cbx c-c"><input type="checkbox" class="row-cb"></td><td class="c-c"><span class="c-idx">6</span></td><td><span class="nt-task-type" title="任务 #6 · admin 创建">分发文件</span></td><td class="nw"><span class="c-strong">test</span></td><td><div class="result-cell"><div class="result-head"><span class="pill pill-dim"><span class="dot"></span>待执行</span><span class="result-counts">成功 0 · 失败 0 · 共 3</span></div><div class="result-bar"><span class="seg seg-dim" style="width:100%"></span></div></div></td><td><div class="time-cell"><span class="time-live">进行中 · 未开始</span></div></td><td class="nw"><div class="ops" style="justify-content:flex-end"><button class="op-btn" data-modal="mLog">详情</button><div class="menu-anchor"><button class="op-btn dots-trigger" data-menu-btn="mt5" title="更多操作" style="padding:0 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button><div class="l5-menu" id="mt5"><button class="mi"><span class="mi-main">取消</span><span class="mi-sub">终止进程链：已开始节点记已取消，未开始记跳过</span></button><hr class="menu-sep"></div></div></div></td></tr>
+</tbody></table></div>
+<!-- 分页条：共 6 条任务 · 每页 20 条（单页） -->
+<div class="l5-pager"><span class="p-info">共 <b>6</b> 条任务 · 每页 <select class="pager-select"><option>10 条</option><option selected>20 条</option><option>50 条</option><option>100 条</option></select></span><span class="p-nav"><button class="p-btn" disabled><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 6 9 12 15 18"/></svg></button><button class="p-btn active">1</button><button class="p-btn" disabled><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg></button></span><span class="p-jump">跳至 <input value="1"> 页</span></div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- ═══ 浮层：任务详情日志抽屉（NodeTaskLogDrawer 同构：元信息 + stdout 日志流） ═══ -->
+<div class="modal-overlay" id="mLog" style="justify-content:flex-end"><div style="width:560px;height:100%;background:var(--surface);border-left:1px solid var(--border);box-shadow:-12px 0 32px rgba(0,0,0,.18);display:flex;flex-direction:column;" class="nt-drawer">
+  <div class="modal-header" style="padding:16px 20px;"><h2 style="font-size:15px;">任务 #3 · 状态查询 — jd</h2><button class="modal-close" data-close>&times;</button></div>
+  <div class="modal-body" style="padding:16px 20px;overflow:auto;">
+    <div class="dw-row"><span class="k">状态</span><span class="pill pill-warn"><span class="dot"></span>部分成功</span><span class="result-counts" style="margin-left:6px;">成功 2 · 失败 1 · 共 3</span></div>
+    <div class="dw-row"><span class="k">发起</span><span>admin · 2026-11-10 17:03:03</span></div>
+    <div class="dw-row"><span class="k">耗时</span><span class="c-mono" style="font-size:12px;color:var(--muted)">1m02s</span></div>
+    <div class="dw-row"><span class="k">失败归因</span><span style="color:var(--danger)">10.99.9.9 连接超时</span></div>
+    <div class="log-box"><div class="log-line log-dim">PLAY [nodes] ***************</div><div class="log-line log-ok">192.168.1.11 ✅ ok（0.8s）</div><div class="log-line log-ok">192.168.1.12 ✅ ok（0.9s）</div><div class="log-line log-bad">10.99.9.9 ❌ 连接超时（SSHCOP timeout after 30s）</div><div class="log-line log-dim">PLAY RECAP：3 台 · ok=2 · failed=1 · skipped=0</div></div>
+  </div>
+</div></div>
+
+<!-- ═══ 浮层：新建任务（真实页 create modal 同构：类型/目标节点/命令/超时） ═══ -->
+<div class="modal-overlay" id="mCreate"><div class="modal modal-wide" style="width:640px">
+  <div class="modal-header"><h2>新建任务</h2><button class="modal-close" data-close>&times;</button></div>
+  <div class="modal-body">
+    <div class="form-row">
+      <div class="field-inline"><label class="form-label">任务类型 <span class="required">*</span></label><select class="form-input"><option>命令执行</option><option>安装 OpenResty</option><option>安装 Edge</option><option>分发文件</option></select></div>
+      <div class="field-inline"><label class="form-label">目标集群 <span class="required">*</span></label><select class="form-input"><option>test</option><option>jd</option></select></div>
+    </div>
+    <div class="form-row" style="flex-direction:column"><label class="form-label">目标节点 <span class="required">*</span></label><div class="node-pick" style="margin-top:6px"><span class="node-chip">192.168.1.11</span><span class="node-chip">192.168.1.12</span><span class="node-chip off">192.168.1.13</span></div></div>
+    <div class="form-row" style="flex-direction:column"><label class="form-label">命令 <span class="required">*</span></label><textarea class="form-input" style="margin-top:6px;font-family:var(--font-mono)">ls /usr/local/edge</textarea></div>
+    <div class="form-row">
+      <div class="field-inline" style="flex:0 0 160px"><label class="form-label">超时（秒）</label><input class="form-input" value="30" /></div>
+    </div>
+  </div>
+  <div class="modal-footer"><button class="btn btn-secondary" data-close>取消</button><button class="btn btn-primary">创建并执行</button></div>
+</div></div>
+
+<!-- ═══ 浮层：暂存文件（真实页 pendingFiles modal 同构） ═══ -->
+<div class="modal-overlay" id="mStaged"><div class="modal modal-wide" style="width:680px">
+  <div class="modal-header"><h2>暂存文件</h2><button class="modal-close" data-close>&times;</button></div>
+  <div class="modal-body">
+    <table class="file-table"><thead><tr><th>文件名</th><th>大小</th><th>上传时间</th><th style="width:60px">操作</th></tr></thead><tbody>
+      <tr><td>health_check.sh</td><td class="c-mono">1.2 KB</td><td class="c-mono">2026-11-10 15:02:11</td><td><button class="op-btn">删除</button></td></tr>
+      <tr><td>edge_env_patch.yml</td><td class="c-mono">864 B</td><td class="c-mono">2026-11-09 11:40:37</td><td><button class="op-btn">删除</button></td></tr>
+    </tbody></table>
+  </div>
+  <div class="modal-footer"><button class="btn btn-secondary" data-close>关闭</button></div>
+</div></div>
+
+<!-- ═══ 浮层：任务源文件 ═══ -->
+<div class="modal-overlay" id="mTaskFiles"><div class="modal modal-wide" style="width:680px">
+  <div class="modal-header"><h2>任务源文件</h2><button class="modal-close" data-close>&times;</button></div>
+  <div class="modal-body">
+    <table class="file-table"><thead><tr><th>任务</th><th>文件名</th><th>大小</th><th style="width:60px">操作</th></tr></thead><tbody>
+      <tr><td>#1 命令执行</td><td class="c-mono">task-scripts/1/main.sh</td><td class="c-mono">112 B</td><td><button class="op-btn">下载</button></td></tr>
+      <tr><td>#6 分发文件</td><td class="c-mono">task-files/6/health_check.sh</td><td class="c-mono">1.2 KB</td><td><button class="op-btn">下载</button></td></tr>
+      <tr><td>#3 状态查询</td><td class="c-mono">task-scripts/3/stat.yml</td><td class="c-mono">431 B</td><td><button class="op-btn">下载</button></td></tr>
+    </tbody></table>
+  </div>
+  <div class="modal-footer"><button class="btn btn-secondary" data-close>关闭</button></div>
+</div></div>
+
+<div class="l5-prop-tag">方案 C · <b>网关控制台感</b></div>
+<script>
+(function(){
+  'use strict';
+  function closeAll(){ document.querySelectorAll('.l5-popover.open, .l5-menu.open').forEach(function(p){ p.classList.remove('open'); }); }
+  document.querySelectorAll('[data-pop]').forEach(function(btn){
+    btn.addEventListener('click', function(e){
+      e.stopPropagation();
+      var pop = document.getElementById(btn.getAttribute('data-pop'));
+      if(!pop) return;
+      var was = pop.classList.contains('open');
+      closeAll();
+      if(!was) pop.classList.add('open');
+    });
+  });
+  document.querySelectorAll('[data-menu-btn]').forEach(function(btn){
+    btn.addEventListener('click', function(e){
+      e.stopPropagation();
+      var menu = document.getElementById(btn.getAttribute('data-menu-btn'));
+      if(!menu) return;
+      var was = menu.classList.contains('open');
+      closeAll();
+      if(!was) menu.classList.add('open');
+    });
+  });
+  document.addEventListener('click', closeAll);
+  document.querySelectorAll('.f-chip').forEach(function(el){
+    el.addEventListener('click', function(){
+      el.closest('.f-chips').querySelectorAll('.f-chip').forEach(function(o){ o.classList.remove('active'); });
+      el.classList.add('active');
+    });
+  });
+  // 浮层
+  document.getElementById('btnCreate').addEventListener('click', function(){ document.getElementById('mCreate').classList.add('open'); });
+  document.querySelectorAll('[data-modal]').forEach(function(btn){
+    btn.addEventListener('click', function(){ closeAll(); var m = document.getElementById(btn.getAttribute('data-modal')); if (m) m.classList.add('open'); });
+  });
+  document.querySelectorAll('.modal-overlay').forEach(function(ov){
+    ov.addEventListener('click', function(e){
+      if (e.target === ov || e.target.closest('[data-close]')) ov.classList.remove('open');
+    });
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') document.querySelectorAll('.modal-overlay.open').forEach(function(ov){ ov.classList.remove('open'); });
+  });
+  document.querySelectorAll('a[href="#"]').forEach(function(a){ a.addEventListener('click', function(e){ e.preventDefault(); }); });
+})();
+</script>
+</body>
+</html>
