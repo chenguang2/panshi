@@ -111,12 +111,12 @@ describe('AnsibleInventory 恢复记录抽屉', () => {
     await flushPromises()
     const text = w.find('.drawer-stub').text()
     expect(mockListBackups).toHaveBeenCalled()
-    // formatDateTime：slash 风格、naive UTC 按 Asia/Shanghai 展示（约定 #26）
-    expect(text).toContain('2025/01/02')
+    // formatDateTime：dash 风格（time-format-dash-unification）、naive UTC 按 Asia/Shanghai 展示（约定 #26）
+    expect(text).toContain('2025-01-02')
     expect(text).toContain('128 B')
     // 2025-01-02 的条目先于 2025-01-01（倒序）
-    const idx0202 = text.indexOf('2025/01/02')
-    const idx0101 = text.indexOf('2025/01/01')
+    const idx0202 = text.indexOf('2025-01-02')
+    const idx0101 = text.indexOf('2025-01-01')
     expect(idx0202).toBeGreaterThanOrEqual(0)
     expect(idx0202).toBeLessThan(idx0101)
   })

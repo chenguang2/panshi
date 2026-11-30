@@ -45,15 +45,17 @@ describe('L5 卡片描述两行收敛', () => {
 describe('L6 高频操作提频露出', () => {
   it('用户管理：编辑直接露出，⋯ 保留其余', () => {
     const s = src('views', 'UserList.vue')
-    expect(s).toMatch(/<a-button[^>]*@click="editUser\(record\)"[^>]*>编辑<\/a-button>/)
+    // 用户管理改版（user-list-console-restyle）：编辑改为行内 op-pub 按钮家族形态，
+    // 不再用 a-button（白色描边会被读成与「新建」等价的次按钮）。
+    // 守卫意图不变：编辑直出、不藏进 ⋯ 菜单。
+    expect(s).toMatch(/<button[^>]*class="op-pub"[^>]*@click="editUser\(record\)"[^>]*>编辑<\/button>/)
     expect(s).not.toMatch(/<a-menu-item[^>]*@click="editUser\(record\)"/)
   })
   it('节点任务：详情直接露出，⋯ 保留其余', () => {
     const s = src('views', 'NodeTaskCenter.vue')
-    // 6.1/6.2 列表重排：详情改为文字链 button（全局 .ant-btn 主题会把任何非 primary 的
-    // a-button 画成白底描边，「两个等价白底按钮」正是本轮要消灭的形态）。
-    // 守卫意图不变：详情直出、不藏进 ⋯ 菜单。
-    expect(s).toMatch(/<button[^>]*class="link-action"[^>]*@click="openDetail\(record\)"[^>]*>详情<\/button>/)
+    // 6.1/6.2 列表重排后又随 node-task-list-console-restyle 改为 btn-ghost btn-sm
+    // 行内按钮（与同行动作家族一致）。守卫意图不变：详情直出、不藏进 ⋯ 菜单。
+    expect(s).toMatch(/<button[^>]*class="btn btn-ghost btn-sm"[^>]*@click="openDetail\(record\)"[^>]*>详情<\/button>/)
     expect(s).not.toMatch(/<a-menu-item[^>]*@click="openDetail\(record\)"/)
   })
 })
