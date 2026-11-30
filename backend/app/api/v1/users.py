@@ -106,6 +106,36 @@ async def create_user(
     return UserResponse.model_validate(db_user)
 
 
+@router.get("/status-counts")
+async def list_user_status_counts(
+    keyword: Optional[str] = None,
+    role: Optional[str] = None,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_admin_user),
+):
+    """状态/角色计数聚合（user-list-console-restyle：状态 chips 权威计数 + 页头角色徽标）。
+
+    keyword/role 与列表业务筛选同口径；不含 status 自身——chips 自身入参会使其余
+    分区归零（同 /routes/status-counts 约定，#85-④）。用户量级小，单查询全量聚合。
+    """
+    query = select(User)
+    if keyword:
+        query = query.where(User.username.contains(keyword))
+    if role:
+        query = query.where(User.role == role)
+    rows = (await db.execute(query)).scalars().all()
+    total = len(rows)
+    enabled = sum(1 for u in rows if u.status == 1)
+    admin = sum(1 for u in rows if u.role == "admin")
+    return {
+        "total": total,
+        "enabled": enabled,
+        "disabled": total - enabled,
+        "admin": admin,
+        "user": total - admin,
+    }
+
+
 @router.get("/{user_id}", response_model=UserResponse)
 async def get_user(
     user_id: int,

@@ -53,7 +53,20 @@ const USERS = [
 ]
 
 const stubs = {
-  PageHeader: { template: '<div class="page-header"><slot name="actions" /></div>', props: ['title', 'description'] },
+  PageHeader: {
+    template: '<div class="page-header"><slot name="stats" /><slot name="actions" /></div>',
+    props: ['title', 'description'],
+  },
+  ColumnConfigPopover: {
+    props: ['allColumns', 'allActions', 'widthResettable'],
+    template: '<div class="mock-col-config"><slot /></div>',
+  },
+  ListPager: {
+    props: ['page', 'pageSize', 'total', 'unit'],
+    emits: ['change'],
+    template:
+      '<div class="mock-pager"><span class="mock-pager-total">{{ total }}</span><button class="mock-pager-next" @click="$emit(\'change\', page + 1, pageSize)">next</button></div>',
+  },
   AButton: {
     template: '<button class="mock-btn" @click="$emit(\'click\')"><slot /></button>',
     props: ['type', 'size', 'loading', 'danger'],
@@ -66,6 +79,7 @@ const stubs = {
   ADropdown: { template: '<div class="mock-dropdown"><slot /><slot name="overlay" /></div>', props: ['trigger'] },
   AMenu: { template: '<div class="mock-menu"><slot /></div>' },
   AMenuItem: { template: '<div class="mock-menuitem" @click="$emit(\'click\')"><slot /></div>', props: ['danger'] },
+  AMenuDivider: { template: '<hr class="mock-menu-divider" />' },
   ATooltip: { template: '<span><slot name="title" /><slot /></span>' },
   ACheckbox: {
     template: '<input type="checkbox" :checked="checked" @change="$emit(\'update:checked\', $event.target.checked)" />',
@@ -75,22 +89,6 @@ const stubs = {
     props: ['checked', 'loading'],
     emits: ['change'],
     template: '<button class="mock-switch" :class="{ on: checked }" @click="$emit(\'change\', !checked)" />',
-  },
-  ASelect: {
-    props: ['value', 'options', 'placeholder'],
-    emits: ['update:value', 'change'],
-    setup(
-      props: { options?: Array<{ label: string; value: unknown }> },
-      { emit }: { emit: (e: string, v?: unknown) => void },
-    ) {
-      const pick = (v: unknown): void => {
-        emit('update:value', v)
-        emit('change', v)
-      }
-      return { pick }
-    },
-    template:
-      '<div class="mock-a-select"><span v-for="o in options || []" :key="String(o.value)" class="mock-option" @click="pick(o.value)">{{ o.label }}</span></div>',
   },
   BadgeStatus: { template: '<span class="mock-badge"><slot /></span>', props: ['text', 'status'] },
 }
@@ -103,6 +101,20 @@ function setupApi(opts: { listResult?: { total: number; items: any[] } } = {}) {
       // 每次返回深拷贝：组件对 record 的原地修改（如开关确认后 user.status=target）不得污染共享 fixture
       const payload = opts.listResult ?? { total: USERS.length, items: structuredClone(USERS) }
       return Promise.resolve({ data: payload })
+    }
+    if (url === '/admin/users/status-counts') {
+      // 权威计数（user-list-console-restyle）：真实口径 = enabled_plugins 过滤后的可见集聚合
+      const enabled = USERS.filter((u) => u.status === 1).length
+      const admin = USERS.filter((u) => u.role === 'admin').length
+      return Promise.resolve({
+        data: {
+          total: USERS.length,
+          enabled,
+          disabled: USERS.length - enabled,
+          admin,
+          user: USERS.length - admin,
+        },
+      })
     }
     if (url === '/clusters') {
       return Promise.resolve({ data: { items: [clusterMock] } })
@@ -173,18 +185,41 @@ describe('UserList 批 1：筛选与反馈', () => {
     vi.useRealTimers()
   })
 
-  it('筛选下拉为 a-select：角色/状态可点选并触发请求', async () => {
+  it('创建时间列：dash 连字符日期（对齐设计稿，slash 格式退役）', async () => {
     const wrapper = await mountPage()
-    const selects = wrapper.findAll('.mock-a-select')
-    expect(selects.length).toBe(2)
-    const roleAdmin = selects[0].findAll('.mock-option').find((o) => o.text() === '管理员')!
-    await roleAdmin.trigger('click')
+    const created = wrapper.find('.cell-secondary')
+    expect(created.text()).toBe('2026-07-22') // mock created_at 2026-07-22T00:50 UTC+8 同日
+    expect(created.text()).not.toContain('/')
+  })
+
+  it('筛选：角色原生下拉携带 role；状态 chips 点击携带数值 status（a-select 退役）', async () => {
+    const wrapper = await mountPage()
+    const selects = wrapper.findAll('select.l5-select')
+    expect(selects.length).toBe(1) // 角色下拉（状态维度已迁 chips 行，#85）
+    await selects[0].setValue('admin')
     await flushPromises()
     const calls = mockApiGet.mock.calls.filter(([url]) => url === '/admin/users')
     expect((calls[calls.length - 1][1] as { params: Record<string, unknown> }).params).toEqual({
       page: 1,
       page_size: 20,
       role: 'admin',
+    })
+    // chips 行三枚（全部/启用/禁用）+ 权威计数
+    const chips = wrapper.findAll('[data-test="status-chip-row"] .f-chip')
+    expect(chips.length).toBe(3)
+    expect(chips[0].text()).toContain('全部')
+    expect(chips[0].text()).toContain('3')
+    expect(chips[2].text()).toContain('禁用')
+    // 点「禁用」→ 携带数值 status=0（与已选 role 叠加）；点击后重新取调用快照
+    const off = chips.find((c) => c.text().includes('禁用'))!
+    await off.trigger('click')
+    await flushPromises()
+    const callsAfter = mockApiGet.mock.calls.filter(([url]) => url === '/admin/users')
+    expect((callsAfter[callsAfter.length - 1][1] as { params: Record<string, unknown> }).params).toEqual({
+      page: 1,
+      page_size: 20,
+      role: 'admin',
+      status: 0,
     })
   })
 

@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>用户管理 · 方案 C 网关控制台感 — 磐石网关管理平台</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+.page-header h1 { font-size: 21px; }
+.ph-inline { flex-shrink: 0; white-space: nowrap; }
+.ph-lite { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.ph-lite b { font-family: var(--font-mono); color: var(--fg); font-weight: 600; }
+.ph-lite.lite-accent { border-color: oklch(56% 0.16 210 / 30%); background: var(--accent-bg); color: var(--accent); }
+.ph-lite.lite-accent b { color: var(--accent); }
+/* 角色双色胶囊（真实页 role-badge 同族：admin=accent 淡底 / user=success 淡底，mono 11px） */
+.role-badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; font-family: var(--font-mono); white-space: nowrap; }
+.role-badge.admin { background: oklch(56% 0.16 210 / 10%); color: var(--accent); }
+.role-badge.user { background: oklch(55% 0.15 145 / 12%); color: var(--success); }
+/* 状态开关（真实页 a-switch 启/禁 同构，管理开关合一交互保留） */
+.au-switch { position: relative; display: inline-flex; align-items: center; justify-content: flex-start; width: 40px; height: 20px; border-radius: 10px; background: var(--accent); cursor: pointer; padding: 0 4px; box-sizing: border-box; }
+.au-switch .sw-label { font-size: 10px; color: #fff; line-height: 1; }
+.au-switch::after { content: ""; position: absolute; right: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; }
+/* 权限 / 集群标签（真实页 perm-tag 同族：淡底小胶囊，≤3 + 「+N」tooltip） */
+.perm-tag { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11px; background: var(--bg); border: 1px solid var(--border); color: var(--muted); margin-right: 4px; white-space: nowrap; }
+.perm-tag.active { color: var(--accent); border-color: oklch(56% 0.16 210 / 25%); background: var(--accent-bg); }
+.perm-tag.more { font-family: var(--font-mono); }
+/* 页头动作分隔 */
+.action-sep { width: 1px; height: 18px; background: var(--border); display: inline-block; margin: 0 2px; }
+/* 详情/确认弹层内容（真实页 drawer-row 同构） */
+.dw-row { display: flex; gap: 12px; margin-bottom: 10px; font-size: 12.5px; }
+.dw-row .k { min-width: 56px; color: var(--muted); flex-shrink: 0; }
+/* 新建用户弹窗（真实页 form-row/field-inline/perm-groups 同构） */
+.form-row { display: flex; gap: 16px; margin-bottom: 14px; }
+.field-inline { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.form-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+.required { color: var(--danger); }
+.form-input { height: 32px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); font-size: 12.5px; color: var(--fg); outline: none; width: 100%; font-family: var(--font-body); }
+.form-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+.checkbox-label { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; }
+.permissions-section { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 12px; }
+.permissions-section h3 { font-size: 13px; font-weight: 700; margin: 0 0 4px; }
+.perm-group { border: 1px solid var(--border); border-radius: var(--radius-sm); margin-bottom: 8px; overflow: hidden; }
+.perm-group-header { display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: var(--bg); cursor: pointer; }
+.perm-group-title { font-size: 12px; font-weight: 600; }
+.perm-group-count { font-size: 11px; color: var(--muted); font-family: var(--font-mono); }
+.perm-group-body { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 8px 10px; }
+.perm-group-item { font-size: 12px; }
+.selected-clusters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.selected-cluster-tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 12px; font-size: 12px; background: var(--accent-bg); color: var(--accent); border: 1px solid oklch(56% 0.16 210 / 25%); }
+.selected-cluster-tag .remove { cursor: pointer; opacity: 0.5; }
+.select-clusters-btn { display: inline-flex; align-items: center; padding: 3px 10px; border: 1px dashed var(--border); border-radius: 12px; font-size: 12px; color: var(--muted); cursor: pointer; }
+.select-clusters-btn:hover { color: var(--accent); border-color: oklch(56% 0.16 210 / 40%); }
+</style>
+</head>
+<body>
+<div class="app-layout">
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="sidebar-logo-icon">磐</div>
+    <span class="sidebar-logo-text">磐石</span>
+    <span class="sidebar-logo-version">v1.0</span>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">核心功能</div>
+      <a class="nav-item" href="#"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h5v5H3V3zm7 0h5v5h-5V3zM3 10h5v5H3v-5zm7 0h5v5h-5v-5z"/></svg><span>概览</span></a>
+      <a class="nav-item" href="clusters.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h14v5H2V3zm0 7h14v5H2v-5z"/></svg><span>集群管理</span></a>
+      <a class="nav-item" href="routes.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l5-7v5h9v4H7v5l-5-7z"/></svg><span>路由管理</span></a>
+      <a class="nav-item" href="upstreams.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v10M5 8l4 4 4-4M2 16h14"/></svg><span>上游管理</span></a>
+      <a class="nav-item" href="nodes.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3a2 2 0 110 4 2 2 0 010-4zM3.5 14a2 2 0 110-4 2 2 0 010 4zM14.5 14a2 2 0 110-4 2 2 0 010 4z"/></svg><span>节点管理</span></a>
+      <a class="nav-item" href="plugin-groups.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h5v5H3V3zm7 0h5v5h-5V3zM3 10h12v5H3v-5z"/></svg><span>插件组</span></a>
+      <a class="nav-item" href="plugin-metadata.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h8l3 3v9a1 1 0 01-1 1H5a1 1 0 01-1-1V4a1 1 0 011-1z"/><path d="M9 7v4M9 13v-1"/></svg><span>插件元数据</span></a>
+      <a class="nav-item" href="global-rules.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2l6 3v4c0 3-2.5 5.5-6 7-3.5-1.5-6-4-6-7V5l6-3z"/></svg><span>全局规则</span></a>
+      <a class="nav-item" href="static-resources.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3a1 1 0 011-1h6l4 4v10a1 1 0 01-1 1H6a1 1 0 01-1-1V3zM11 2v4h4"/></svg><span>静态资源</span></a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">证书管理</div>
+      <a class="nav-item" href="ca-certs.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="12.5" r="2.5"/><path d="M8 12.5h7M13 12.5v2.5M15 12.5v2.5"/></svg><span>CA 根证书</span></a>
+      <a class="nav-item" href="server-certs.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="10" height="8" rx="1"/><path d="M6.5 8V6a2.5 2.5 0 015 0v2"/></svg><span>服务器证书</span></a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">边缘网络</div>
+      <a class="nav-item" href="stream-proxies.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="2" width="12" height="4" rx="1"/><rect x="4" y="7" width="10" height="4" rx="1"/><rect x="5" y="12" width="8" height="4" rx="1"/></svg><span>四层代理</span></a>
+      <a class="nav-item" href="dns-udp-proxies.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="4" r="2"/><circle cx="4" cy="14" r="2"/><circle cx="14" cy="14" r="2"/><path d="M9 6v3M4 12l2-2M14 12l-2-2"/></svg><span>DNS代理[UDP]</span></a>
+      <a class="nav-item" href="dns-http-proxies.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="4" r="2"/><circle cx="4" cy="14" r="2"/><circle cx="14" cy="14" r="2"/><path d="M9 6v3M4 12l2-2M14 12l-2-2"/></svg><span>DNS代理[HTTP]</span></a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">系统管理</div>
+      <a class="nav-item" href="#"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="14" height="10" rx="1"/><path d="M6 16h6"/></svg><span>数据库管理</span></a>
+      <a class="nav-item" href="#"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2l5 3v6l-5 3-5-3V5l5-3z"/></svg><span>插件管理</span></a>
+      <a class="nav-item" href="#"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h12v12H3V3zm3 4h6M6 10h4"/></svg><span>审计日志</span></a>
+      <a class="nav-item active" href="#"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9a3 3 0 100-6 3 3 0 000 6zM3 16c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg><span>用户管理</span></a>
+      <a class="nav-item" href="plugin-switches.html"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h8a4 4 0 010 8H5a4 4 0 010-8zM5 15a2 2 0 110-4 2 2 0 010 4z"/></svg><span>插件开关</span></a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">Edge功能</div>
+      <a class="nav-item" href="#"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2l7 7-7 7-7-7z"/></svg><span>Edge直连</span></a>
+      <a class="nav-item" href="#"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v10M5 8l4 4 4-4M2 16h14"/></svg><span>数据导入</span></a>
+      <a class="nav-item" href="#"><svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h8v8H5V7zM7 7V5h4v2"/></svg><span>工具箱</span></a>
+    </div>
+  </nav>
+</aside>
+<div class="main-area">
+<header class="top-header"><div class="top-header-breadcrumb"><a href="#">首页</a><span>/</span><span>用户管理</span></div><div class="top-header-actions"><div class="h-search"><input type="text" placeholder="搜索功能或页面..."><svg class="s-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div><div class="header-user"><div class="header-avatar">管</div><span>管理员</span></div></div></header>
+<div class="content-area">
+<!-- 页头：徽标 = 角色维度（chips 行承担「状态」维度，不重复）；唯一主操作「新建用户」恒最右（#90） -->
+<div class="page-header" style="margin-bottom:20px;"><div><h1>用户管理<span class="ph-inline"><span class="ph-lite lite-accent"><b>1</b> 管理员</span><span class="ph-lite"><b>2</b> 普通用户</span></span></h1><p>管理系统用户、角色分配和资源权限</p></div><div class="page-header-actions"><button class="btn btn-primary" id="btnAdd"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>新建用户</button></div></div>
+<div class="l5-card">
+<!-- 工具条：搜索150 → 角色104 → spacer → 刷新 → 列配置
+     （filter-architecture #85：「状态」下拉退役 → chips 行承担；#86：总数只由 chips「全部 N」+ 分页条承担） -->
+<div class="l5-toolbar nowrap" style="gap:6px;"><div class="l5-search"><input type="text" style="width:150px" placeholder="搜索用户名"><svg class="s-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div><select class="l5-select" style="width:104px"><option>全部角色</option><option>管理员</option><option>普通用户</option></select><span class="t-spacer"></span><button class="tool-btn" title="重新拉取列表"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 11-2.64-6.36"/><path d="M21 3v6h-6"/></svg>刷新</button><div class="pop-anchor"><button class="tool-btn" data-pop="popCol"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>列配置 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button><div class="l5-popover" id="popCol"><div class="pop-title">选择显示列 <span class="pop-note">序号列恒展示，不参与勾选</span></div><div class="l5-pop-label">显示字段</div><div class="l5-checks"><label class="l5-check"><input type="checkbox" checked>用户名</label><label class="l5-check"><input type="checkbox" checked>角色</label><label class="l5-check"><input type="checkbox" checked>状态</label><label class="l5-check"><input type="checkbox" checked>权限</label><label class="l5-check"><input type="checkbox" checked>可访问集群</label><label class="l5-check"><input type="checkbox" checked>创建时间</label><label class="l5-check"><input type="checkbox" checked>操作</label></div><hr class="pop-sep"><div class="pop-hint"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 8 22 12 18 16"/><polyline points="6 8 2 12 6 16"/><line x1="2" y1="12" x2="22" y2="12"/></svg><span>拖动表头右缘可调整列宽，拖动表头整格可调整列序</span></div><div class="pop-foot"><button class="btn btn-primary btn-sm">重置列宽</button></div></div></div></div>
+<!-- 状态 chips 行（filter-architecture #85）：启用/禁用为管理开关维度，点击即筛 -->
+<div class="l5-chiprow"><span class="chiprow-label">状态</span><div class="f-chips"><span class="f-chip chip-status active">全部<span class="f-count">3</span></span><span class="f-chip chip-status">启用<span class="f-count">3</span></span><span class="f-chip chip-status empty">禁用<span class="f-count">0</span></span></div><span class="t-spacer"></span></div>
+<div class="l5-table-wrap"><table class="l5-table" style="min-width:1105px"><colgroup><col style="width:45px"><col style="width:150px"><col style="width:110px"><col style="width:90px"><col style="width:280px"><col style="width:240px"><col style="width:110px"><col style="width:100px"></colgroup><thead><tr><th class="c-c">#</th><th class="resizable">用户名</th><th class="resizable">角色</th><th class="resizable">状态</th><th class="resizable">权限</th><th class="resizable">可访问集群</th><th class="resizable">创建时间</th><th class="resizable">操作</th></tr></thead><tbody>
+<tr class="au-row"><td class="c-c"><span class="c-idx">1</span></td><td><span class="cell-primary c-strong">admin</span></td><td class="nw"><span class="role-badge admin">管理员</span></td><td class="nw"><span class="au-switch"><span class="sw-label">启</span></span></td><td><span class="c-dim">全部权限</span></td><td><span class="c-dim">全部集群</span></td><td class="nw"><span class="c-mono c-dim">2026-07-22</span></td><td class="nw"><div class="ops"><button class="op-pub" title="编辑用户">编辑</button><div class="menu-anchor"><button class="op-btn dots-trigger" data-menu-btn="mu0" title="更多操作" style="padding:0 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button><div class="l5-menu" id="mu0"><hr class="menu-sep"><button class="mi danger"><span class="mi-main">删除</span><span class="mi-sub">删除账号并使其登录态失效，历史审计保留</span></button></div></div></div></td></tr>
+<tr class="au-row"><td class="c-c"><span class="c-idx">2</span></td><td><span class="cell-primary c-strong">qcg</span></td><td class="nw"><span class="role-badge user">普通用户</span></td><td class="nw"><span class="au-switch"><span class="sw-label">启</span></span></td><td><span class="perm-tag active" title="节点任务">节点任务</span></td><td><span class="perm-tag" title="test">test</span></td><td class="nw"><span class="c-mono c-dim">2026-08-06</span></td><td class="nw"><div class="ops"><button class="op-pub" title="编辑用户">编辑</button><div class="menu-anchor"><button class="op-btn dots-trigger" data-menu-btn="mu1" title="更多操作" style="padding:0 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button><div class="l5-menu" id="mu1"><hr class="menu-sep"><button class="mi danger"><span class="mi-main">删除</span><span class="mi-sub">删除账号并使其登录态失效，历史审计保留</span></button></div></div></div></td></tr>
+<tr class="au-row"><td class="c-c"><span class="c-idx">3</span></td><td><span class="cell-primary c-strong">ux_accept_tmp</span></td><td class="nw"><span class="role-badge user">普通用户</span></td><td class="nw"><span class="au-switch"><span class="sw-label">启</span></span></td><td><span class="perm-tag active" title="集群管理">集群管理</span><span class="perm-tag active" title="路由管理">路由管理</span></td><td><span class="perm-tag" title="test-dns">test-dns</span><span class="perm-tag" title="jd">jd</span></td><td class="nw"><span class="c-mono c-dim">2026-10-10</span></td><td class="nw"><div class="ops"><button class="op-pub" title="编辑用户">编辑</button><div class="menu-anchor"><button class="op-btn dots-trigger" data-menu-btn="mu2" title="更多操作" style="padding:0 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button><div class="l5-menu" id="mu2"><hr class="menu-sep"><button class="mi danger"><span class="mi-main">删除</span><span class="mi-sub">删除账号并使其登录态失效，历史审计保留</span></button></div></div></div></td></tr>
+</tbody></table></div>
+<!-- 分页条：共 3 个用户 · 每页 20 条（单页） -->
+<div class="l5-pager"><span class="p-info">共 <b>3</b> 个用户 · 每页 <select class="pager-select"><option>10 条</option><option selected>20 条</option><option>50 条</option><option>100 条</option></select></span><span class="p-nav"><button class="p-btn" disabled><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 6 9 12 15 18"/></svg></button><button class="p-btn active">1</button><button class="p-btn" disabled><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg></button></span><span class="p-jump">跳至 <input value="1"> 页</span></div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- ═══ 浮层：新建用户（真实页 modal-wide 同构；非管理员展开 资源权限 + 集群权限 两段） ═══ -->
+<div class="modal-overlay" id="mUser"><div class="modal modal-wide" style="width:720px">
+  <div class="modal-header"><h2>新建用户</h2><button class="modal-close" data-close>&times;</button></div>
+  <div class="modal-body">
+    <div class="form-row">
+      <div class="field-inline"><label class="form-label">用户名 <span class="required">*</span></label><input class="form-input" placeholder="newuser" /></div>
+      <div class="field-inline"><label class="form-label">密码 <span class="required">*</span></label><input class="form-input" type="password" placeholder="6-50 位字符" /></div>
+    </div>
+    <div class="form-row">
+      <div class="field-inline" style="flex:0 0 auto;justify-content:center"><label class="checkbox-label"><input type="checkbox" checked /><span>启用</span></label></div>
+      <div class="field-inline"><label class="form-label">角色 <span class="required">*</span></label><select class="form-input" id="roleSel" onchange="roleChanged()"><option value="user">普通用户</option><option value="admin">管理员</option></select></div>
+    </div>
+    <div id="permSection">
+      <div class="permissions-section">
+        <h3>资源权限</h3>
+        <p class="bk-fhint" style="margin:0 0 8px">分配用户可操作的资源模块（勾选分类可全选/取消该分类下所有项目）</p>
+        <div class="perm-group"><div class="perm-group-header"><input type="checkbox" checked /><span class="perm-group-title">核心功能</span><span class="perm-group-count">10 项</span></div><div class="perm-group-body"><label class="perm-group-item"><input type="checkbox" checked /> 统一管理</label><label class="perm-group-item"><input type="checkbox" checked /> 集群管理</label><label class="perm-group-item"><input type="checkbox" checked /> 路由管理</label><label class="perm-group-item"><input type="checkbox" /> 上游管理</label><label class="perm-group-item"><input type="checkbox" /> 节点管理</label><label class="perm-group-item"><input type="checkbox" /> 插件组</label></div></div>
+        <div class="perm-group"><div class="perm-group-header"><input type="checkbox" /><span class="perm-group-title">证书管理</span><span class="perm-group-count">1 项</span></div><div class="perm-group-body"><label class="perm-group-item"><input type="checkbox" /> SSL 证书（CA / 服务器）</label></div></div>
+        <div class="perm-group"><div class="perm-group-header"><input type="checkbox" /><span class="perm-group-title">边缘网络</span><span class="perm-group-count">4 项</span></div><div class="perm-group-body"><label class="perm-group-item"><input type="checkbox" /> edge.env 配置</label><label class="perm-group-item"><input type="checkbox" /> 四层代理</label><label class="perm-group-item"><input type="checkbox" /> DNS代理[UDP]</label><label class="perm-group-item"><input type="checkbox" /> DNS代理[HTTP]</label></div></div>
+        <div class="perm-group"><div class="perm-group-header"><input type="checkbox" checked /><span class="perm-group-title">运维管理</span><span class="perm-group-count">7 项</span></div><div class="perm-group-body"><label class="perm-group-item"><input type="checkbox" /> Edge直连</label><label class="perm-group-item"><input type="checkbox" /> 数据导入</label><label class="perm-group-item"><input type="checkbox" /> 工具箱</label><label class="perm-group-item"><input type="checkbox" checked /> 自启动管理</label><label class="perm-group-item"><input type="checkbox" /> Ansible 主机清单</label><label class="perm-group-item"><input type="checkbox" checked /> 节点任务</label><label class="perm-group-item"><input type="checkbox" /> 中继区域管理</label></div></div>
+        <div class="perm-group"><div class="perm-group-header"><input type="checkbox" /><span class="perm-group-title">系统管理</span><span class="perm-group-count">4 项</span></div><div class="perm-group-body"><label class="perm-group-item"><input type="checkbox" /> 数据库管理</label><label class="perm-group-item"><input type="checkbox" /> 数据迁移</label><label class="perm-group-item"><input type="checkbox" /> 备份与容灾</label><label class="perm-group-item"><input type="checkbox" /> 审计日志</label></div></div>
+      </div>
+      <div class="permissions-section">
+        <h3>集群权限</h3>
+        <p class="bk-fhint" style="margin:0 0 8px">选择用户可访问的集群</p>
+        <div class="selected-clusters"><span class="selected-cluster-tag">test-dns <span class="remove">&times;</span></span><span class="selected-cluster-tag">jd <span class="remove">&times;</span></span><span class="select-clusters-btn">选择集群</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-footer"><button class="btn btn-secondary" data-close>取消</button><button class="btn btn-primary">保存</button></div>
+</div></div>
+
+<!-- ═══ 浮层：删除确认（真实页 deleteConfirm 同构） ═══ -->
+<div class="modal-overlay" id="mDelete"><div class="modal" style="width:460px">
+  <div class="modal-header"><h2>删除用户</h2><button class="modal-close" data-close>&times;</button></div>
+  <div class="modal-body"><p style="font-size:12.5px;line-height:1.7;margin:0">确定删除用户 <b class="c-mono">ux_accept_tmp</b> 吗？删除账号并使其登录态失效，历史审计保留，操作不可撤销。</p></div>
+  <div class="modal-footer"><button class="btn btn-secondary" data-close>取消</button><button class="btn btn-primary" style="background:var(--danger);border-color:var(--danger)">删除</button></div>
+</div></div>
+
+<div class="l5-prop-tag">方案 C · <b>网关控制台感</b></div>
+<script>
+(function(){
+  'use strict';
+  // 弹层开合（列配置 / ⋯ 菜单）
+  function closeAll(){ document.querySelectorAll('.l5-popover.open, .l5-menu.open').forEach(function(p){ p.classList.remove('open'); }); }
+  document.querySelectorAll('[data-pop]').forEach(function(btn){
+    btn.addEventListener('click', function(e){
+      e.stopPropagation();
+      var pop = document.getElementById(btn.getAttribute('data-pop'));
+      if(!pop) return;
+      var was = pop.classList.contains('open');
+      closeAll();
+      if(!was) pop.classList.add('open');
+    });
+  });
+  document.querySelectorAll('[data-menu-btn]').forEach(function(btn){
+    btn.addEventListener('click', function(e){
+      e.stopPropagation();
+      var menu = document.getElementById(btn.getAttribute('data-menu-btn'));
+      if(!menu) return;
+      var was = menu.classList.contains('open');
+      closeAll();
+      if(!was) menu.classList.add('open');
+    });
+  });
+  document.addEventListener('click', closeAll);
+  // chips 视觉切换
+  document.querySelectorAll('.f-chip').forEach(function(el){
+    el.addEventListener('click', function(){
+      el.closest('.f-chips').querySelectorAll('.f-chip').forEach(function(o){ o.classList.remove('active'); });
+      el.classList.add('active');
+    });
+  });
+  // 状态开关示意
+  document.querySelectorAll('.au-switch').forEach(function(sw){
+    sw.addEventListener('click', function(){ sw.classList.toggle('off'); });
+  });
+  // 浮层：新建用户 / 删除确认
+  document.getElementById('btnAdd').addEventListener('click', function(){ document.getElementById('mUser').classList.add('open'); });
+  document.querySelectorAll('.mi.danger').forEach(function(mi){
+    mi.addEventListener('click', function(){ closeAll(); document.getElementById('mDelete').classList.add('open'); });
+  });
+  document.querySelectorAll('.modal-overlay').forEach(function(ov){
+    ov.addEventListener('click', function(e){
+      if (e.target === ov || e.target.closest('[data-close]')) ov.classList.remove('open');
+    });
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') document.querySelectorAll('.modal-overlay.open').forEach(function(ov){ ov.classList.remove('open'); });
+  });
+  // 管理员角色 → 隐藏权限两段（真实页 v-if 同语义）
+  window.roleChanged = function(){
+    document.getElementById('permSection').style.display = document.getElementById('roleSel').value === 'admin' ? 'none' : '';
+  };
+  // 死链接兜底
+  document.querySelectorAll('a[href="#"]').forEach(function(a){ a.addEventListener('click', function(e){ e.preventDefault(); }); });
+})();
+</script>
+</body>
+</html>
