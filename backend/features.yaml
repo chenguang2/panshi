@@ -65,6 +65,18 @@ global_rule_plugins:
 plugin_metadata_plugins:
   - data_center
   - log_process
+  - security_common_body
+  - security_corerule
+  - security_common_args
+  - security_common_cookie
+  - security_common_referer
+  - security_common_uri
+  - security_common_useragent
+  - security_restrict_ip
+  - security_restrict_uri
+  - security_restrict_form
+  - security_super_ip
+  - security_super_user
 # 并发参数：batch_action 为前端批量节点操作并发，max_playbooks 为后端全局
 # ansible 并发上限。前端实际并发为 min(batch_action, max_playbooks)，建议两值联动。
 concurrency:
