@@ -822,6 +822,40 @@ async def list_all_tasks(
     return await _list_task_page(db, stmt, page, page_size)
 
 
+@global_router.get("/status-counts")
+async def list_task_status_counts(
+    task_type: Optional[str] = Query(default=None),
+    q: Optional[str] = Query(default=None),
+    cluster_id: Optional[int] = Query(default=None),
+    group_name: Optional[str] = Query(default=None),
+    created_from: Optional[str] = Query(default=None),
+    created_to: Optional[str] = Query(default=None),
+    db: AsyncSession = Depends(get_db),
+):
+    """状态计数聚合（node-task-list-console-restyle：状态 chips 权威计数 + 页头徽标）。
+
+    与列表业务筛选同口径（不含 status 自身——chips 自身入参会使其余分区归零）；
+    clusters = 去重集群数（页头徽标「N 涉及集群」）。用户量级小，单查询 Python 归类。
+    """
+    stmt = _task_list_stmt(
+        cluster_id=cluster_id,
+        task_type=task_type,
+        q=q,
+        created_from=_parse_created_bound(created_from, upper=False),
+        created_to=_parse_created_bound(created_to, upper=True),
+        group_name=group_name,
+    )
+    rows = (await db.execute(stmt)).scalars().all()
+    counts = {k: 0 for k in ("pending", "running", "success", "partial", "failed", "cancelled", "skipped")}
+    cluster_ids: set[int] = set()
+    for t in rows:
+        if t.status in counts:
+            counts[t.status] += 1
+        if t.cluster_id is not None:
+            cluster_ids.add(t.cluster_id)
+    return {"total": len(rows), **counts, "clusters": len(cluster_ids)}
+
+
 @global_router.get("/{task_id}")
 async def get_task_detail(
     task_id: int,

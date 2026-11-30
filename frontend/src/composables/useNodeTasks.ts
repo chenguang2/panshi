@@ -78,6 +78,24 @@ export async function listNodeTasks(params: NodeTaskListParams = {}): Promise<Ta
   return res.data
 }
 
+/** 状态计数聚合（node-task-list-console-restyle：chips 权威计数 + 页头徽标；同口径、不含 status） */
+export interface NodeTaskStatusCounts {
+  total: number
+  pending: number
+  running: number
+  success: number
+  partial: number
+  failed: number
+  cancelled: number
+  skipped: number
+  clusters: number
+}
+
+export async function listNodeTaskStatusCounts(params: NodeTaskListParams = {}): Promise<NodeTaskStatusCounts> {
+  const res = await api.get('/node-tasks/status-counts', { params })
+  return res.data
+}
+
 export async function listClusterTasks(clusterId: number, params: NodeTaskListParams = {}): Promise<TaskListResponse> {
   const res = await api.get(`/clusters/${clusterId}/node-tasks`, {
     params: { page: 1, page_size: 20, ...params },

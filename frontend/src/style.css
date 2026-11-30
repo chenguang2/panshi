@@ -2953,7 +2953,8 @@ th.resizable {
 }
 /* 行内动作按钮：圆角 4px（设计 op-btn）+ hover accent 三件套 */
 .table-container.l5-card .action-cell .ant-btn,
-.table-container.l5-card .node-actions-wrap .btn {
+.table-container.l5-card .node-actions-wrap .btn,
+.table-container.l5-card .action-cell .btn {
   border-radius: var(--radius-sm);
 }
 /* 行内动作解剖对齐设计 .ops / .op-btn（r4-②）：容器 gap 2px、按钮内距 0 6px + gap 3px + 高 24、
@@ -2962,7 +2963,8 @@ th.resizable {
 .table-container.l5-card .node-actions-wrap {
   gap: 2px;
 }
-.table-container.l5-card .node-actions-wrap .btn-sm {
+.table-container.l5-card .node-actions-wrap .btn-sm,
+.table-container.l5-card .action-cell .btn-sm {
   height: 24px;
   padding: 0 6px;
   gap: 3px;
@@ -2979,6 +2981,7 @@ th.resizable {
   min-width: 26px;
   height: 24px;
   padding: 0;
+  font-size: 12px; /* 图标/文字均 12px（r5 基准；漏设时原生按钮继承到 16px） */
   /* 发布→⋯ 有效间距 8px = 容器 gap 2px + 本 6px（2026-11-22 用户裁决）。
      容器 gap 不动：它同时管启动/停止/状态/重载等文字按钮。 */
   margin-left: 6px;

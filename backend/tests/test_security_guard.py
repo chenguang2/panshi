@@ -63,6 +63,7 @@ UNAUTHENTICATED_SAMPLES = [
     # audit-log-list-console-restyle：操作大类聚合端点采样（chips 权威计数）
     ("get", "/api/v1/system/operations/action-counts"),
     ("get", "/api/v1/admin/users/status-counts"),
+    ("get", "/api/v1/node-tasks/status-counts"),
     # db-backup-multi-target：位置 CRUD/test 端点采样（rule #19）
     ("get", "/api/v1/db-backup/targets"),
     ("post", "/api/v1/db-backup/targets"),

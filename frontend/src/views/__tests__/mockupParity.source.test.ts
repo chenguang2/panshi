@@ -34,8 +34,9 @@ describe('mockup-parity：L5 解剖段关键规则（style.css 单点）', () =>
   })
   it('行内动作 hover accent 三件套 + 圆角 4px', () => {
     expect(scope).toMatch(/\.table-container\.l5-card \.action-cell \.ant-btn:hover,[^}]*\{[^}]*var\(--accent-bg\)/)
+    // 双容器（节点 .node-actions-wrap + 节点任务 .action-cell）共享塑形（逗号分隔选择器）
     expect(scope).toMatch(
-      /\.table-container\.l5-card \.node-actions-wrap \.btn \{[^}]*border-radius: var\(--radius-sm\)/,
+      /\.table-container\.l5-card \.node-actions-wrap \.btn,\s*\.table-container\.l5-card \.action-cell \.btn \{[^}]*border-radius: var\(--radius-sm\)/,
     )
   })
   it('分页条（ListPager）：28×28 mono 页码 + current 实心 accent + 卡内底部 border-top', () => {
@@ -161,7 +162,7 @@ describe('mockup-parity r4（parity-audit-nodes-r4 逐项批准后的锚点）',
   })
   it('r4-② 行内动作解剖 = 设计 .ops/.op-btn（gap 2px、按钮 0 6px+3px+24 高、更多触发器 26px 无框）', () => {
     expect(css).toMatch(/\.table-container\.l5-card \.node-actions-wrap \{[^}]*gap: 2px/)
-    expect(css).toMatch(/\.table-container\.l5-card \.node-actions-wrap \.btn-sm \{[^}]*padding: 0 6px/)
+    expect(css).toMatch(/\.table-container\.l5-card \.(node-actions-wrap|action-cell) \.btn-sm \{[^}]*padding: 0 6px/)
     // r5-① 起触发器解剖为合并规则（节点 .node-actions-wrap + 路由/上游 .action-cell 共用一条：
     // 全局 `.ant-btn:not(...):not(...)` 的 !important 特异性更高，页内 scoped 规则覆盖不掉）
     expect(css).toMatch(
@@ -307,7 +308,7 @@ describe('mockup-parity r5（parity-audit-nodes-r5 逐项批准后的锚点）',
     expect(css).toMatch(/\.table-container\.l5-card \.c-idx \{[^}]*font-family: var\(--font-mono\)/)
     expect(css).toMatch(/\.table-container\.l5-card \.c-idx \{[^}]*font-size: 12px/)
     expect(page('NodeList.vue')).toMatch(/\.path-line \.path-v \{[^}]*color: var\(--muted\)/)
-    expect(css).toMatch(/\.table-container\.l5-card \.node-actions-wrap \.btn-sm \{[^}]*font-weight: 400/)
+    expect(css).toMatch(/\.table-container\.l5-card \.(node-actions-wrap|action-cell) \.btn-sm \{[^}]*font-weight: 400/)
     expect(css).toMatch(/\.table-container\.l5-card \.ant-table-thead \.ant-table-selection \{[^}]*height: 19px/)
     const header = readFileSync(resolve(process.cwd(), 'src/components/PageHeader.vue'), 'utf-8')
     expect(header).toMatch(/\.page-header-info h1 \{[\s\S]*?line-height: 1\.5;/)
@@ -1711,5 +1712,71 @@ describe('mockup-parity · 用户管理三列形态对齐（user-list-console-re
     expect(ul).toMatch(/\.cell-secondary\s*{[^}]*font-family: var\(--font-mono\)/)
     expect(ul).toMatch(/formatDate\(record\.created_at\)\.slice\(0, 10\)/)
     expect(ul).not.toContain('formatDateOnly')
+  })
+})
+
+describe('mockup-parity · 节点任务列表页控制台改版（node-task-list-console-restyle，基准 proposal-c/node-tasks.html）', () => {
+  const nt = page('NodeTaskCenter.vue')
+
+  it('nt-① l5-card 单卡解剖 + grid-table + 数值滚动（非 max-content）', () => {
+    expect(nt).toContain('class="table-container l5-card"')
+    expect(nt).toContain('node-task-table grid-table')
+    expect(nt).toContain(':scroll="{ x: minTableWidth }"')
+    expect(nt).not.toContain("x: 'max-content'")
+  })
+
+  it('nt-② 工具条口径 + 列配置（node_task_standalone 键）+ 旧 filter-bar 退役', () => {
+    expect(nt).toContain('<TableToolbar')
+    expect(nt).toContain("key: 'node_task_standalone'")
+    expect(nt).toContain('ColumnConfigPopover')
+    expect(nt).not.toContain('.node-filter-bar')
+    expect(nt).not.toContain('data-test="filter-status"')
+  })
+
+  it('nt-③ 状态 chips 行（8 态权威计数）+ 状态下拉退役 + status-counts 聚合', () => {
+    expect(nt).toContain('data-test="status-chip-row"')
+    expect(nt).toContain('chiprow-label">状态')
+    expect(nt).toContain('listNodeTaskStatusCounts')
+    expect(nt).not.toContain('data-test="filter-status"')
+  })
+
+  it('nt-④ 页头徽标 = 涉及集群 + 进行中（不重复 chips 总数）', () => {
+    expect(nt).toContain('PageStatBadges')
+    expect(nt).toContain("label: '涉及集群'")
+    expect(nt).toContain("label: '进行中'")
+  })
+
+  it('nt-⑤ 列顺序宇宙含 index + resolveOrderedColumns 单点（audit 回归教训）', () => {
+    expect(nt).toMatch(/ALL_COLUMN_KEYS = columns\.map\(/)
+    expect(nt).toContain('resolveOrderedColumns(columns, taskColumnOrder.value)')
+    expect(nt).not.toMatch(/const seq = stored\.length \? stored :/)
+  })
+
+  it('nt-⑥ 外置 ListPager + l5-batchbar + ⋯ 三圆横排（文本 ⋯ 退场）', () => {
+    expect(nt).toContain('<ListPager')
+    expect(nt).toContain(':pagination="false"')
+    expect(nt).not.toContain('paginationProps(')
+    expect(nt).toContain('class="l5-batchbar has-sel"')
+    expect(nt).not.toContain('.nt-batch-bar')
+    expect(nt).toContain('<StrokeIcon name="dots" />')
+    expect(nt).toContain('l5-action-menu')
+  })
+
+  it('nt-⑦ 行内文字动作 = 节点管理同款 btn-ghost 盒形态（透明底 muted 12px、hover 灰底）', () => {
+    expect(nt).toContain('class="btn btn-ghost btn-sm" @click="openDetail(record)"')
+    expect(nt).toContain('class="btn btn-ghost btn-sm nt-file-entry"')
+    expect(nt).not.toContain('link-action')
+  })
+
+  it('nt-⑨ hover 对齐设计 .op-btn（accent 淡底 + accent 字，替换 btn-ghost 灰底）', () => {
+    expect(nt).toMatch(/\.node-task-list \.btn-ghost:hover\s*{[^}]*background: var\(--accent-bg\)/)
+    expect(nt).toMatch(/\.node-task-list \.btn-ghost:hover\s*{[^}]*color: var\(--accent\)/)
+  })
+
+  it('nt-⑧ 行内动作盒形塑形规则覆盖节点任务（h24 / pad 0 6 / 字重 400，与节点管理同款）', () => {
+    expect(css).toMatch(
+      /\.table-container\.l5-card \[?\.node-actions-wrap]? \.btn-sm,\n[^}]*\.table-container\.l5-card \.action-cell \.btn-sm/,
+    )
+    expect(css).toContain('.table-container.l5-card .action-cell .btn-sm {')
   })
 })

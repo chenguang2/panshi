@@ -1,85 +1,85 @@
 <template>
   <div class="node-task-list">
     <PageHeader title="节点任务" description="跨集群查看和管理节点运维任务（安装/升级/启动/停止等），支持取消与重试">
+      <template #stats>
+        <PageStatBadges :items="headerStatItems" />
+      </template>
       <template #actions>
-        <!-- 页头只保留唯一主 CTA；低频文件维护入口降级到筛选条行尾（D11） -->
+        <!-- 页头只保留唯一主 CTA；低频文件维护入口降级到工具条右簇（D11） -->
         <button class="btn btn-primary" data-test="create-task-entry" @click="openCreateModal">
           <StrokeIcon name="plus" :size="13" /> 新建任务
         </button>
       </template>
     </PageHeader>
 
-    <!-- 筛选条与表格同属一张卡片：筛选在上、表格在下，控件不再浮在页面空白里 -->
-    <div class="table-container node-task-panel">
-      <div class="node-filter-bar">
-        <SearchInput
-          v-model="filterKeyword"
-          :width="240"
-          data-test="task-search"
-          placeholder="搜索任务号 / 节点 IP / 命令"
-          @search="applyFilters"
-        />
-        <select
-          v-model="filterGroup"
-          class="form-input"
-          data-test="filter-group"
-          style="width: 130px"
-          @change="onFilterGroupChange"
-        >
-          <option value="__all__">全部分组</option>
-          <option v-for="g in filterGroupOptions" :key="g" :value="g">{{ g }}</option>
-          <option value="__ung__">未分组</option>
-        </select>
-        <ClusterSelect
-          v-model="filterClusterId"
-          :clusters="filterClusters"
-          allow-all
-          style="width: 150px"
-          data-test="filter-cluster"
-          @change="onFilterChange"
-        />
-        <select
-          v-model="filterStatus"
-          class="form-input"
-          data-test="filter-status"
-          style="width: 130px"
-          @change="onFilterChange"
-        >
-          <option value="">全部状态</option>
-          <option value="pending">待执行</option>
-          <option value="running">执行中</option>
-          <option value="success">成功</option>
-          <option value="partial">部分成功</option>
-          <option value="failed">失败</option>
-          <option value="cancelled">已取消</option>
-          <option value="skipped">跳过</option>
-        </select>
-        <select
-          v-model="filterType"
-          class="form-input"
-          data-test="filter-type"
-          style="width: 170px"
-          @change="onFilterChange"
-        >
-          <option value="">全部类型</option>
-          <option v-for="t in taskTypes" :key="t.value" :value="t.value">{{ t.label }}</option>
-        </select>
-        <select
-          v-model="filterRange"
-          class="form-input"
-          data-test="filter-range"
-          style="width: 130px"
-          @change="onFilterChange"
-        >
-          <option value="">全部时间</option>
-          <option value="24h">近 24 小时</option>
-          <option value="7d">近 7 天</option>
-          <option value="30d">近 30 天</option>
-        </select>
-        <div class="nt-bar-tail">
+    <!-- 控制台列表页解剖（node-task-list-console-restyle，向节点管理对齐）：
+         l5-card 单卡 = 工具条（TableToolbar）→ 状态 chips 行 → grid-table 表格 → 外置 ListPager；
+         「全部状态」下拉退役 → chips 行承担（filter-architecture #85）；
+         暂存文件/任务源文件入口保留在工具条右簇（页面级辅助入口，D11） -->
+    <div ref="cardRef" class="table-container l5-card">
+      <TableToolbar
+        :count="total"
+        count-unit="条任务"
+        :show-count="false"
+        :show-mode="false"
+        :refreshing="loading"
+        @refresh="refreshAll"
+      >
+        <template #filters>
+          <SearchInput
+            v-if="searchVisible"
+            v-model="filterKeyword"
+            :width="150"
+            data-test="task-search"
+            placeholder="搜索任务号 / 节点 IP / 命令"
+            @search="applyFilters"
+          />
+          <select
+            v-model="filterGroup"
+            class="l5-select"
+            data-test="filter-group"
+            style="width: 104px"
+            @change="onFilterGroupChange"
+          >
+            <option value="__all__">全部分组</option>
+            <option v-for="g in filterGroupOptions" :key="g" :value="g">{{ g }}</option>
+            <option value="__ung__">未分组</option>
+          </select>
+          <ClusterSelect
+            v-model="filterClusterId"
+            :clusters="filterClusters"
+            allow-all
+            style="width: 120px"
+            data-test="filter-cluster"
+            @change="onFilterChange"
+          />
+          <select
+            v-model="filterType"
+            class="l5-select"
+            data-test="filter-type"
+            style="width: 104px"
+            @change="onFilterChange"
+          >
+            <option value="">全部类型</option>
+            <option v-for="t in taskTypes" :key="t.value" :value="t.value">{{ t.label }}</option>
+          </select>
+          <select
+            v-model="filterRange"
+            class="l5-select"
+            data-test="filter-range"
+            style="width: 104px"
+            @change="onFilterChange"
+          >
+            <option value="">全部时间</option>
+            <option value="24h">近 24 小时</option>
+            <option value="7d">近 7 天</option>
+            <option value="30d">近 30 天</option>
+          </select>
+        </template>
+        <template #extra>
           <button
             type="button"
-            class="link-action nt-file-entry"
+            class="btn btn-ghost btn-sm nt-file-entry"
             data-test="staged-files-entry"
             @click="openPendingFilesModal"
           >
@@ -88,41 +88,87 @@
           </button>
           <button
             type="button"
-            class="link-action nt-file-entry"
+            class="btn btn-ghost btn-sm nt-file-entry"
             data-test="task-files-entry"
             @click="openTaskFilesModal"
           >
             任务源文件
             <span class="nt-file-count">{{ taskFiles.length }}</span>
           </button>
-          <span class="nt-bar-sep" aria-hidden="true"></span>
-          <button class="btn btn-secondary nt-refresh" @click="loadTasks(1)">刷新</button>
+        </template>
+        <template #config>
+          <ColumnConfigPopover
+            v-model:open="columnPopoverVisible"
+            v-model:columns="columnsSelected"
+            v-model:actions="actionsSelected"
+            v-model:search="searchVisible"
+            :all-columns="popoverColumns"
+            :all-actions="[]"
+            width-resettable
+            @reset-widths="handleResetColumnWidths"
+          >
+            <button class="btn btn-secondary btn-sm">
+              <StrokeIcon name="sliders" :size="13" />
+              列配置
+              <CaretDownOutlined style="font-size: 10px" />
+            </button>
+          </ColumnConfigPopover>
+        </template>
+      </TableToolbar>
+
+      <!-- 状态 chips 行：8 态 + 后端权威计数（status-counts 聚合），点击即 status 筛选 -->
+      <div class="l5-chiprow" data-test="status-chip-row">
+        <span class="chiprow-label">状态</span>
+        <div class="f-chips">
+          <button
+            v-for="c in statusChips"
+            :key="c.value"
+            type="button"
+            class="f-chip chip-status"
+            :class="{ active: filterStatus === c.value, empty: c.count === 0 }"
+            :aria-pressed="filterStatus === c.value ? 'true' : 'false'"
+            @click="selectStatus(c.value)"
+          >
+            {{ c.label }}<span class="f-count">{{ c.count }}</span>
+          </button>
         </div>
+        <span class="t-spacer"></span>
       </div>
 
-      <!-- 批量工具条：只在有勾选时出现，与表格同卡片 -->
-      <div v-if="selectedRowKeys.length > 0" class="nt-batch-bar">
-        <span class="nt-batch-count">
-          已选 <strong>{{ selectedRowKeys.length }}</strong> 项
-        </span>
-        <div class="nt-batch-actions">
-          <button class="btn btn-danger" @click="handleBatchDelete">批量删除</button>
-          <button class="btn btn-secondary" @click="clearSelection">取消选择</button>
-        </div>
+      <!-- 批量工具条（l5-batchbar 解剖）：只在有勾选时出现，与表格同卡片；能力集仅批量删除 -->
+      <div v-if="selectedRowKeys.length > 0" class="l5-batchbar has-sel">
+        <span class="b-count">已选 {{ selectedRowKeys.length }} 项</span>
+        <span class="b-sep"></span>
+        <button class="btn btn-danger btn-sm" @click="handleBatchDelete">
+          <StrokeIcon name="trash" :size="12" /> 批量删除
+        </button>
+        <span class="b-spacer"></span>
+        <button class="btn btn-secondary btn-sm" @click="clearSelection">取消选择</button>
       </div>
 
       <a-table
         :data-source="tasks"
-        :columns="columns"
+        :columns="visibleColumns"
         :loading="loading"
         row-key="id"
         :row-selection="rowSelection"
-        :pagination="paginationProps({ page, pageSize, total }, '条')"
-        size="middle"
-        class="node-task-table"
+        :pagination="false"
         :custom-row="rowProps"
-        @change="onTableChange"
+        :scroll="{ x: minTableWidth }"
+        :table-layout="'fixed'"
+        size="middle"
+        class="node-task-table grid-table"
       >
+        <template #headerCell="{ column, title }">
+          <span class="th-resize-wrap" :class="taskWrapClass(column)" @mousedown="startColumnMove($event, column)">
+            <span>{{ title }}</span>
+            <span
+              v-if="String(column.key) !== 'index'"
+              class="col-resize-handle"
+              @mousedown="startColumnResize($event, column)"
+            />
+          </span>
+        </template>
         <template #bodyCell="{ column, record, index }">
           <template v-if="column.key === 'index'">
             <span class="nt-index">{{ (page - 1) * pageSize + index + 1 }}</span>
@@ -165,41 +211,39 @@
           </template>
           <template v-else-if="column.key === 'actions'">
             <div class="action-cell">
-              <!-- 文字链而非 a-button：全局 .ant-btn 主题会把任何非 primary 按钮画成白底描边，
-                   两个等价白底按钮并排正是本轮要消灭的形态 -->
-              <button type="button" class="link-action" @click="openDetail(record)">详情</button>
+              <!-- 编辑/详情文字链；⋯ 触发器 = 三圆横排（r5-③，文本 ⋯ 已退场） -->
+              <button type="button" class="btn btn-ghost btn-sm" @click="openDetail(record)">详情</button>
               <a-dropdown :trigger="['click']">
-                <button type="button" class="action-trigger-btn" aria-label="更多操作">⋯</button>
+                <button type="button" class="action-trigger-btn" aria-label="更多操作">
+                  <StrokeIcon name="dots" />
+                </button>
                 <template #overlay>
-                  <a-menu>
-                    <a-menu-item
-                      v-if="record.status === 'running' || record.status === 'pending'"
-                      @click="handleCancel(record)"
-                    >
-                      <div class="menu-item-stack">
-                        <span>取消</span>
-                        <small>终止进程链：已开始节点记已取消，未开始记跳过</small>
-                      </div>
-                    </a-menu-item>
-                    <a-menu-item
-                      v-if="['failed', 'partial', 'cancelled'].includes(record.status)"
-                      @click="handleRetry(record)"
-                    >
-                      <div class="menu-item-stack">
-                        <span>重试</span>
-                        <small>只重跑失败节点；上次日志归档保留</small>
-                      </div>
-                    </a-menu-item>
-                    <a-menu-item
-                      v-if="['success', 'failed', 'partial', 'cancelled'].includes(record.status)"
-                      danger
-                      @click="handleDelete(record)"
-                    >
-                      <div class="menu-item-stack">
-                        <span>删除</span>
-                        <small>删任务记录与日志，不影响节点已执行结果</small>
-                      </div>
-                    </a-menu-item>
+                  <a-menu class="l5-action-menu">
+                    <template v-if="record.status === 'running' || record.status === 'pending'">
+                      <a-menu-item @click="handleCancel(record)">
+                        <div class="menu-item-stack">
+                          <span>取消</span>
+                          <small>终止进程链：已开始节点记已取消，未开始记跳过</small>
+                        </div>
+                      </a-menu-item>
+                    </template>
+                    <template v-else-if="['failed', 'partial', 'cancelled'].includes(record.status)">
+                      <a-menu-item @click="handleRetry(record)">
+                        <div class="menu-item-stack">
+                          <span>重试</span>
+                          <small>只重跑失败节点；上次日志归档保留</small>
+                        </div>
+                      </a-menu-item>
+                    </template>
+                    <template v-if="['success', 'failed', 'partial', 'cancelled'].includes(record.status)">
+                      <a-menu-divider />
+                      <a-menu-item danger @click="handleDelete(record)">
+                        <div class="menu-item-stack">
+                          <span>删除</span>
+                          <small>删任务记录与日志，不影响节点已执行结果</small>
+                        </div>
+                      </a-menu-item>
+                    </template>
                   </a-menu>
                 </template>
               </a-dropdown>
@@ -239,6 +283,8 @@
           </div>
         </template>
       </a-table>
+      <!-- 外置分页条（与节点管理同款页码行）：表格 :pagination="false"，分页参数仍服务端 -->
+      <ListPager :page="page" :page-size="pageSize" :total="total" unit="条任务" @change="handlePagerChange" />
     </div>
 
     <!-- Create task modal -->
@@ -1029,10 +1075,19 @@ import ClusterSelect from '@/components/ClusterSelect.vue'
 import { message } from 'ant-design-vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/PageHeader.vue'
+import PageStatBadges from '@/components/PageStatBadges.vue'
+import TableToolbar from '@/components/TableToolbar.vue'
+import ColumnConfigPopover from '@/components/ColumnConfigPopover.vue'
+import ListPager from '@/components/ListPager.vue'
+import { CaretDownOutlined } from '@ant-design/icons-vue'
+import { useColumnConfig, resolveOrderedColumns } from '@/composables/useColumnConfig'
+import { useColumnDragColumns } from '@/composables/useColumnDragColumns'
+import { useFitColumnWidths, toDesignWidths, SELECTION_COLUMN_WIDTH } from '@/composables/useFitColumnWidths'
 import TaskStatusTag from '@/components/TaskStatusTag.vue'
 import TaskProgressBar from '@/components/TaskProgressBar.vue'
 import {
   listNodeTasks,
+  listNodeTaskStatusCounts,
   cancelNodeTask,
   retryNodeTask,
   createNodeTask,
@@ -1040,8 +1095,13 @@ import {
   batchDeleteNodeTasks,
   type NodeTaskData,
 } from '@/composables/useNodeTasks'
-import { paginationProps } from '@/composables/usePagination'
-import { formatFileSize, formatDateTime, formatDurationCompact, durationSeconds } from '@/utils/format'
+import {
+  formatFileSize,
+  formatDateTimeDash,
+  formatDateTime,
+  formatDurationCompact,
+  durationSeconds,
+} from '@/utils/format'
 import {
   listUploadedScripts,
   deleteUploadedScript,
@@ -1679,10 +1739,141 @@ const columns = [
   { title: '任务类型', key: 'task_type', width: 170 },
   { title: '集群', key: 'cluster', width: 150, ellipsis: true },
   // 状态 + 节点计数 + 进度条合并为一列（原三列表达同一件事，吃掉表中部 ~300px）
-  { title: '结果', key: 'result' },
+  { title: '结果', key: 'result', width: 445, ellipsis: true },
   { title: '时间', key: 'time', width: 210 },
   { title: '操作', key: 'actions', width: 110, align: 'right' as const },
 ]
+// 全量列键（含 index）——由 columns 派生：顺序清洗宇宙必须覆盖固定列 index
+// （audit 回归教训：手写清单缺 index 会让拖拽序被清洗丢弃、补位末尾）
+const ALL_COLUMN_KEYS = columns.map((c) => String(c.key))
+
+const {
+  popoverVisible: columnPopoverVisible,
+  columnsSelected,
+  searchVisible,
+  actionsSelected,
+  columnWidths: taskColumnWidths,
+  setColumnWidth: setTaskColumnWidth,
+  resetWidths: resetTaskColumnWidths,
+  columnOrder: taskColumnOrder,
+  setColumnOrder: setTaskColumnOrder,
+} = useColumnConfig({
+  key: 'node_task_standalone',
+  defaultColumns: [...ALL_COLUMN_KEYS],
+  allColumns: [...ALL_COLUMN_KEYS],
+  defaultActions: [],
+  defaultSearchVisible: true,
+})
+
+// 列配置勾选清单：index 恒展示不进勾选（CheckboxGroup 勾选变化会剔除不在选项内的已选值，#79）
+const popoverColumns = ALL_COLUMN_KEYS.filter((k) => k !== 'index').map((k) => ({
+  key: k,
+  title: String(columns.find((c) => c.key === k)?.title ?? k),
+}))
+
+// 列序重建 = 共享纯函数单点（#79）
+const orderedColumns = computed(() => resolveOrderedColumns(columns, taskColumnOrder.value))
+
+// 列宽自适应（r6-② 方案 A）：设计总宽 1130 + 选择列 40；结果列为弹性列吸收余量
+const cardRef = ref<HTMLElement | null>(null)
+const { widths: fittedColumnWidths, minTableWidth } = useFitColumnWidths({
+  designWidths: () => toDesignWidths(columns),
+  containerRef: cardRef,
+  overrides: () => taskColumnWidths.value,
+  reserved: () => SELECTION_COLUMN_WIDTH,
+  flexKey: 'result',
+  minWidths: () => ({
+    index: 45,
+    task_type: 110,
+    cluster: 100,
+    time: 160,
+    actions: 96,
+  }),
+})
+
+const visibleColumns = computed(() => {
+  const selected = new Set(columnsSelected.value)
+  const isVisible = (c: { key?: unknown }) => {
+    const k = String(c.key)
+    if (k === 'index') return true
+    return selected.has(k)
+  }
+  return orderedColumns.value
+    .filter(isVisible)
+    .map((c) => ({ ...c, width: fittedColumnWidths.value[String(c.key)] ?? c.width }))
+})
+
+const {
+  wrapClass: taskWrapClass,
+  startColumnResize,
+  startColumnMove,
+} = useColumnDragColumns({
+  columns: () => columns,
+  orderedKeys: () => orderedColumns.value.map((c) => String(c.key)),
+  getWidth: (key) => taskColumnWidths.value[key],
+  setColumnWidth: setTaskColumnWidth,
+  setColumnOrder: setTaskColumnOrder,
+  tableSelector: '.node-task-table',
+  fixedKeys: ['index'],
+})
+
+function handleResetColumnWidths(): void {
+  resetTaskColumnWidths()
+  columnPopoverVisible.value = false
+  message.success('已恢复默认列宽')
+}
+
+/** 分页条事件（ListPager）：表外独立分页，表格 :pagination="false"（与节点管理同款） */
+function handlePagerChange(nextPage: number, nextPageSize: number): void {
+  if (nextPageSize !== pageSize.value) pageSize.value = nextPageSize
+  loadTasks(nextPage)
+}
+
+// ── 状态 chips 行（node-task-list-console-restyle）：8 态权威计数 + 点击即筛 ──
+const STATUS_KEYS = ['pending', 'running', 'success', 'partial', 'failed', 'cancelled', 'skipped'] as const
+const STATUS_LABELS: Record<string, string> = {
+  pending: '待执行',
+  running: '执行中',
+  success: '成功',
+  partial: '部分成功',
+  failed: '失败',
+  cancelled: '已取消',
+  skipped: '跳过',
+}
+const statusCounts = ref<Record<string, number>>({ total: 0, clusters: 0 })
+async function loadStatusCounts(): Promise<void> {
+  try {
+    const res = await listNodeTaskStatusCounts({
+      task_type: filterType.value || undefined,
+      cluster_id: filterClusterId.value === '' ? undefined : Number(filterClusterId.value),
+      group_name: filterGroup.value,
+      q: appliedKeyword.value.trim() || undefined,
+      created_from: rangeStartIso(filterRange.value),
+    })
+    statusCounts.value = res as unknown as Record<string, number>
+  } catch {
+    /* 计数失败不阻断列表：chips 显示 0 */
+  }
+}
+const statusChips = computed(() => [
+  { value: '', label: '全部', count: statusCounts.value.total ?? 0 },
+  ...STATUS_KEYS.map((k) => ({ value: k, label: STATUS_LABELS[k], count: statusCounts.value[k] ?? 0 })),
+])
+function selectStatus(value: string): void {
+  if (filterStatus.value === value) return
+  filterStatus.value = value
+  onFilterChange()
+}
+// 页头徽标（#92 补充维度）：涉及集群数 + 进行中数（状态总量归 chips「全部 N」，不重复）
+const headerStatItems = computed(() => [
+  { value: statusCounts.value.clusters ?? 0, label: '涉及集群' },
+  { value: statusCounts.value.running ?? 0, label: '进行中' },
+])
+/** 工具条刷新：列表 + 计数一起拉（同口径） */
+function refreshAll(): void {
+  void loadTasks(1)
+  void loadStatusCounts()
+}
 
 /** 状态 + 计数（与分段条同源，统一取后端真实计数） */
 function resultCountText(t: NodeTaskData): string {
@@ -1781,11 +1972,13 @@ const hasActiveFilters = computed(
 function applyFilters() {
   appliedKeyword.value = filterKeyword.value
   void loadTasks(1)
+  void loadStatusCounts()
 }
 
 /** 下拉变更立即生效（v-model 先写入，再下一拍取数） */
 function onFilterChange() {
   void nextTick(() => loadTasks(1))
+  void nextTick(() => loadStatusCounts())
 }
 
 /** 空态「清空筛选」 */
@@ -1798,6 +1991,7 @@ function clearFilters() {
   filterType.value = ''
   filterRange.value = ''
   void loadTasks(1)
+  void loadStatusCounts()
 }
 
 /** 批量工具条「取消选择」 */
@@ -1856,6 +2050,8 @@ async function listPollRefresh() {
     const res = await listNodeTasks(listParams())
     tasks.value = res.items
     total.value = res.total
+    // 轮询期间 chips/徽标跟随刷新（进行中→成功转变时计数即时归位）
+    void loadStatusCounts()
     const stillActive = tasks.value.some((t) => t.status === 'pending' || t.status === 'running')
     if (!stillActive && listPollTimer) {
       clearInterval(listPollTimer)
@@ -1885,12 +2081,18 @@ function openDetail(record: NodeTaskData) {
  * 否则「批量删除」「⋯ 菜单」会连带跳页。
  */
 function rowProps(record: NodeTaskData) {
+  // running/pending 行勾选框禁用（后端也 skip）→ 行点击同样不可选中
+  const selectable = !['running', 'pending'].includes(record.status)
   return {
-    style: { cursor: 'pointer' },
+    style: { cursor: selectable ? 'pointer' : 'default' },
     onClick: (e: MouseEvent) => {
       const target = e.target as HTMLElement | null
+      // 行内控件（详情按钮/⋯/勾选框/链接）自行处理，不触发行选中
       if (target?.closest('button, a, input, .ant-dropdown, .ant-checkbox-wrapper')) return
-      openDetail(record)
+      if (!selectable) return
+      // 点击行 = 选中该行（勾选框联动，node-task-list-console-restyle 用户裁决）
+      const keys = selectedRowKeys.value
+      selectedRowKeys.value = keys.includes(record.id) ? keys.filter((k) => k !== record.id) : [...keys, record.id]
     },
   }
 }
@@ -1929,6 +2131,7 @@ function restoreFiltersFromQuery() {
 onMounted(() => {
   restoreFiltersFromQuery()
   loadTasks(page.value)
+  void loadStatusCounts()
   void loadUploadedFiles()
   void loadClusters()
 })
@@ -2333,26 +2536,15 @@ async function submitCreateTask() {
 </script>
 
 <style scoped>
+/* hover 对齐设计 .op-btn（accent 淡底 + accent 字 + accent 边；灰底为 btn-ghost 全局默认，
+   与设计稿不符——node-task-list-console-restyle 用户实测裁决） */
+.node-task-list .btn-ghost:hover {
+  background: var(--accent-bg);
+  color: var(--accent);
+  border-color: oklch(56% 0.16 210 / 30%);
+}
 /* ── 筛选条：与表格同卡片，作为表格上方的工具栏条 ── */
-.node-filter-bar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
-  flex-wrap: nowrap;
-}
-
 /* 筛选条行尾：低频文件维护入口（文字链层级，与行内「详情」同款）+ 分隔线 + 刷新 */
-.nt-bar-tail {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-left: auto;
-  flex: 0 0 auto;
-}
-
 .nt-file-entry {
   display: inline-flex;
   align-items: center;
@@ -2374,41 +2566,7 @@ async function submitCreateTask() {
   color: var(--muted);
 }
 
-.nt-bar-sep {
-  width: 1px;
-  height: 18px;
-  background: var(--border);
-}
-
-.nt-refresh {
-  flex: 0 0 auto;
-}
-
 /* ── 批量工具条：有勾选才出现，主色淡底与筛选条分层 ── */
-.nt-batch-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 16px;
-  background: var(--accent-bg);
-  border-bottom: 1px solid var(--border);
-  font-size: 13px;
-  color: var(--fg);
-}
-
-.nt-batch-count strong {
-  font-family: var(--font-mono);
-  font-weight: 600;
-  color: var(--accent);
-}
-
-.nt-batch-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 /* ── 序号列：等宽、弱色，翻页不跳字宽 ── */
 .nt-index {
   font-family: var(--font-mono);
@@ -2507,22 +2665,8 @@ async function submitCreateTask() {
   gap: 2px;
 }
 
-.link-action {
-  padding: 2px 6px;
-  border: none;
-  background: none;
-  font-family: inherit;
-  font-size: 13px;
-  color: var(--accent);
-  cursor: pointer;
-  border-radius: var(--radius-sm);
-  transition: color 0.15s;
-}
-
-.link-action:hover {
-  color: var(--accent-hover);
-  text-decoration: underline;
-}
+/* 详情/暂存/源文件 = 节点管理行内动作同款 btn-ghost 盒形态（透明底 muted 12px，
+   hover 灰底深字）；全局 .btn/.btn-ghost/.btn-sm 已定义，页面不再重复 */
 
 /* ── 空态（两态共用外壳，文案/主行动按有无筛选切换） ── */
 .nt-empty {

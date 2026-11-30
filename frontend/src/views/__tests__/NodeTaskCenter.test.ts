@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
+import { setActivePinia, createPinia } from 'pinia'
 import ClusterSelect from '@/components/ClusterSelect.vue'
+import ListPager from '@/components/ListPager.vue'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
@@ -91,6 +93,7 @@ const globalStubs = {
       dataSource: { type: Array, default: () => [] },
       columns: { type: Array, default: () => [] },
       rowSelection: { type: Object, default: null },
+      customRow: { type: [Object, Function], default: null },
     },
     template: `
       <div class="a-table-stub">
@@ -102,7 +105,10 @@ const globalStubs = {
           </thead>
           <tbody>
             <template v-for="(row, i) in dataSource" :key="row.id">
-              <tr class="a-table-row">
+              <tr
+                class="a-table-row"
+                v-bind="typeof customRow === 'function' ? customRow(row) : (customRow || {})"
+              >
                 <td v-if="rowSelection" class="select-cell">
                   <input
                     type="checkbox"
@@ -153,6 +159,7 @@ function pickCreateClusterEl(id: number | string = 1) {
 
 describe('NodeTaskCenter', () => {
   beforeEach(() => {
+    setActivePinia(createPinia()) // 列配置机器（useColumnConfig）依赖 authStore
     vi.clearAllMocks()
     apiGetRegistry.clear()
     document.body.innerHTML = ''
@@ -183,24 +190,20 @@ describe('NodeTaskCenter', () => {
     wrapper.unmount()
   })
 
-  it('filters by status', async () => {
+  it('filters by status（chips 点击，下拉退役）', async () => {
     apiGetOk({ data: { total: 0, items: [] } })
     const NodeTaskCenter = (await import('../NodeTaskCenter.vue')).default
     const wrapper = mount(NodeTaskCenter, { global: { stubs: globalStubs } })
     await flushPromises()
 
-    // 状态筛选器必须存在：防止选择器被移除/改名时静默通过
-    const statusSelect = wrapper.find('[data-test="filter-status"]')
-    expect(statusSelect.exists()).toBe(true)
-    // 筛选 select 只绑 v-model，需点击「刷新」按钮触发 loadTasks(1)
-    await statusSelect.setValue('failed')
-    const callsBefore = vi.mocked(api.get).mock.calls.filter(([u]) => u === '/node-tasks').length
-    const refreshBtn = wrapper.findAll('button').find((b) => b.text().includes('刷新'))
-    expect(refreshBtn).toBeDefined()
-    await refreshBtn!.trigger('click')
+    // 状态 chips 行必须存在（#85：状态下拉退役 → chips 行承担）
+    const chips = wrapper.findAll('[data-test="status-chip-row"] .f-chip')
+    expect(chips.length).toBe(8)
+    const failedChip = chips.find((c) => c.text().includes('失败'))!
+    await failedChip.trigger('click')
     await flushPromises()
     const calls = vi.mocked(api.get).mock.calls.filter(([u]) => u === '/node-tasks')
-    expect(calls.length).toBeGreaterThan(callsBefore)
+    expect(calls.length).toBeGreaterThan(0)
     const lastCall = calls[calls.length - 1]
     expect(lastCall[1].params.status).toBe('failed')
     wrapper.unmount()
@@ -442,20 +445,12 @@ describe('NodeTaskCenter 状态与进度组件（node-task-ux-optimization 6.3/6
     wrapper.unmount()
   })
 
-  it('状态筛选下拉固定含「跳过」，顺序不变', async () => {
+  it('状态 chips 固定含 8 态，「跳过」在末位顺序不变', async () => {
     const wrapper = await mountWith([])
-    const options = wrapper.find('[data-test="filter-status"]').findAll('option')
-    expect(options.map((o) => o.attributes('value'))).toEqual([
-      '',
-      'pending',
-      'running',
-      'success',
-      'partial',
-      'failed',
-      'cancelled',
-      'skipped',
-    ])
-    expect(options.find((o) => o.attributes('value') === 'skipped')!.text()).toBe('跳过')
+    const chips = wrapper.findAll('[data-test="status-chip-row"] .f-chip')
+    // 8 态 = 全部 + 7 状态；chips 文本含状态名（顺序即 chips 渲染序）
+    const labels = chips.map((c) => c.text().replace(/\d+$/, '').trim())
+    expect(labels).toEqual(['全部', '待执行', '执行中', '成功', '部分成功', '失败', '已取消', '跳过'])
     wrapper.unmount()
   })
 
@@ -470,8 +465,9 @@ describe('NodeTaskCenter 状态与进度组件（node-task-ux-optimization 6.3/6
     const wrapper = mount(NodeTaskCenter, { global: { stubs: globalStubs } })
     await flushPromises()
 
-    // 先制造一个筛选 + 翻到第 2 页的上下文
-    await wrapper.find('[data-test="filter-status"]').setValue('failed')
+    // 先制造一个筛选 + 翻到第 2 页的上下文（状态筛选走 chips，#85）
+    const failedChip = wrapper.findAll('[data-test="status-chip-row"] .f-chip').find((c) => c.text().includes('失败'))!
+    await failedChip.trigger('click')
     await flushPromises()
 
     const detailBtn = wrapper.findAll('button').find((b) => b.text().includes('详情'))
@@ -1569,6 +1565,7 @@ describe('NodeTaskCenter cmd_exec flow', () => {
 
 describe('NodeTaskCenter 列表信息架构（node-task-ux-optimization 6.1/6.2）', () => {
   beforeEach(() => {
+    setActivePinia(createPinia()) // 列配置机器（useColumnConfig）依赖 authStore
     vi.clearAllMocks()
     apiGetRegistry.clear()
     document.body.innerHTML = ''
@@ -1612,7 +1609,8 @@ describe('NodeTaskCenter 列表信息架构（node-task-ux-optimization 6.1/6.2�
     const wrapper = await mountWith({ data: { total: 45, items } })
     expect(wrapper.findAll('.nt-index').map((el) => el.text())[0]).toBe('1')
 
-    tableStub(wrapper).vm.$emit('change', { current: 2, pageSize: 20 })
+    // 分页 = 外置 ListPager（表格 :pagination="false"）：经其 change 事件翻页
+    wrapper.findComponent(ListPager).vm.$emit('change', 2, 20)
     await flushPromises()
 
     const indexes = wrapper.findAll('.nt-index').map((el) => el.text())
@@ -1736,7 +1734,46 @@ describe('NodeTaskCenter 列表信息架构（node-task-ux-optimization 6.1/6.2�
     wrapper.unmount()
   })
 
-  it('勾选后出现批量工具条；running/pending 行勾选框禁用', async () => {
+  it('点击行 = 选中该行（勾选框联动）；running 行点击无副作用；行内按钮不劫持', async () => {
+    const wrapper = await mountWith({
+      data: {
+        total: 3,
+        items: [
+          makeTask({ id: 1, status: 'success' }),
+          makeTask({ id: 2, status: 'running' }),
+          makeTask({ id: 3, status: 'failed' }),
+        ],
+      },
+    })
+
+    const rows = wrapper.findAll('.a-table-row')
+    expect(rows.length).toBe(3)
+
+    // 点击第 1 行（success，可选中）→ 勾选框选中 + 批量条出现
+    await rows[0].trigger('click')
+    await flushPromises()
+    expect((wrapper.findAll('.row-select')[0].element as HTMLInputElement).checked).toBe(true)
+    expect(wrapper.find('.l5-batchbar').text()).toContain('已选 1 项')
+
+    // 再点一次 → 取消选中
+    await rows[0].trigger('click')
+    await flushPromises()
+    expect((wrapper.findAll('.row-select')[0].element as HTMLInputElement).checked).toBe(false)
+
+    // 点击 running 行（勾选框禁用行）→ 不产生选中
+    await rows[1].trigger('click')
+    await flushPromises()
+    expect((wrapper.findAll('.row-select')[1].element as HTMLInputElement).checked).toBe(false)
+    expect(wrapper.find('.l5-batchbar').exists()).toBe(false)
+
+    // 点击行内「详情」按钮 → 不劫持行选中（仍无勾选）
+    await rows[2].find('button').trigger('click')
+    await flushPromises()
+    expect((wrapper.findAll('.row-select')[2].element as HTMLInputElement).checked).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('勾选后出现批量工具条（l5-batchbar）；running/pending 行勾选框禁用', async () => {
     const wrapper = await mountWith({
       data: {
         total: 3,
@@ -1747,7 +1784,7 @@ describe('NodeTaskCenter 列表信息架构（node-task-ux-optimization 6.1/6.2�
         ],
       },
     })
-    expect(wrapper.find('.nt-batch-bar').exists()).toBe(false)
+    expect(wrapper.find('.l5-batchbar').exists()).toBe(false)
 
     const boxes = wrapper.findAll('.row-select')
     expect(boxes.length).toBe(3)
@@ -1756,8 +1793,9 @@ describe('NodeTaskCenter 列表信息架构（node-task-ux-optimization 6.1/6.2�
 
     ;(boxes[1].element as HTMLInputElement).checked = true
     await boxes[1].trigger('change')
-    const bar = wrapper.find('.nt-batch-bar')
+    const bar = wrapper.find('.l5-batchbar')
     expect(bar.exists()).toBe(true)
+    expect(bar.classes()).toContain('has-sel')
     expect(bar.text()).toContain('已选 1 项')
     expect(bar.text()).toContain('批量删除')
 
@@ -1765,7 +1803,7 @@ describe('NodeTaskCenter 列表信息架构（node-task-ux-optimization 6.1/6.2�
       .findAll('button')
       .find((b) => b.text().includes('取消选择'))!
       .trigger('click')
-    expect(wrapper.find('.nt-batch-bar').exists()).toBe(false)
+    expect(wrapper.find('.l5-batchbar').exists()).toBe(false)
     wrapper.unmount()
   })
 
@@ -1778,7 +1816,7 @@ describe('NodeTaskCenter 列表信息架构（node-task-ux-optimization 6.1/6.2�
     wrapper.unmount()
   })
 
-  it('从详情页返回时按 query 恢复筛选与页码', async () => {
+  it('从详情页返回时按 query 恢复筛选与页码（状态回填至 chips 激活态）', async () => {
     routeState.query = { status: 'failed', page: '2', q: '10.0.0.1', range: '7d' }
     apiGetOk({ data: { total: 0, items: [] } })
     const NodeTaskCenter = (await import('../NodeTaskCenter.vue')).default
@@ -1789,8 +1827,9 @@ describe('NodeTaskCenter 列表信息架构（node-task-ux-optimization 6.1/6.2�
     expect(lastListParams().page).toBe(2)
     expect(lastListParams().q).toBe('10.0.0.1')
     expect(lastListParams().created_from).toBeTruthy()
-    // 筛选条控件也回填
-    expect((wrapper.find('[data-test="filter-status"]').element as HTMLSelectElement).value).toBe('failed')
+    // 状态筛选回填为 chips 激活态（下拉已退役）
+    const failedChip = wrapper.findAll('[data-test="status-chip-row"] .f-chip').find((c) => c.text().includes('失败'))!
+    expect(failedChip.classes()).toContain('active')
     expect((wrapper.find('[data-test="task-search"]').element as HTMLInputElement).value).toBe('10.0.0.1')
     routeState.query = {}
     wrapper.unmount()
@@ -1798,7 +1837,8 @@ describe('NodeTaskCenter 列表信息架构（node-task-ux-optimization 6.1/6.2�
 
   it('有筛选但无结果时显示「没有符合条件的任务」，清空筛选后回到全量', async () => {
     const wrapper = await mountWith({ data: { total: 0, items: [] } })
-    await wrapper.find('[data-test="filter-status"]').setValue('failed')
+    const failedChip = wrapper.findAll('[data-test="status-chip-row"] .f-chip').find((c) => c.text().includes('失败'))!
+    await failedChip.trigger('click')
     await flushPromises()
 
     const empty = wrapper.find('.nt-empty')
@@ -1811,9 +1851,11 @@ describe('NodeTaskCenter 列表信息架构（node-task-ux-optimization 6.1/6.2�
     await clearBtn!.trigger('click')
     await flushPromises()
 
-    // 清空后请求不带 status，空态回到「还没有节点任务」
+    // 清空后请求不带 status，空态回到「还没有节点任务」；chips 回到「全部」激活
     expect(lastListParams().status).toBeUndefined()
     expect(wrapper.find('.nt-empty').text()).toContain('还没有节点任务')
+    const allChip = wrapper.findAll('[data-test="status-chip-row"] .f-chip')[0]
+    expect(allChip.classes()).toContain('active')
     wrapper.unmount()
   })
 })
@@ -1851,7 +1893,7 @@ describe('NodeTaskCenter 页头入口与术语统一（node-task-ux-optimization
     return wrapper
   }
 
-  it('页头只剩一个主按钮；暂存文件/任务源文件降级为筛选条内的文字链', async () => {
+  it('页头只剩一个主按钮；暂存文件/任务源文件降级为工具条右簇文字链', async () => {
     const wrapper = await mountWithFiles()
 
     const header = wrapper.find('.page-header')
@@ -1862,16 +1904,15 @@ describe('NodeTaskCenter 页头入口与术语统一（node-task-ux-optimization
     // 页头不得再出现同尺寸白底描边按钮
     expect(header.findAll('.btn-secondary').length).toBe(0)
 
-    const bar = wrapper.find('.node-filter-bar')
-    const staged = bar.find('[data-test="staged-files-entry"]')
-    const taskFiles = bar.find('[data-test="task-files-entry"]')
+    const card = wrapper.find('.l5-card')
+    const staged = card.find('[data-test="staged-files-entry"]')
+    const taskFiles = card.find('[data-test="task-files-entry"]')
     expect(staged.exists()).toBe(true)
     expect(taskFiles.exists()).toBe(true)
-    // 与结果列「详情」同款文字链层级：link-action 且不带 btn 尺寸类
-    expect(staged.classes()).toContain('link-action')
-    expect(staged.classes()).not.toContain('btn')
-    expect(taskFiles.classes()).toContain('link-action')
-    expect(taskFiles.classes()).not.toContain('btn')
+    // 与节点管理行内动作同款盒形态：btn btn-ghost btn-sm
+    expect(staged.classes()).toContain('btn-ghost')
+    expect(staged.classes()).toContain('btn-sm')
+    expect(taskFiles.classes()).toContain('btn-ghost')
     // 已不在页头
     expect(header.find('[data-test="staged-files-entry"]').exists()).toBe(false)
     wrapper.unmount()
@@ -1879,11 +1920,11 @@ describe('NodeTaskCenter 页头入口与术语统一（node-task-ux-optimization
 
   it('降级后数量徽章保留：暂存文件 1 / 任务源文件 2', async () => {
     const wrapper = await mountWithFiles()
-    const bar = wrapper.find('.node-filter-bar')
-    expect(bar.find('[data-test="staged-files-entry"]').text()).toContain('暂存文件')
-    expect(bar.find('[data-test="staged-files-entry"] .nt-file-count').text()).toBe('1')
-    expect(bar.find('[data-test="task-files-entry"]').text()).toContain('任务源文件')
-    expect(bar.find('[data-test="task-files-entry"] .nt-file-count').text()).toBe('2')
+    const card = wrapper.find('.l5-card')
+    expect(card.find('[data-test="staged-files-entry"]').text()).toContain('暂存文件')
+    expect(card.find('[data-test="staged-files-entry"] .nt-file-count').text()).toBe('1')
+    expect(card.find('[data-test="task-files-entry"]').text()).toContain('任务源文件')
+    expect(card.find('[data-test="task-files-entry"] .nt-file-count').text()).toBe('2')
     wrapper.unmount()
   })
 
