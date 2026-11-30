@@ -42,3 +42,4 @@
 - [x] 10. 白名单「未开始」状态（用户裁决：白名单步骤在挂接集群之后）：未挂接集群时 chip = dim「8443 白名单 · 未开始」不可点击（不再显示「0 节点 + 明细加载中」伪状态）；清单条 0 启用节点 → 「白名单 空 · 无启用节点 · 挂接集群并启用后下发」；popover 仅拓扑缺失时显示加载中
 - [x] 11. 腿 chip「保存并测试」改单腿探活（用户裁决 A）：新增 GET /relay/health-check/leg（region+leg=http|ssh，复用 _tcp_probe，只读不触库不写快照）+ relay_health.check_leg_region + 匿名采样；前端两条腿 chip 保存链改调 probeRelayLeg，toast 回显「HTTP腿可达 · Nms / 不可达：<原因>」，卡头「测试」保持全量——真机验证保存后仅发 /health-check/leg 请求，63.214 不可达 toast 如实报错（平台 curl rc=7 实证）
 - [x] 12. sshd PermitOpen chip 三态（用户裁决）：经跳板 SSH 转发探活成功 → ✓；体检证据含 administratively prohibited → ✗ 红（呼应跳板转发待配置黄框）；未体检/SSH 腿失败但归因节点侧 → dim「未验证」（ssh_skipped 自跳直连不算转发证据，不冒充结论）——HEALTH_OK 旧 ✓ 断言随之翻转（其 SSH 节点为自跳）；真机 areatest 体检后 ✓ / 未体检卡未验证
+- [x] 13. 拓扑卡头部动作与表格行内动作统一（用户实测：测试钮 h25/pad3-10/r6、⋯ 退化浏览器默认——塑形规则锁在 .table-container.l5-card 下够不到 .topo-view）：style.css 增 .topo-card .th-actions 同款解剖块（btn-sm h24/pad 0 6/fw400/r4 + ⋯ 26×24 描边锚点 fs12 + hover accent 三件套），逐值量测两视图一致；设计稿三卡头部 测试→op-btn、下发配置→op-pub
