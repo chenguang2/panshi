@@ -6,31 +6,19 @@
 - 未配置 / 空列表 / 文件不存在 / None → `get_plugin_metadata_plugins()` 返回 []（不限制）；
 - `GET /system/features` 响应含新 key，既有 features / enabled_plugins /
   global_rule_plugins 字段保持不变（只增不改）；
-- 仓库默认 features.yaml 发旧 `enable_metadata=true` 的全部 14 个插件
-  （现状精确保留：12 个 security 系仍被 enabled_plugins 平台白名单先行裁掉，
-  实际可见集 data_center + log_process 不变）。
+- 仓库默认 features.yaml 发系统实际使用的 2 个插件（data_center + log_process；
+  2026-11-30 用户裁决：security 系 12 个从清单移除——它们不在 enabled_plugins
+  平台白名单内、从未实际可用）。
 """
 from pathlib import Path
 
 import pytest
 import yaml
 
-# 旧 enable_metadata=true 的全部插件（plugin_definitions.py 定义序）
+# 系统实际使用的插件元数据清单（plugin_definitions.py 定义序中的可用子集）
 _DEFAULT_METADATA_PLUGINS = [
     "data_center",
     "log_process",
-    "security_common_body",
-    "security_corerule",
-    "security_common_args",
-    "security_common_cookie",
-    "security_common_referer",
-    "security_common_uri",
-    "security_common_useragent",
-    "security_restrict_ip",
-    "security_restrict_uri",
-    "security_restrict_form",
-    "security_super_ip",
-    "security_super_user",
 ]
 
 
