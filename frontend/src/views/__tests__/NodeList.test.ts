@@ -1616,9 +1616,10 @@ describe('NodeList.vue batch3 列配置', () => {
     const { readFileSync } = await import('node:fs')
     const { resolve } = await import('node:path')
     const s = readFileSync(resolve(process.cwd(), 'src/views/NodeList.vue'), 'utf-8')
-    const actionGroup = s.slice(s.indexOf('操作按钮'), s.indexOf('显示搜索框'))
-    expect(actionGroup).toContain('inlineNodeActionOptions')
-    expect(actionGroup).not.toContain('allNodeActionButtons')
+    // column-config-popover-unification：弹层内容已收进共享组件，页面侧守卫改为钉「all-actions 绑定」——
+    // 传 inlineNodeActionOptions（行内可调三钮），不传 allNodeActionButtons（含编辑/复制等恒驻菜单钮）
+    expect(s).toContain(':all-actions="inlineNodeActionOptions"')
+    expect(s).not.toContain(':all-actions="allNodeActionButtons"')
   })
 
   it('取消「显示搜索框」→ 搜索输入隐藏；勾选恢复', async () => {

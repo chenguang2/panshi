@@ -1545,95 +1545,6 @@ body.col-move-dragging * {
   font-family: var(--font-body);
 }
 
-/* ── 列配置弹层（页面手写 popover 时用；antd a-popover 消费方无需） ── */
-.pop-anchor {
-  position: relative;
-  display: inline-flex;
-}
-.l5-popover {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  width: 430px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
-  padding: 14px 16px 16px;
-  z-index: 80;
-  display: none;
-  text-align: left;
-}
-.l5-popover.open {
-  display: block;
-}
-.l5-popover .pop-title {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  font-size: 13px;
-  font-weight: 600;
-}
-.l5-popover .pop-note {
-  font-size: 11px;
-  font-weight: 400;
-  color: var(--muted);
-}
-.l5-pop-label {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--muted);
-  letter-spacing: 0.04em;
-  margin: 12px 0 8px;
-}
-.l5-checks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-}
-.l5-check {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12.5px;
-  color: var(--fg);
-  cursor: pointer;
-  user-select: none;
-}
-.l5-check input {
-  width: 14px;
-  height: 14px;
-  accent-color: var(--accent);
-  cursor: pointer;
-}
-.pop-sep {
-  border: none;
-  border-top: 1px solid var(--border);
-  margin: 12px 0 0;
-}
-.pop-hint {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin-top: 12px;
-  padding: 7px 10px;
-  background: var(--bg);
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-md);
-  font-size: 11px;
-  color: var(--muted);
-}
-.pop-hint svg {
-  width: 13px;
-  height: 13px;
-  flex-shrink: 0;
-}
-.pop-foot {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 12px;
-}
-
 /* ── 批量条（选中后才点亮：+.has-sel） ── */
 .l5-batchbar {
   display: flex;
@@ -2971,6 +2882,18 @@ th.resizable {
   /* 设计 .op-btn 字重 400（全局 .btn 为 500，r5-④-4.3 实测差） */
   font-weight: 400;
 }
+/* 行内表格 ghost 静态淡描边（row-action-ghost-outline，2026-12-01 用户裁决 B 方案）：
+   此前行内文字钮静态无边框（透明）、「看起来像文字」——与 2026-11-21 ⋯ 触发器同族痛点，
+   该裁决的后半句「其余行内操作仍为无边框 ghost」就此修订。表格行内动作容器内的 ghost
+   常驻 var(--border) 细边：三档层级保留（灰细边弱于 op-pub 的 accent 描边淡底），
+   可发现性提升；表单内联增删行 / 批量条（.l5-batchbar）/ 关闭 ×（antd type=text）/
+   link-btn 等非行内轻动作维持无边框，SHALL NOT 被本规则误伤。设计稿侧同口径：
+   proposal-c/theme.css `.ops .op-btn`（限定 .ops，卡脚/卡片页 .op-btn 不动）。 */
+.table-container.l5-card .action-cell .btn-ghost,
+.table-container.l5-card .node-actions-wrap .btn-ghost,
+.topo-card .th-actions .btn-ghost {
+  border-color: var(--border);
+}
 /* 更多触发器（r5-①）= 设计 .menu-anchor .op-btn：无边框透明 26×24 锚点 + 12px 三圆横排。
    本规则同时覆盖节点页（.node-actions-wrap）与路由/上游页（.action-cell）——两页的 scoped 规则
    特异性（.action-trigger-btn[data-v-x]）压不过全局 `.ant-btn:not(...):not(...) { border: 1px solid
@@ -3237,7 +3160,9 @@ th.resizable {
   }
 }
 
-/* ── 列配置弹层提示行（r6-③：设计 .pop-hint 的图标 + 横排对齐；其余弹层解剖差异另行立项）── */
+/* ── 列配置弹层提示行（r6-③：设计 .pop-hint 的图标 + 横排对齐。
+      column-config-popover-unification 后全站列配置弹窗单一实现在 ColumnConfigPopover.vue，
+      该行是共享组件的提示行原语；旧手写弹层 CSS（.l5-popover/.pop-hint 等）已随迁移删除）── */
 .pop-hint-line {
   display: flex;
   align-items: center;

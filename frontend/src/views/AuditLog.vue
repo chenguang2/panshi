@@ -68,13 +68,7 @@
             :all-actions="[]"
             width-resettable
             @reset-widths="handleResetColumnWidths"
-          >
-            <button class="btn btn-secondary btn-sm">
-              <StrokeIcon name="sliders" :size="13" />
-              列配置
-              <CaretDownOutlined style="font-size: 10px" />
-            </button>
-          </ColumnConfigPopover>
+          />
         </template>
       </TableToolbar>
 
@@ -252,7 +246,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
-import { CaretDownOutlined } from '@ant-design/icons-vue'
 import dayjs, { type Dayjs } from 'dayjs'
 import { useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/PageHeader.vue'

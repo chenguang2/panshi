@@ -55,9 +55,13 @@ describe('mockup-parity：页面接线锚点', () => {
   })
   it('r2：行内/批量动作图标 = StrokeIcon 设计线稿（antd 圈形图标退场）', () => {
     const s = page('NodeList.vue')
-    for (const name of ['play', 'pause', 'rotate', 'pulse', 'upload', 'sliders']) {
+    // sliders（列配置触发器图标）已随 column-config-popover-unification 迁入共享 ColumnConfigPopover
+    for (const name of ['play', 'pause', 'rotate', 'pulse', 'upload']) {
       expect(s.match(new RegExp(`name="${name}"`, 'g'))?.length ?? 0).toBeGreaterThanOrEqual(1)
     }
+    expect(readFileSync(resolve(process.cwd(), 'src/components/ColumnConfigPopover.vue'), 'utf-8')).toContain(
+      '<StrokeIcon name="sliders"',
+    )
     expect(s).not.toContain('PlayCircleOutlined')
     expect(s).not.toContain('PauseCircleOutlined')
     // toolbar 刷新保留 ReloadOutlined（与设计刷新图标同形）
@@ -99,10 +103,14 @@ describe('mockup-parity：页面接线锚点', () => {
     expect(addPos).toBeGreaterThan(importPos)
     expect(s).not.toContain('+ 添加节点')
   })
-  it('三页：列配置触发器带 ▾（CaretDownOutlined）', () => {
+  it('列配置触发器带 ▾（CaretDownOutlined）：收进共享 ColumnConfigPopover 内建触发器', () => {
+    // column-config-popover-unification：触发按钮由组件默认插槽承载，页面不再各自复制
+    const comp = readFileSync(resolve(process.cwd(), 'src/components/ColumnConfigPopover.vue'), 'utf-8')
+    expect(comp).toMatch(/列配置\s*<CaretDownOutlined/)
+    expect(comp).toContain('btn btn-secondary btn-sm')
     for (const f of ['NodeList.vue', 'UpstreamList.vue', 'RouteList.vue']) {
-      const s = page(f)
-      expect(s, f).toMatch(/列配置\s*<CaretDownOutlined/)
+      expect(page(f), f).toContain('<ColumnConfigPopover')
+      expect(page(f), f).not.toMatch(/列配置\s*<CaretDownOutlined/)
     }
   })
   it('节点页：IP 格 600 字重（text-mono c-strong）', () => {
@@ -134,10 +142,10 @@ describe('mockup-parity r3：细看轮锚点', () => {
       expect(page(f), f).toContain(`unit="${unit}"`)
     }
   })
-  it('r3-4 列配置提示全文（右缘调宽 + 整格调序）', () => {
-    for (const f of ['NodeList.vue', 'UpstreamList.vue', 'RouteList.vue']) {
-      expect(page(f)).toContain('拖动表头右缘可调整列宽，拖动表头整格可调整列序')
-    }
+  it('r3-4 列配置提示全文（右缘调宽 + 整格调序）：单一实现在共享组件', () => {
+    // column-config-popover-unification：全文提示从三页内联收进 ColumnConfigPopover 单点
+    const comp = readFileSync(resolve(process.cwd(), 'src/components/ColumnConfigPopover.vue'), 'utf-8')
+    expect(comp).toContain('拖动表头右缘可调整列宽，拖动表头整格可调整列序')
   })
   it('r3-5 状态格两行解剖（表格状态列走共享原语 NodeStatusCell；详情弹窗仍 .status-cell/.s-row/.exec-time）', () => {
     const s = page('NodeList.vue')
@@ -365,13 +373,12 @@ describe('mockup-parity r6（parity-audit-nodes-r6：字体族 / 列宽自适应
     expect(nodes).not.toContain('actions: 268')
     expect(nodes).toContain('status: 140')
   })
-  it('r6-③ 列配置提示行 = 图标 + 文字（三页统一 .pop-hint-line）', () => {
-    for (const f of ['NodeList.vue', 'UpstreamList.vue', 'RouteList.vue']) {
-      const s = page(f)
-      expect(s, f).toContain('class="pop-hint-line"')
-      expect(s, f).toContain('<StrokeIcon name="resizeH"')
-      expect(s, f).toContain('拖动表头右缘可调整列宽，拖动表头整格可调整列序')
-    }
+  it('r6-③ 列配置提示行 = 图标 + 文字（全站单一实现在 ColumnConfigPopover）', () => {
+    // column-config-popover-unification：图标提示行从三页内联收进共享组件，8 个消费方同享
+    const comp = readFileSync(resolve(process.cwd(), 'src/components/ColumnConfigPopover.vue'), 'utf-8')
+    expect(comp).toContain('class="pop-hint-line"')
+    expect(comp).toContain('<StrokeIcon name="resizeH"')
+    expect(comp).toContain('拖动表头右缘可调整列宽，拖动表头整格可调整列序')
     expect(css).toMatch(/\.pop-hint-line \{[^}]*display: flex/)
     expect(css).toMatch(/\.pop-hint-line \{[^}]*gap: 7px/)
     const icon = readFileSync(resolve(process.cwd(), 'src/components/StrokeIcon.vue'), 'utf-8')
@@ -1290,6 +1297,18 @@ describe('mockup-parity r12：⋯ 触发器形态统一 + 发布→⋯ 8px 间�
     expect(design).toContain(
       '.menu-anchor .op-btn[title="更多操作"] { border-color: var(--border); background: var(--surface); }',
     )
+  })
+
+  it('row-action-ghost-outline：行内表格 ghost 静态淡描边（实现 + 设计稿双侧，2026-12-01 裁决）', () => {
+    // 实现侧：行内动作容器内 ghost 静态 border-color（3 选择器合并单点）；非行内容器不被误伤（规则不覆盖）
+    expect(css).toMatch(
+      /\.table-container\.l5-card \.action-cell \.btn-ghost,\s*\.table-container\.l5-card \.node-actions-wrap \.btn-ghost,\s*\.topo-card \.th-actions \.btn-ghost \{[^}]*border-color: var\(--border\)/,
+    )
+    // 设计稿侧：.ops .op-btn 静态描边（限定行内容器），基座 .op-btn 仍 transparent（卡片页卡脚不随动）
+    const design = readFileSync(resolve(process.cwd(), '../docs/ui/Live-Artifact-5/proposal-c/theme.css'), 'utf-8')
+    expect(design).toMatch(/\.ops \.op-btn \{ border-color: var\(--border\); \}/)
+    expect(design).toMatch(/\.op-btn \{[^}]*border: 1px solid transparent/)
+    expect(design).toContain('2026-12-01 用户裁决（row-action-ghost-outline）')
   })
 })
 

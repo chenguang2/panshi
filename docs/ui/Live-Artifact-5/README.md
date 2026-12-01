@@ -34,6 +34,7 @@
 | 卡片 | 静态资源 | `proposal-c/static-resources.html` | 卡片页 | `views/StaticResourceList.vue` |
 | 证书 | CA 根证书 | `proposal-c/ca-certs.html` | 卡片页 | `views/CaCertList.vue` |
 | 证书 | 服务器证书 | `proposal-c/server-certs.html` | 卡片页 | `views/ServerCertList.vue` |
+| 规范 | 通用 Modal | `proposal-c/modal.html` | 规范页（token 表 + 尺寸四档 + 动效/遮罩/危险变体 + 5 个真实数据演示弹窗） | 共享壳 `style.css`（modal-universal-redesign 落点） |
 
 共享资产：
 

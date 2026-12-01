@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>通用 Modal 规范 · B 底座 + 品牌色头部 + 元信息 chips — 磐石网关管理平台</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+/* —— 本页专属解剖：通用 Modal 定稿形态预览 ——
+   = 方案 B 底座（frosted 遮罩 / fade+scale 动效 / 分层软阴影 / 尺寸四档）
+   + 白头部加品牌色（左缘 3px accent 竖条签名）
+   + J 双栏元信息 chips（右侧竖排 mono，表单=作用对象 / 危险=后果）。
+   定稿后这些覆盖即产品 style.css 共享壳的改造清单。 */
+
+/* ── 底座：遮罩 frosted ── */
+.modal-overlay {
+  background: oklch(0% 0 0 / 45%);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  transition: opacity 0.2s ease;
+}
+/* ── 底座：动效 fade + scale + 8px 上浮 ── */
+.modal-overlay .modal {
+  opacity: 0;
+  transform: translateY(8px) scale(0.98);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease;
+  box-shadow: 0 4px 10px -2px oklch(0% 0 0 / 8%), 0 24px 56px -12px oklch(0% 0 0 / 30%);
+}
+.modal-overlay.open .modal { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .modal-overlay .modal { transform: none; transition: opacity 0.15s ease; }
+}
+
+/* ── 头部：品牌色实底（accent）+ 白字标题/描述 + 右侧元信息 chips ── */
+.modal-overlay .modal-header {
+  background: var(--accent);
+  padding: 14px 20px;
+  position: relative;
+  align-items: flex-start;
+  gap: 12px;
+  border-bottom: none;
+}
+.modal-overlay .modal-header h2 { font-size: 15px; color: #fff; }
+.modal-header .modal-desc { margin: 3px 0 0; font-size: 12px; color: oklch(100% 0 0 / 72%); line-height: 1.5; }
+.modal-header .ht { flex: 1; min-width: 0; }
+/* 元信息 chips（J）：右侧竖排 mono；实底上用白描边半透明 */
+.modal-header .meta { display: flex; flex-direction: column; gap: 5px; align-items: flex-end; margin-left: auto; flex-shrink: 0; }
+.modal-header .meta .chip {
+  font-family: var(--font-mono); font-size: 10.5px; color: #fff;
+  border: 1px solid oklch(100% 0 0 / 30%); background: oklch(100% 0 0 / 12%);
+  border-radius: 5px; padding: 1px 8px; white-space: nowrap;
+}
+.modal-header .meta .chip.warn { color: #fff; border-color: oklch(100% 0 0 / 45%); background: oklch(0% 0 0 / 18%); }
+.modal-overlay .modal-close { color: oklch(100% 0 0 / 75%); }
+.modal-overlay .modal-close:hover { background: oklch(100% 0 0 / 12%); color: #fff; }
+
+/* ── 尾部：白底 + 左说明位 + 右主次钮 ── */
+.modal-overlay .modal-footer {
+  background: var(--surface);
+  justify-content: space-between;
+  align-items: center;
+}
+.modal-footer .foot-note { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); }
+.modal-footer .foot-note:empty { display: none; }
+.modal-footer .foot-actions { display: inline-flex; gap: 8px; margin-left: auto; }
+.modal-footer:not(:has(.foot-note)) { justify-content: flex-end; }
+
+/* ── 尺寸四档（递增按方案 B） ── */
+.m-sm { max-width: 420px; }
+.m-md { max-width: 600px; }
+.m-lg { max-width: 800px; }
+.m-xl { max-width: 1000px; }
+
+/* ── 危险确认 sm：无头带紧凑态（chips 承载后果） ── */
+.danger-compact .modal-body { padding-top: 6px; }
+
+/* ── 规范页版面（仅本页） ── */
+body { padding: 28px 32px 80px; }
+.spec-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 6px; }
+.spec-head h1 { margin: 0; font-size: 21px; font-weight: 700; }
+.spec-head .tagline { font-size: 12px; color: var(--muted); }
+.spec-sub { font-size: 12.5px; color: var(--muted); margin: 0 0 18px; line-height: 1.7; }
+.spec-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); margin-bottom: 16px; overflow: hidden; }
+.spec-card > h3 { margin: 0; padding: 12px 16px; font-size: 13px; font-weight: 600; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; }
+.spec-card > h3 .mini { font-size: 11px; font-weight: 500; color: var(--muted); }
+.spec-card .bd { padding: 14px 16px; }
+table.tok { width: 100%; border-collapse: collapse; font-size: 12px; }
+table.tok th { text-align: left; padding: 7px 10px; color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--border); white-space: nowrap; }
+table.tok td { padding: 7px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+table.tok tr:last-child td { border-bottom: none; }
+table.tok code { font-family: var(--font-mono); font-size: 11px; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; white-space: nowrap; }
+.demo-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.demo-row .btn { min-width: 132px; justify-content: center; }
+.demo-note { font-size: 11.5px; color: var(--muted); margin: 10px 2px 0; line-height: 1.6; }
+/* 品牌色签名备选小样 */
+.sig-row { display: flex; gap: 14px; flex-wrap: wrap; }
+.sig-item { flex: 1; min-width: 240px; border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; }
+.sig-item .sig-tag { font-size: 11px; color: var(--muted); padding: 6px 10px; background: var(--bg); border-bottom: 1px solid var(--border); }
+.sig-item.on .sig-tag { color: var(--accent); font-weight: 600; }
+.sig-head-demo { display: flex; align-items: center; padding: 12px 16px; background: var(--surface); position: relative; min-height: 52px; }
+.sig-head-demo .t { font-size: 14px; font-weight: 600; }
+.sig-head-demo .x { margin-left: auto; color: var(--muted); font-size: 18px; }
+.sig-head-demo::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--accent); }
+.sig-head-demo.topline::before { left: 0; right: 0; top: 0; bottom: auto; height: 3px; width: auto; }
+.sig-head-demo.ttbar::before { display: none; }
+.sig-head-demo .ttbar { width: 4px; height: 18px; border-radius: 2px; background: var(--accent); margin-right: 10px; }
+/* 进度弹窗内解剖 */
+.pub-step { display: flex; align-items: center; gap: 8px; font-size: 12.5px; padding: 5px 0; }
+.pub-step .st-ico { width: 16px; text-align: center; }
+.pub-step.ok .st-ico { color: var(--success); }
+.pub-step.run .st-ico { color: var(--accent); }
+.node-line { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); margin-top: 6px; font-size: 12px; background: var(--surface); }
+.node-line .nip { font-family: var(--font-mono); color: var(--fg); }
+.node-line .nst { font-size: 11.5px; }
+.node-line .nst.ok { color: var(--success); }
+.node-line .nst.run { color: var(--accent); }
+.spin { display: inline-block; width: 12px; height: 12px; border: 2px solid oklch(56% 0.16 210 / 25%); border-top-color: var(--accent); border-radius: 50%; animation: mspin 0.8s linear infinite; }
+@keyframes mspin { to { transform: rotate(360deg); } }
+.logtail { margin-top: 10px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 10px; font-family: var(--font-mono); font-size: 11px; color: var(--muted); line-height: 1.7; }
+</style>
+</head>
+<body>
+
+<div class="spec-head"><h1>通用 Modal 规范</h1><span class="tagline">B 底座 + 品牌色头部 + 元信息 chips · 磐石 Gateway 方案 C 基线</span></div>
+<p class="spec-sub">
+  定稿组合：方案 B 底座（遮罩 45%+blur(2px) frosted · fade+scale 220ms 进场 · 分层软阴影 · 尺寸四档递增）+ <b>品牌色实底头部</b>（accent 白字标题/描述）+ J 双栏元信息 chips（右侧竖排 mono：表单弹窗放<b>作用对象</b>，危险确认放<b>后果</b>）。本页即定稿预览；下方附头部背景的两个备选小样（淡底 / 白底+竖条），可微调后落定。
+</p>
+
+<div class="spec-card">
+  <h3>设计 token 一览 <span class="mini">定稿后落到 style.css 共享壳（即产品侧 diff）</span></h3>
+  <div class="bd">
+    <table class="tok">
+      <tr><th>维度</th><th>值</th><th>说明</th></tr>
+      <tr><td>遮罩</td><td><code>oklch(0% 0 0 / 45%)</code> + <code>backdrop-filter: blur(2px)</code></td><td>压暗 + frosted；点遮罩可关（危险确认类 <code>data-static</code> 不关）</td></tr>
+      <tr><td>动效</td><td>进场 <code>fade + translateY(8px) scale(.98)</code> · 220ms <code>cubic-bezier(0.16,1,0.3,1)</code>；退场 150ms 反向</td><td><code>prefers-reduced-motion: reduce</code> → 仅 150ms 淡入</td></tr>
+      <tr><td>阴影</td><td><code>0 4px 10px -2px / 8%</code> + <code>0 24px 56px -12px / 30%</code></td><td>近影 + 远景两层软阴影</td></tr>
+      <tr><td>头部</td><td>品牌色实底（<code>var(--accent)</code>）· 白字标题 <code>15px/600</code> + 描述 <code>白 72%</code> · 右侧元信息 chips（mono 10.5px，白描边半透明）</td><td>头部即品牌位；chips 表单弹窗=作用对象、危险确认=后果（白描边加重底）；× 白 75%</td></tr>
+      <tr><td>身体</td><td><code>--bg</code> 灰底 · 20px 内距 · 内滚动</td><td>不变：白底输入框在灰底上自然分层（现状刻意设计，保留）</td></tr>
+      <tr><td>尾部</td><td>白底 · 左说明位 + 右「取消 → 主钮」</td><td>无说明时纯右对齐；主钮文案说清动作</td></tr>
+      <tr><td>尺寸档</td><td><code>sm 420</code> / <code>md 600</code> / <code>lg 800</code> / <code>xl 1000</code></td><td>递增按方案 B；消灭 640/700 内联漂移（3 处 scoped 覆盖退役）</td></tr>
+      <tr><td>危险变体</td><td>header 恒品牌色（不随语义变红）；后果由 <code>warn chips</code>（白描边重底）+ footer 红色说明 + 红实底主钮承载</td><td>红语义集中在动作与文字，避免品牌位变色</td></tr>
+      <tr><td>可访问性</td><td><code>aria-labelledby/describedby</code> · 焦点陷阱 · Esc 关闭 · 静态遮罩选项</td><td>参照 WAI-APG dialog 模式</td></tr>
+    </table>
+  </div>
+</div>
+
+<div class="spec-card">
+  <h3>头部背景三选一 <span class="mini">已选「实底品牌色」；三个小样均含 chips 实际观感，可切换落定</span></h3>
+  <div class="bd">
+    <div class="sig-row">
+      <div class="sig-item on">
+        <div class="sig-tag">① 实底品牌色（本页演示采用）</div>
+        <div class="sig-head-demo" style="background:var(--accent)">
+          <div><div class="t" style="color:#fff">添加节点</div><div style="font-size:11px;color:oklch(100% 0 0 / 72%);margin-top:2px">登记 Edge 网关节点并纳入集群管理</div></div>
+          <span class="x" style="color:oklch(100% 0 0 / 75%)">×</span>
+        </div>
+      </div>
+      <div class="sig-item">
+        <div class="sig-tag">② 淡 accent 底（原淡蓝头精修版）</div>
+        <div class="sig-head-demo" style="background:var(--accent-bg)">
+          <div><div class="t">添加节点</div><div style="font-size:11px;color:var(--muted);margin-top:2px">登记 Edge 网关节点并纳入集群管理</div></div>
+          <span class="x">×</span>
+        </div>
+      </div>
+      <div class="sig-item">
+        <div class="sig-tag">③ 白底 + 左缘 3px 竖条（上一版）</div>
+        <div class="sig-head-demo">
+          <div><div class="t">添加节点</div><div style="font-size:11px;color:var(--muted);margin-top:2px">登记 Edge 网关节点并纳入集群管理</div></div>
+          <span class="x">×</span>
+        </div>
+      </div>
+    </div>
+    <p class="demo-note">实底头部即品牌位，页面识别度最高；浅色 body 与之形成强分层。chips 在实底上改白描边半透明（token 表已同步）。</p>
+  </div>
+</div>
+
+<div class="spec-card">
+  <h3>五个真实形态演示 <span class="mini">点按钮打开；「添加节点」默认展开</span></h3>
+  <div class="bd">
+    <div class="demo-row">
+      <button class="btn btn-secondary" data-open="mFormNode">md · 表单弹窗（添加节点）</button>
+      <button class="btn btn-secondary" data-open="mFormUpstream">lg · 宽表单（添加上游）</button>
+      <button class="btn btn-secondary" data-open="mDanger">sm · 危险确认（删除集群）</button>
+      <button class="btn btn-secondary" data-open="mInfo">sm · 信息确认（恢复备份）</button>
+      <button class="btn btn-secondary" data-open="mProgress">md · 进度弹窗（发布集群）</button>
+    </div>
+    <p class="demo-note">chips 语义：表单弹窗 = 作用对象（目标集群/负载均衡/目标数），危险与信息确认 = 关键后果（warn 红显不可逆项）。文案与产品同源。</p>
+  </div>
+</div>
+
+<!-- ═══ md · 表单弹窗：添加节点（默认展开） ═══ -->
+<div class="modal-overlay open" id="mFormNode">
+  <div class="modal m-md" role="dialog" aria-labelledby="tNode">
+    <div class="modal-header">
+      <div class="ht">
+        <h2 id="tNode">添加节点</h2>
+        <p class="modal-desc">登记 Edge 网关节点并纳入集群管理；保存后需发布配置到节点生效</p>
+      </div>
+      <div class="meta"><span class="chip">集群 · 测试DNStest</span><span class="chip">环境 · 测试</span></div>
+      <button class="modal-close" data-close aria-label="关闭">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="field-inline"><label class="form-label">节点 IP <span class="required">*</span></label><input class="form-input" value="10.255.255.106" /></div>
+        <div class="field-inline"><label class="form-label">服务端口 <span class="required">*</span></label><input class="form-input" value="80" /></div>
+        <div class="field-inline"><label class="form-label">管理端口 <span class="required">*</span></label><input class="form-input" value="9180" /></div>
+      </div>
+      <div class="form-row">
+        <div class="field-inline"><label class="form-label">Edge 安装路径</label><input class="form-input" value="/edge" /></div>
+        <div class="field-inline"><label class="form-label">OpenResty 安装路径</label><input class="form-input" value="/usr/local/nginx" /></div>
+        <div class="field-inline" style="flex:0 0 auto;align-items:center;justify-content:center"><label class="checkbox-label"><input type="checkbox" checked /><span>启用</span></label></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <span class="foot-note">保存 ≠ 发布：发布需在列表行单独执行</span>
+      <span class="foot-actions"><button class="btn btn-secondary" data-close>取消</button><button class="btn btn-primary">添加</button></span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ lg · 宽表单：添加上游 ═══ -->
+<div class="modal-overlay" id="mFormUpstream">
+  <div class="modal m-lg" role="dialog" aria-labelledby="tUp">
+    <div class="modal-header">
+      <div class="ht">
+        <h2 id="tUp">添加上游</h2>
+        <p class="modal-desc">上游 = 一组后端目标节点；路由通过上游名称引用，发布后写入 Edge</p>
+      </div>
+      <div class="meta"><span class="chip">算法 · roundrobin</span><span class="chip">目标 · 2 节点</span></div>
+      <button class="modal-close" data-close aria-label="关闭">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="field-inline"><label class="form-label">名称 <span class="required">*</span></label><input class="form-input" value="shanghai-web" /></div>
+        <div class="field-inline" style="flex:0 0 auto;align-items:center;justify-content:center"><label class="checkbox-label"><input type="checkbox" checked /><span>启用</span></label></div>
+      </div>
+      <div class="form-row" style="margin-top:14px"><label class="form-label" style="margin:0">目标节点</label></div>
+      <div class="form-row" style="margin-top:8px">
+        <div class="field-inline"><input class="form-input form-mono" value="10.255.255.101:8080" /></div>
+        <div class="field-inline" style="max-width:110px"><input class="form-input" value="100" title="权重" /></div>
+        <div class="field-inline" style="flex:0 0 auto"><button class="btn btn-ghost btn-sm">删除</button></div>
+        <div class="field-inline"><input class="form-input form-mono" value="10.255.255.102:8080" /></div>
+        <div class="field-inline" style="max-width:110px"><input class="form-input" value="60" title="权重" /></div>
+        <div class="field-inline" style="flex:0 0 auto"><button class="btn btn-ghost btn-sm">删除</button></div>
+      </div>
+      <div style="margin-top:10px"><button class="btn btn-ghost btn-sm">＋ 添加目标</button></div>
+    </div>
+    <div class="modal-footer">
+      <span class="foot-note"></span>
+      <span class="foot-actions"><button class="btn btn-secondary" data-close>取消</button><button class="btn btn-primary">添加</button></span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ sm · 危险确认：删除集群 ═══ -->
+<div class="modal-overlay" id="mDanger" data-static>
+  <div class="modal m-sm danger-compact" role="dialog" aria-labelledby="tDel">
+    <div class="modal-header">
+      <div class="ht">
+        <h2 id="tDel">删除集群「上海局」？</h2>
+        <p class="modal-desc">确认后立即执行，无需二次验证</p>
+      </div>
+      <div class="meta"><span class="chip warn">配置 · 一并解除引用</span><span class="chip">审计 · 保留</span></div>
+      <button class="modal-close" data-close aria-label="关闭">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <label class="checkbox-label"><input type="checkbox" checked /><span>删除数据库配置</span></label>
+        <label class="checkbox-label"><input type="checkbox" /><span>同步删除 Edge 已发布配置（节点可达时执行）</span></label>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <span class="foot-note" style="color:var(--danger)">删除后集群内路由/上游/插件配置一并解除引用</span>
+      <span class="foot-actions"><button class="btn btn-secondary" data-close>取消</button><button class="btn btn-danger-solid" style="background:var(--danger);border-color:var(--danger);color:#fff">删除</button></span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ sm · 信息确认：恢复备份 ═══ -->
+<div class="modal-overlay" id="mInfo">
+  <div class="modal m-sm" role="dialog" aria-labelledby="tInfo">
+    <div class="modal-header">
+      <div class="ht">
+        <h2 id="tInfo">恢复此备份？</h2>
+        <p class="modal-desc">将覆盖当前活动数据库，请确认无进行中的写入</p>
+      </div>
+      <div class="meta"><span class="chip warn">数据库 · 覆盖</span><span class="chip">期间 · 写入锁定</span></div>
+      <button class="modal-close" data-close aria-label="关闭">&times;</button>
+    </div>
+    <div class="modal-footer">
+      <span class="foot-note"></span>
+      <span class="foot-actions"><button class="btn btn-secondary" data-close>取消</button><button class="btn btn-primary">确认恢复</button></span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ md · 进度弹窗：发布集群 ═══ -->
+<div class="modal-overlay" id="mProgress">
+  <div class="modal m-md" role="dialog" aria-labelledby="tPub">
+    <div class="modal-header">
+      <div class="ht">
+        <h2 id="tPub">发布集群 · 上海局（kjc）</h2>
+        <p class="modal-desc">正在把路由 / 上游 / 插件配置推送到 Edge 节点</p>
+      </div>
+      <div class="meta"><span class="chip">版本 · v12</span><span class="chip">目标 · 3 节点</span></div>
+      <button class="modal-close" data-close aria-label="关闭">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="pub-step ok"><span class="st-ico">✓</span>生成发布载荷（v12 → Edge 格式）</div>
+      <div class="pub-step run"><span class="st-ico"><span class="spin"></span></span>逐节点推送（2/3）</div>
+      <div class="node-line"><span class="nip">10.255.255.101</span><span class="nst ok">成功（经中继） · 1.2s</span></div>
+      <div class="node-line"><span class="nip">10.255.255.102</span><span class="nst ok">成功（直连） · 0.8s</span></div>
+      <div class="node-line"><span class="nip">10.255.255.103</span><span class="nst run">推送中…</span></div>
+      <div class="logtail">14:02:11  POST /edge/panshi/admin_routes → 200<br>14:02:12  POST /edge/panshi/admin_upstreams → 200<br>14:02:13  POST /edge/panshi/admin_plugin_configs → …</div>
+    </div>
+    <div class="modal-footer">
+      <span class="foot-note">可关闭弹窗，发布在后台继续并写入结果</span>
+      <span class="foot-actions"><button class="btn btn-secondary" data-close>收起</button></span>
+    </div>
+  </div>
+</div>
+
+<div class="l5-prop-tag">方案 C · <b>通用 Modal 规范（B 底座 + 品牌色头部 + 元信息 chips）</b></div>
+<script>
+(function(){
+  'use strict';
+  function closeAll(){ document.querySelectorAll('.modal-overlay.open').forEach(function(o){ if(o.id!=='mFormNode') o.classList.remove('open'); }); }
+  document.querySelectorAll('[data-open]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      closeAll();
+      document.getElementById(btn.getAttribute('data-open')).classList.add('open');
+    });
+  });
+  document.querySelectorAll('.modal-overlay').forEach(function(ov){
+    ov.addEventListener('click', function(e){
+      if (e.target === ov && !ov.hasAttribute('data-static') && ov.id !== 'mFormNode') ov.classList.remove('open');
+    });
+  });
+  document.querySelectorAll('[data-close]').forEach(function(b){
+    b.addEventListener('click', function(){ b.closest('.modal-overlay').classList.remove('open'); });
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') closeAll();
+  });
+})();
+</script>
+</body>
+</html>

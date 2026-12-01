@@ -106,13 +106,7 @@
             :all-actions="[]"
             width-resettable
             @reset-widths="handleResetColumnWidths"
-          >
-            <button class="btn btn-secondary btn-sm">
-              <StrokeIcon name="sliders" :size="13" />
-              列配置
-              <CaretDownOutlined style="font-size: 10px" />
-            </button>
-          </ColumnConfigPopover>
+          />
         </template>
       </TableToolbar>
 
@@ -1079,7 +1073,6 @@ import PageStatBadges from '@/components/PageStatBadges.vue'
 import TableToolbar from '@/components/TableToolbar.vue'
 import ColumnConfigPopover from '@/components/ColumnConfigPopover.vue'
 import ListPager from '@/components/ListPager.vue'
-import { CaretDownOutlined } from '@ant-design/icons-vue'
 import { useColumnConfig, resolveOrderedColumns } from '@/composables/useColumnConfig'
 import { useColumnDragColumns } from '@/composables/useColumnDragColumns'
 import { useFitColumnWidths, toDesignWidths, SELECTION_COLUMN_WIDTH } from '@/composables/useFitColumnWidths'

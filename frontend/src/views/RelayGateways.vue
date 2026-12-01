@@ -139,13 +139,7 @@
             :all-actions="[]"
             width-resettable
             @reset-widths="handleResetColumnWidths"
-          >
-            <button class="btn btn-secondary btn-sm">
-              <StrokeIcon name="sliders" :size="13" />
-              列配置
-              <CaretDownOutlined style="font-size: 10px" />
-            </button>
-          </ColumnConfigPopover>
+          />
         </template>
       </TableToolbar>
 
@@ -817,7 +811,6 @@ import { computed, h, nextTick, onMounted, onUnmounted, reactive, ref, type VNod
 import StrokeIcon from '@/components/StrokeIcon.vue'
 import { useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
-import { CaretDownOutlined } from '@ant-design/icons-vue'
 import PageHeader from '@/components/PageHeader.vue'
 import PageStatBadges from '@/components/PageStatBadges.vue'
 import TableToolbar from '@/components/TableToolbar.vue'
@@ -957,7 +950,7 @@ const columns = [
   { title: '挂接', key: 'attached', width: 80 },
   { title: '健康', key: 'health', width: 160 },
   { title: '更新时间', key: 'updated_at', width: 160 },
-  { title: '操作', key: 'actions', width: 180, align: 'right' as const },
+  { title: '操作', key: 'actions', width: 180 },
 ]
 // 全量列键（含 index）——由 columns 派生：顺序清洗宇宙必须覆盖固定列 index（audit 回归教训）
 const ALL_COLUMN_KEYS = columns.map((c) => String(c.key))
@@ -2272,6 +2265,20 @@ onUnmounted(() => {
   background: var(--surface);
   color: var(--muted);
   border-radius: var(--radius-sm);
+}
+/* 表格视图动作容器解剖（relay-table-action-spacing）：此前本容器是全站唯一没有布局规则的
+   行内动作容器——Vue 模板压缩元素间换行空白 → 「测试↔下发配置」= 0px 贴死，而 ⋯ 触发器
+   吃共享层 margin-left 6px（下发配置↔⋯ = 6px），一行之内一近一远（2026-12-01 用户实测）。
+   补 inline-flex + gap 8px 并归零 ⋯ 的 margin：两段等距 8px，对齐同页拓扑视图（.th-actions
+   gap 8px）与节点页「发布→⋯ 8px」全站基准。页面 scoped 写法与路由/上游页同款——共享层
+   不加规则（全局特异性会压过路由/上游 scoped 的 gap 2px 既有裁决）。 */
+.relay-gateways .action-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.relay-gateways .action-cell .action-trigger-btn {
+  margin-left: 0;
 }
 .relay-gateways .btn-ghost:hover {
   background: var(--accent-bg);
