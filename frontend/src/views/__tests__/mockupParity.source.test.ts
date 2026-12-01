@@ -1868,3 +1868,81 @@ describe('mockup-parity · 中继区域管理列表页控制台改版（relay-re
     expect(rg).not.toContain('link-action')
   })
 })
+
+describe('mockup-parity：通用 Modal 壳（modal-universal-redesign，2026-12-01 定稿）', () => {
+  it('底座：frosted 遮罩 + fade/scale 进场 keyframes + 分层软阴影', () => {
+    expect(css).toMatch(/\.modal-overlay \{[^}]*oklch\(0% 0 0 \/ 45%\)[^}]*backdrop-filter: blur\(2px\)/)
+    expect(css).toContain('@keyframes modal-card-in')
+    expect(css).toMatch(/\.modal-overlay \.modal \{[^}]*0 24px 56px -12px oklch\(0% 0 0 \/ 30%\)/)
+    expect(css).toMatch(
+      /@media \(prefers-reduced-motion: reduce\) \{\s*\.modal-overlay,\s*\.modal-overlay \.modal \{\s*animation: none/,
+    )
+  })
+
+  it('头部双形态：淡底为基座（默认 tint）+ html.modal-header-solid 实底变体', () => {
+    // 基座 tint：淡 accent 底深字（无类驱动，默认形态）
+    expect(css).toMatch(/\.modal-overlay \.modal-header \{[^}]*background: var\(--accent-bg\)/)
+    expect(css).toMatch(/\.modal-overlay \.modal-header h2 \{[^}]*color: var\(--fg\)/)
+    expect(css).toMatch(
+      /\.modal-overlay \.modal-meta \.chip,\s*\.ant-modal\.app-modal \.modal-meta \.chip \{[^}]*color: var\(--muted\)/,
+    )
+    // solid 变体：根类切换品牌实底白字（手写壳 + AppModal 同步）
+    expect(css).toMatch(
+      /html\.modal-header-solid \.modal-overlay \.modal-header,\s*html\.modal-header-solid \.ant-modal\.app-modal \.ant-modal-header \{[^}]*background: var\(--accent\)/,
+    )
+    expect(css).toMatch(
+      /html\.modal-header-solid \.modal-overlay \.modal-header h2,\s*html\.modal-header-solid \.ant-modal\.app-modal \.ant-modal-title \{[^}]*color: #fff/,
+    )
+    expect(css).toMatch(
+      /html\.modal-header-solid \.ant-modal\.app-modal \.ant-modal-header \{[^}]*background: var\(--accent\) !important/,
+    )
+    // 危险确认主钮 = 红实底（okDanger primary+dangerous 双类压过 footer 品牌青白染）
+    expect(css).toMatch(
+      /\.ant-modal\.app-modal \.ant-modal-footer \.ant-btn\.ant-btn-dangerous \{[^}]*background: var\(--danger\) !important/,
+    )
+  })
+
+  it('尺寸四档 token + .modal-wide 别名；页面私有 640/700 覆盖退役', () => {
+    expect(css).toMatch(/\.modal-overlay \.modal\.m-sm \{\s*max-width: 420px/)
+    expect(css).toMatch(/\.modal-overlay \.modal\.m-md \{\s*max-width: 600px/)
+    expect(css).toMatch(/\.modal-overlay \.modal\.m-lg \{\s*max-width: 800px/)
+    expect(css).toMatch(/\.modal-overlay \.modal\.m-xl \{\s*max-width: 1000px/)
+    expect(css).toMatch(/\.modal-overlay \.modal-wide \{\s*max-width: 800px/)
+    for (const f of ['NodeList.vue', 'ClusterList.vue', 'UserList.vue']) {
+      expect(page(f), f).not.toMatch(/\.modal-wide \{\s*max-width: 700px/)
+    }
+    // 旧结构清退：AuditLog 归档弹窗归一为标准四件套
+    const audit = page('AuditLog.vue')
+    expect(audit).not.toContain('modal-card')
+    expect(audit).toContain('class="modal m-sm"')
+  })
+
+  it('部署级开关与 antd 主色对齐（appearance.modal_header / colorPrimary #008aa8）', () => {
+    const appVue = readFileSync(resolve(process.cwd(), 'src/App.vue'), 'utf-8')
+    expect(appVue).toContain("colorPrimary: '#008aa8'")
+    expect(appVue).not.toContain('#1890ff')
+    const store = readFileSync(resolve(process.cwd(), 'src/stores/features.ts'), 'utf-8')
+    expect(store).toContain('modal-header-solid')
+    const featuresYaml = readFileSync(resolve(process.cwd(), '../backend/features.yaml'), 'utf-8')
+    expect(featuresYaml).toMatch(/appearance:\s*\n\s*modal_header: (solid|tint)/)
+    const featuresPy = readFileSync(resolve(process.cwd(), '../backend/app/core/features.py'), 'utf-8')
+    expect(featuresPy).toContain('KNOWN_APPEARANCE_KEYS')
+    expect(featuresPy).toMatch(/solid", "tint"/)
+  })
+
+  it('J 元信息 chips：chips 原语双上下文 + AppModal metaChips + 共享删除确认默认对', () => {
+    // chips 原语覆盖手写壳与 AppModal（antd）两个上下文（实底 + tint 四种组合）；水平排列右对齐
+    expect(css).toMatch(
+      /\.modal-overlay \.modal-meta,\s*\.ant-modal\.app-modal \.modal-meta \{[^}]*flex-direction: row[^}]*flex-wrap: wrap/,
+    )
+    expect(css).toMatch(/html\.modal-header-solid \.ant-modal\.app-modal \.modal-meta \.chip \{/)
+    // AppModal 承载 metaChips prop 并渲染进 #title 槽
+    const appModal = readFileSync(resolve(process.cwd(), 'src/components/AppModal.vue'), 'utf-8')
+    expect(appModal).toContain('metaChips')
+    expect(appModal).toContain('class="app-modal-head"')
+    // 共享删除确认 = 全站删除确认单点：默认后果 chips（调用方可覆盖）
+    const ucu = readFileSync(resolve(process.cwd(), 'src/composables/useClusterUtils.ts'), 'utf-8')
+    expect(ucu).toContain('metaChips: opts.metaChips ||')
+    expect(ucu).toContain("{ label: '不可撤销', warn: true }")
+  })
+})

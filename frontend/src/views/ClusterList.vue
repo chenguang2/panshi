@@ -793,9 +793,6 @@ const headerStatItems = computed(() => [
   display: flex;
   flex-direction: column;
 }
-.modal-wide {
-  max-width: 700px;
-}
 
 @media (max-width: 768px) {
 }

@@ -640,49 +640,107 @@ select.form-input {
 .modal-overlay {
   position: fixed !important;
   inset: 0;
-  background: oklch(0% 0 0 / 40%);
+  background: oklch(0% 0 0 / 45%);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
   z-index: 1000;
   display: flex;
   align-items: flex-start;
   justify-content: center;
   padding-top: 5vh;
+  /* modal-universal-redesign：进场动效（v-if 挂载即播；reduced-motion 瞬显，退场不动画） */
+  animation: modal-overlay-in 0.2s ease;
+}
+
+@keyframes modal-overlay-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes modal-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-overlay,
+  .modal-overlay .modal {
+    animation: none;
+  }
 }
 
 .modal-overlay .modal {
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
+  /* 分层软阴影（近影 + 远景）替代单层 shadow-lg */
+  box-shadow:
+    0 4px 10px -2px oklch(0% 0 0 / 8%),
+    0 24px 56px -12px oklch(0% 0 0 / 30%);
   width: 100%;
   max-width: 600px;
   max-height: 85vh;
   display: flex;
   flex-direction: column;
+  animation: modal-card-in 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* 尺寸四档（modal-universal-redesign）：消灭页面内联 640/700 私有覆盖 */
+.modal-overlay .modal.m-sm {
+  max-width: 420px;
+}
+.modal-overlay .modal.m-md {
+  max-width: 600px;
+}
+.modal-overlay .modal.m-lg {
+  max-width: 800px;
+}
+.modal-overlay .modal.m-xl {
+  max-width: 1000px;
+}
+/* 旧类别名（向后兼容既有 41 文件标记）：等同 m-lg */
 .modal-overlay .modal-wide {
   max-width: 800px;
 }
 
+/* ── 头部：默认 = 淡 accent 底（modal-universal-redesign；solid 实底变体见 html.modal-header-solid）── */
 .modal-overlay .modal-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   padding: 14px 20px;
-  border-bottom: 1px solid var(--border);
   background: var(--accent-bg);
+  border-bottom: 1px solid var(--border);
 }
-
+/* 多行头部（描述/chips 存在）时元信息列与描述顶对齐 */
+.modal-overlay .modal-header:has(.modal-desc),
+.modal-overlay .modal-header:has(.modal-meta) {
+  align-items: flex-start;
+}
+.modal-overlay .modal-header .ht {
+  flex: 1;
+  min-width: 0;
+}
 .modal-overlay .modal-header h2 {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--fg);
 }
-
+.modal-overlay .modal-header .modal-desc {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
 .modal-overlay .modal-close {
   width: 28px;
   height: 28px;
+  flex-shrink: 0;
   border: none;
   background: transparent;
   font-size: 20px;
@@ -690,10 +748,70 @@ select.form-input {
   color: var(--muted);
   border-radius: var(--radius-sm);
 }
-
 .modal-overlay .modal-close:hover {
   background: var(--bg);
   color: var(--fg);
+}
+/* 元信息 chips 原语（J）：水平排列右对齐（与全站 chips 行同语言），窄弹窗 wrap 兜底；
+   表单弹窗=作用对象，危险确认=后果（.warn 红描边加重） */
+.modal-overlay .modal-meta,
+.ant-modal.app-modal .modal-meta {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 5px 8px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.modal-overlay .modal-meta .chip,
+.ant-modal.app-modal .modal-meta .chip {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  border-radius: 5px;
+  padding: 1px 8px;
+  white-space: nowrap;
+}
+.modal-overlay .modal-meta .chip.warn {
+  color: var(--danger);
+  border-color: oklch(55% 0.18 28 / 30%);
+}
+/* solid 实底变体：features.yaml appearance.modal_header=solid（前端挂 html.modal-header-solid 根类，页面刷新生效）——
+   品牌色实底白字；chips 白描边半透明；签名恒定，危险语义仍由 warn chips/红钮承载 */
+html.modal-header-solid .modal-overlay .modal-header,
+html.modal-header-solid .ant-modal.app-modal .ant-modal-header {
+  background: var(--accent);
+  border-bottom: none;
+}
+html.modal-header-solid .modal-overlay .modal-header h2,
+html.modal-header-solid .ant-modal.app-modal .ant-modal-title {
+  color: #fff;
+}
+html.modal-header-solid .modal-overlay .modal-header .modal-desc {
+  color: oklch(100% 0 0 / 72%);
+}
+html.modal-header-solid .modal-overlay .modal-close,
+html.modal-header-solid .ant-modal.app-modal .ant-modal-close {
+  color: oklch(100% 0 0 / 75%);
+}
+html.modal-header-solid .modal-overlay .modal-close:hover,
+html.modal-header-solid .ant-modal.app-modal .ant-modal-close:hover {
+  background: oklch(100% 0 0 / 12%);
+  color: #fff;
+}
+html.modal-header-solid .modal-overlay .modal-meta .chip,
+html.modal-header-solid .ant-modal.app-modal .modal-meta .chip {
+  color: #fff;
+  border-color: oklch(100% 0 0 / 30%);
+  background: oklch(100% 0 0 / 12%);
+}
+html.modal-header-solid .modal-overlay .modal-meta .chip.warn {
+  border-color: oklch(100% 0 0 / 45%);
+  background: oklch(0% 0 0 / 18%);
 }
 
 .modal-overlay .modal-body {
@@ -708,6 +826,22 @@ select.form-input {
   gap: 8px;
   padding: 12px 20px;
   border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+/* 左说明位原语（危险确认=后果说明，danger 变体红字） */
+.modal-overlay .modal-footer .foot-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.modal-overlay .modal-footer .foot-note.danger {
+  color: var(--danger);
+}
+.modal-overlay .modal-footer .foot-note:empty {
+  display: none;
 }
 
 /* ===========================
@@ -726,26 +860,55 @@ select.form-input {
 .ant-modal.app-modal .ant-modal-content {
   border-radius: var(--radius-lg);
   border: 1px solid var(--border);
-  box-shadow: var(--shadow-lg);
+  /* 分层软阴影（与手写壳同款，modal-universal-redesign） */
+  box-shadow:
+    0 4px 10px -2px oklch(0% 0 0 / 8%),
+    0 24px 56px -12px oklch(0% 0 0 / 30%);
   padding: 0;
   overflow: hidden;
 }
 .ant-modal.app-modal .ant-modal-header {
-  /* !important：压过下方全局 `.ant-modal-header { background: var(--surface) !important }`
-     白头部规则，恢复保真的品牌色染头部（仅作用于 AppModal） */
+  /* !important：压过下方全局 ant-modal-header 白底规则。基座 = 淡 accent 底
+     （modal-universal-redesign，默认 tint）；html.modal-header-solid 切品牌色实底
+     （features.yaml appearance.modal_header）。
+     右内距 48px 给 antd ×（绝对定位右上）让位；chips 列在其左侧收口。 */
+  display: flex;
+  align-items: center;
   background: var(--accent-bg) !important;
   border-bottom: 1px solid var(--border) !important;
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  padding: 14px 20px;
+  padding: 14px 48px 14px 20px;
   margin: 0;
 }
+/* #title 槽内容：标题占主宽，chips 列右收（.modal-meta 原语双上下文通用） */
+.ant-modal.app-modal .app-modal-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+.ant-modal.app-modal .app-modal-head-title {
+  flex: 1;
+  min-width: 0;
+}
+html.modal-header-solid .ant-modal.app-modal .ant-modal-header {
+  background: var(--accent) !important;
+  border-bottom: none !important;
+}
 .ant-modal.app-modal .ant-modal-title {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--fg);
 }
+html.modal-header-solid .ant-modal.app-modal .ant-modal-title {
+  color: #fff;
+}
 .ant-modal.app-modal .ant-modal-close {
   color: var(--muted);
+}
+html.modal-header-solid .ant-modal.app-modal .ant-modal-close {
+  color: oklch(100% 0 0 / 75%);
 }
 .ant-modal.app-modal .ant-modal-body {
   padding: 20px;
@@ -758,6 +921,7 @@ select.form-input {
   gap: 8px;
   padding: 12px 20px;
   border-top: 1px solid var(--border);
+  background: var(--surface);
   margin: 0;
 }
 
@@ -950,6 +1114,19 @@ select.form-input {
 .ant-modal-footer .ant-btn-primary {
   background: var(--accent) !important;
   border: none !important;
+  color: #fff !important;
+}
+/* 危险确认主钮（AppModal okDanger → primary+dangerous 双类）：红实底白字（modal-universal-redesign
+   危险变体定稿）。特异性 5 类压过上方 .ant-modal-footer .ant-btn / .ant-btn-primary 的品牌青白染；
+   缺这条时「确认删除」会被染成品牌青——危险确认失去红色语义（用户实测报告）。 */
+.ant-modal.app-modal .ant-modal-footer .ant-btn.ant-btn-dangerous {
+  background: var(--danger) !important;
+  border-color: var(--danger) !important;
+  color: #fff !important;
+}
+.ant-modal.app-modal .ant-modal-footer .ant-btn.ant-btn-dangerous:hover {
+  background: oklch(50% 0.18 28) !important;
+  border-color: oklch(50% 0.18 28) !important;
   color: #fff !important;
 }
 .ant-modal-mask {

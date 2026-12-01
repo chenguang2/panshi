@@ -10,7 +10,10 @@ import type { ChangePasswordResponse } from '@/types'
 
 const themeConfig = {
   token: {
-    colorPrimary: '#1890ff',
+    // modal-universal-redesign：antd 主色对齐产品 accent（oklch(56% 0.16 210) 的浏览器
+    // gamut-mapped 精确值 #008aa8，canvas 取样实测）——此前为 antd 默认蓝，复选框/下拉
+    // 焦点/分页高亮与自绘组件双色并存。
+    colorPrimary: '#008aa8',
     colorBgLayout: '#f5f5f7',
     colorBgContainer: '#fff',
     colorBorder: '#e0e0e0',

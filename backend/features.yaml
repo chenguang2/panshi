@@ -79,3 +79,8 @@ concurrency:
 # 提示：上限越大，单请求越可能被整体读入后端内存（上传腿按上限做防御读取）。
 limits:
   static_zip_max_mb: 32
+# 外观基线（modal-universal-redesign）：部署级视觉选项，每实例一值，mtime 热加载
+# （前端页面刷新生效）。modal_header：通用弹窗头部形态——tint = 淡 accent 底（默认），
+# solid = 品牌色实底。未配置整个命名空间或单个 key 时回落默认值。
+appearance:
+  modal_header: tint

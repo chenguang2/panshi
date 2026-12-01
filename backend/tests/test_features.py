@@ -35,7 +35,12 @@ class TestFeaturesModule:
 
     def test_features_not_exists_returns_defaults(self, tmp_path: Path):
         """When features.yaml does not exist, should return default config (all enabled)."""
-        from app.core.features import BRANDING_DEFAULTS, LIMIT_DEFAULTS, load_features
+        from app.core.features import (
+            APPEARANCE_DEFAULTS,
+            BRANDING_DEFAULTS,
+            LIMIT_DEFAULTS,
+            load_features,
+        )
 
         nonexistent = tmp_path / "nonexistent.yaml"
         result = load_features(str(nonexistent))
@@ -46,6 +51,8 @@ class TestFeaturesModule:
             "branding": dict(BRANDING_DEFAULTS),
             # static-zip-limit-config：缺省值随默认配置一并透出
             "limits": dict(LIMIT_DEFAULTS),
+            # modal-universal-redesign：appearance 缺省值随默认配置一并透出
+            "appearance": dict(APPEARANCE_DEFAULTS),
         }
 
     # ── Valid YAML ───────────────────────────────────────
@@ -470,6 +477,71 @@ class TestBrandingConfig:
 
         # 热加载不残留 monkeypatch 状态
         assert fmod._features is not None
+
+
+class TestAppearanceConfig:
+    """appearance 命名空间（modal-universal-redesign）：部署级外观基线，branding 同构校验。"""
+
+    def test_appearance_defaults_when_namespace_missing(self, tmp_path: Path, monkeypatch):
+        """未配置 appearance → 回写默认 tint，并经 get_features 透出。"""
+        from app.core import features as fmod
+
+        cfg = tmp_path / "features.yaml"
+        cfg.write_text(yaml.dump({"features": {}}))
+        _point_features_at(monkeypatch, cfg)
+
+        result = fmod.get_features()
+        assert result["appearance"] == {"modal_header": "tint"}
+
+    def test_appearance_tint_configured(self, tmp_path: Path, monkeypatch):
+        """合法枚举 tint 应被接受并透出。"""
+        from app.core.features import load_features
+
+        cfg = tmp_path / "features.yaml"
+        cfg.write_text(yaml.dump({"features": {}, "appearance": {"modal_header": "tint"}}))
+
+        result = load_features(str(cfg))
+        assert result["appearance"] == {"modal_header": "tint"}
+
+    def test_appearance_invalid_enum_raises_systemexit(self, tmp_path: Path):
+        """枚举外值（如 blue）应 SystemExit。"""
+        from app.core.features import load_features
+
+        cfg = tmp_path / "features.yaml"
+        cfg.write_text(yaml.dump({"features": {}, "appearance": {"modal_header": "blue"}}))
+
+        with pytest.raises(SystemExit):
+            load_features(str(cfg))
+
+    def test_appearance_not_dict_raises_systemexit(self, tmp_path: Path):
+        """appearance 不是映射应 SystemExit。"""
+        from app.core.features import load_features
+
+        cfg = tmp_path / "features.yaml"
+        cfg.write_text(yaml.dump({"features": {}, "appearance": "solid"}))
+
+        with pytest.raises(SystemExit):
+            load_features(str(cfg))
+
+    def test_appearance_unknown_key_raises_systemexit(self, tmp_path: Path):
+        """未知 appearance key（拼写错误）应 SystemExit。"""
+        from app.core.features import load_features
+
+        cfg = tmp_path / "features.yaml"
+        cfg.write_text(yaml.dump({"features": {}, "appearance": {"header_style": "solid"}}))
+
+        with pytest.raises(SystemExit):
+            load_features(str(cfg))
+
+    def test_appearance_non_string_value_raises_systemexit(self, tmp_path: Path):
+        """appearance 值非字符串（如 bool/int）应 SystemExit。"""
+        from app.core.features import load_features
+
+        cfg = tmp_path / "features.yaml"
+        cfg.write_text(yaml.dump({"features": {}, "appearance": {"modal_header": True}}))
+
+        with pytest.raises(SystemExit):
+            load_features(str(cfg))
 
 
 class TestNoSaveFeedbackFeatureSwitch:

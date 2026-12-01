@@ -1812,9 +1812,6 @@ defineExpose({ viewMode })
   display: flex;
   flex-direction: column;
 }
-.modal-wide {
-  max-width: 700px;
-}
 
 .form-row {
   display: flex;
