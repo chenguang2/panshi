@@ -94,35 +94,16 @@
           </button>
         </template>
         <template #config>
-          <a-popover v-model:open="columnPopoverVisible" trigger="click" placement="bottomLeft">
-            <template #title>选择显示列</template>
-            <template #content>
-              <div style="min-width: 400px">
-                <div style="font-weight: 500; margin-bottom: 8px">显示字段</div>
-                <a-checkbox-group v-model:value="columnsSelected">
-                  <div style="display: flex; flex-wrap: wrap; gap: 8px">
-                    <div v-for="col in popoverColumns" :key="col.key" style="margin-bottom: 4px">
-                      <a-checkbox :value="col.key">{{ col.title }}</a-checkbox>
-                    </div>
-                  </div>
-                </a-checkbox-group>
-                <a-divider style="margin: 12px 0" />
-                <div style="font-weight: 500; margin-bottom: 8px">搜索</div>
-                <a-checkbox v-model:checked="searchVisible">显示搜索框</a-checkbox>
-                <a-divider style="margin: 12px 0" />
-                <div class="pop-hint-line">
-                  <StrokeIcon name="resizeH" :size="13" />
-                  <span>拖动表头右缘可调整列宽，拖动表头整格可调整列序</span>
-                </div>
-                <button class="btn btn-primary btn-sm" @click="handleResetColumnWidths">重置列宽</button>
-              </div>
-            </template>
-            <button class="btn btn-secondary btn-sm">
-              <StrokeIcon name="sliders" :size="13" />
-              列配置
-              <CaretDownOutlined style="font-size: 10px" />
-            </button>
-          </a-popover>
+          <!-- 列配置弹窗单一实现（column-config-popover-unification）：共享 ColumnConfigPopover 单点 -->
+          <ColumnConfigPopover
+            v-model:open="columnPopoverVisible"
+            v-model:columns="columnsSelected"
+            v-model:search="searchVisible"
+            :all-columns="popoverColumns"
+            :all-actions="[]"
+            width-resettable
+            @reset-widths="handleResetColumnWidths"
+          />
         </template>
         <template #mode-extra>
           <button
@@ -412,8 +393,8 @@ import { useColumnConfig, resolveOrderedColumns, applyColumnWidths } from '@/com
 import { useColumnDragColumns } from '@/composables/useColumnDragColumns'
 import { formatDateOnly as formatDate } from '@/utils/format'
 import ClusterSelect from '@/components/ClusterSelect.vue'
+import ColumnConfigPopover from '@/components/ColumnConfigPopover.vue'
 import StrokeIcon from '@/components/StrokeIcon.vue'
-import { CaretDownOutlined } from '@ant-design/icons-vue'
 import { message } from 'ant-design-vue'
 import type { TableColumnsType } from 'ant-design-vue'
 import type { TablePaginationConfig } from 'ant-design-vue'

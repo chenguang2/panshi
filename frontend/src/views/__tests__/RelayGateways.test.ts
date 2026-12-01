@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { ref } from 'vue'
@@ -1999,5 +2001,16 @@ describe('RelayGateways', () => {
     await headerBtn.trigger('click')
     await flushPromises()
     expect(wrapper.find('.modal-overlay').exists()).toBe(true)
+  })
+})
+
+describe('RelayGateways 表格视图行内动作间距解剖（relay-table-action-spacing）', () => {
+  it('.action-cell 容器 inline-flex + gap 8px，⋯ 触发器 margin 归零（两段等距 8px）', () => {
+    const src = readFileSync(resolve(process.cwd(), 'src/views/RelayGateways.vue'), 'utf-8')
+    // 根因钉防：本容器曾是全站唯一无布局规则的行内动作容器（0px/6px 一近一远）
+    expect(src).toMatch(/\.relay-gateways \.action-cell \{[^}]*display: inline-flex/)
+    expect(src).toMatch(/\.relay-gateways \.action-cell \{[^}]*align-items: center/)
+    expect(src).toMatch(/\.relay-gateways \.action-cell \{[^}]*gap: 8px/)
+    expect(src).toMatch(/\.relay-gateways \.action-cell \.action-trigger-btn \{[^}]*margin-left: 0/)
   })
 })

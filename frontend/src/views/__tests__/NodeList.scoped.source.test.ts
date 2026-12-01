@@ -61,7 +61,9 @@ describe('NodeList scoped 形态契约', () => {
     expect(src).toContain('class="node-table grid-table"')
     expect(src).toContain('<ListPager')
     expect(src).toContain('data-test="toolbar-fold-all"') // 按钮 v-if group（scoped 恒平铺 → 不出现）
-    expect(src).toContain('选择显示列')
+    // 列配置弹窗单一实现（column-config-popover-unification）：页面只挂共享组件，弹层标题在组件内单点
+    expect(src).toContain('<ColumnConfigPopover')
+    expect(src).not.toContain('选择显示列')
   })
 
   it('数据口径：列表与统计都经 effectiveClusterId()，scoped 恒平铺', () => {

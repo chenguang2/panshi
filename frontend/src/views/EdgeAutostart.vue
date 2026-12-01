@@ -51,35 +51,17 @@
           />
         </template>
         <template #config>
-          <a-popover v-model:open="autostartColumnPopoverVisible" trigger="click" placement="bottomLeft">
-            <template #title>选择显示列</template>
-            <template #content>
-              <div style="min-width: 320px">
-                <div style="font-weight: 500; margin-bottom: 8px">显示字段</div>
-                <a-checkbox-group
-                  v-model:value="autostartColumnsSelected"
-                  style="display: flex; flex-wrap: wrap; gap: 8px"
-                >
-                  <div v-for="col in popoverColumns" :key="col.key" style="margin-bottom: 4px">
-                    <a-checkbox :value="col.key">{{ col.title }}</a-checkbox>
-                  </div>
-                </a-checkbox-group>
-                <a-divider style="margin: 12px 0" />
-                <div style="font-weight: 500; margin-bottom: 8px">搜索</div>
-                <a-checkbox v-model:checked="autostartSearchVisible">显示搜索框</a-checkbox>
-                <a-divider style="margin: 12px 0" />
-                <div class="as-pop-hint">拖动表头右缘可调整列宽，拖动表头整格可调整列序</div>
-                <div style="display: flex; justify-content: flex-end; margin-top: 12px">
-                  <button class="btn btn-primary btn-sm" @click="handleResetColumnWidths">重置列宽</button>
-                </div>
-              </div>
-            </template>
-            <button class="btn btn-secondary btn-sm">
-              <StrokeIcon name="sliders" :size="13" />
-              列配置
-              <StrokeIcon name="chevronDown" :size="10" />
-            </button>
-          </a-popover>
+          <!-- 列配置弹窗单一实现（column-config-popover-unification）：共享 ColumnConfigPopover 单点，
+               旧 320px 宽 / 灰底虚线框提示 / 页脚右对齐重置 / chevronDown 触发器全部随迁移退役 -->
+          <ColumnConfigPopover
+            v-model:open="autostartColumnPopoverVisible"
+            v-model:columns="autostartColumnsSelected"
+            v-model:search="autostartSearchVisible"
+            :all-columns="popoverColumns"
+            :all-actions="[]"
+            width-resettable
+            @reset-widths="handleResetColumnWidths"
+          />
         </template>
         <template #mode-extra>
           <button
@@ -551,6 +533,7 @@ import { message } from 'ant-design-vue'
 import PageHeader from '@/components/PageHeader.vue'
 import PageStatBadges from '@/components/PageStatBadges.vue'
 import ClusterSelect from '@/components/ClusterSelect.vue'
+import ColumnConfigPopover from '@/components/ColumnConfigPopover.vue'
 import { clusterHueClass } from '@/utils/clusterHue'
 import NodeExecutionResultDrawer from '@/components/NodeExecutionResultDrawer.vue'
 import { useInstallStream } from '@/composables/useInstallStream'
@@ -1497,16 +1480,6 @@ defineExpose({ viewMode })
 </script>
 
 <style scoped>
-/* 列配置弹层提示行（nodes pop-hint 同款语义） */
-.as-pop-hint {
-  font-size: 11px;
-  color: var(--muted);
-  background: var(--bg);
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-md);
-  padding: 7px 10px;
-}
-
 /* 状态胶囊六态（autostart-page-restyle，基准 proposal-c/edge-autostart.html）：
    真实态实底 + 色点；失败态透明底虚线描边（与真实态分层）；未查询灰实底非失败语义 */
 .pill.as-enabled {

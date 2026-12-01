@@ -73,35 +73,16 @@
           </select>
         </template>
         <template #config>
-          <a-popover v-model:open="columnPopoverVisible" trigger="click" placement="bottomLeft">
-            <template #title>选择显示列</template>
-            <template #content>
-              <div style="min-width: 400px">
-                <div style="font-weight: 500; margin-bottom: 8px">显示字段</div>
-                <a-checkbox-group v-model:value="columnsSelected">
-                  <div style="display: flex; flex-wrap: wrap; gap: 8px">
-                    <div v-for="col in popoverColumns" :key="col.key" style="margin-bottom: 4px">
-                      <a-checkbox :value="col.key">{{ col.title }}</a-checkbox>
-                    </div>
-                  </div>
-                </a-checkbox-group>
-                <a-divider style="margin: 12px 0" />
-                <div style="font-weight: 500; margin-bottom: 8px">搜索</div>
-                <a-checkbox v-model:checked="searchVisible">显示搜索框</a-checkbox>
-                <a-divider style="margin: 12px 0" />
-                <div class="pop-hint-line">
-                  <StrokeIcon name="resizeH" :size="13" />
-                  <span>拖动表头右缘可调整列宽，拖动表头整格可调整列序</span>
-                </div>
-                <button class="btn btn-primary btn-sm" @click="handleResetColumnWidths">重置列宽</button>
-              </div>
-            </template>
-            <button class="btn btn-secondary btn-sm">
-              <StrokeIcon name="sliders" :size="13" />
-              列配置
-              <CaretDownOutlined style="font-size: 10px" />
-            </button>
-          </a-popover>
+          <!-- 列配置弹窗单一实现（column-config-popover-unification）：共享 ColumnConfigPopover 单点 -->
+          <ColumnConfigPopover
+            v-model:open="columnPopoverVisible"
+            v-model:columns="columnsSelected"
+            v-model:search="searchVisible"
+            :all-columns="popoverColumns"
+            :all-actions="[]"
+            width-resettable
+            @reset-widths="handleResetColumnWidths"
+          />
         </template>
         <template #mode-extra>
           <button
@@ -357,8 +338,8 @@ import { useColumnConfig, resolveOrderedColumns, applyColumnWidths } from '@/com
 import { useColumnDragColumns } from '@/composables/useColumnDragColumns'
 import { message, Modal } from 'ant-design-vue'
 import ClusterSelect from '@/components/ClusterSelect.vue'
+import ColumnConfigPopover from '@/components/ColumnConfigPopover.vue'
 import StrokeIcon from '@/components/StrokeIcon.vue'
-import { CaretDownOutlined } from '@ant-design/icons-vue'
 import { listUpstreams, getUpstreamStatusCounts, fetchUpstreamReferences } from '@/api/upstreams'
 import { listClusters, getClusterNodes } from '@/api/clusters'
 import { PAGE_SIZE_TABLE } from '@/constants'
@@ -622,8 +603,13 @@ const {
 const orderedColumns = computed(() => resolveOrderedColumns(columns, upstreamColumnOrder.value))
 
 // 列显隐过滤 + 用户拖拽宽度覆盖默认档（与节点管理同款）
-// 序号列恒展示、不进入列配置弹窗（upstream-list-page 规格钉定；与 table-anatomy 序号列语义一致）
-const popoverColumns = computed(() => columns.filter((c) => String(c.key) !== 'index' && String(c.key) !== 'cluster'))
+// 序号列恒展示、不进入列配置弹窗（upstream-list-page 规格；与 table-anatomy 序号列语义一致）
+// 映射为严格 {key,title} 形状供共享 ColumnConfigPopover 消费（column-config-popover-unification）
+const popoverColumns = computed(() =>
+  columns
+    .filter((c) => String(c.key) !== 'index' && String(c.key) !== 'cluster')
+    .map((c) => ({ key: String(c.key), title: String(c.title) })),
+)
 
 // 列宽自适应（r6-② 方案 A）：窄于设计总宽（1079）等比收缩，下限 = 设计最小总宽 1054
 const cardRef = ref<HTMLElement | null>(null)
