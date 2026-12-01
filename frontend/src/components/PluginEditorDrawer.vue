@@ -1160,7 +1160,7 @@ const handleClose = () => {
 .field-example {
   font-size: 12px;
   color: var(--accent);
-  background: oklch(56% 0.16 210 / 10%);
+  background: var(--accent-bg);
   padding: 4px 8px;
   border-radius: var(--radius-sm);
   margin-bottom: 4px;

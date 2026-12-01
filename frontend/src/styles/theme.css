@@ -14,6 +14,15 @@
   --accent-hover: oklch(50% 0.16 210);
   --accent-active: oklch(45% 0.15 210);
   --accent-bg: oklch(56% 0.16 210 / 10%);
+  /* 派生档（accent-preset-theme）：全部 color-mix 挂在 --accent 上——
+     色相预设只需覆盖 --accent/--accent-hover/--accent-active 3 个变量，派生档自动跟随 */
+  --accent-line: color-mix(in oklch, var(--accent), transparent 70%);
+  --accent-mid: color-mix(in oklch, var(--accent), transparent 80%);
+  --accent-strong: color-mix(in oklch, var(--accent), transparent 60%);
+  --accent-faint: color-mix(in oklch, var(--accent), transparent 92%);
+  --accent-whisper: color-mix(in oklch, var(--accent), transparent 96%);
+  --danger-line: color-mix(in oklch, var(--danger), transparent 70%);
+  --success-line: color-mix(in oklch, var(--success), transparent 70%);
 
   --sidebar-bg: oklch(18% 0.015 250);
   --sidebar-fg: oklch(80% 0.01 250);
@@ -73,4 +82,21 @@
   font-size: 11px;
   font-weight: 400;
   margin-top: 1px;
+}
+
+/* ── 青色系色相预设（accent-preset-theme）：features.yaml appearance.accent 选择，
+   前端经 features store 挂根类 accent-<name>（默认 cyan 无类）。预设只覆盖 3 个
+   基座变量，派生档（--accent-line 等 color-mix 族）自动跟随；antd colorPrimary
+   的精确 hex 由 src/config/appearance.ts 的 ACCENT_PRESETS 同源提供。色相限青色系
+   微调（hue 190–230），本系统不做多色相与暗色模式（用户裁决）。 ── */
+.accent-cyan-deep {
+  --accent: oklch(48% 0.14 220);
+  --accent-hover: oklch(42% 0.13 220);
+  --accent-active: oklch(38% 0.12 220);
+}
+
+.accent-cyan-mist {
+  --accent: oklch(62% 0.12 200);
+  --accent-hover: oklch(55% 0.12 200);
+  --accent-active: oklch(48% 0.11 200);
 }

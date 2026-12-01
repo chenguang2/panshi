@@ -2938,8 +2938,8 @@ watch(selectedNode, async (_newNode) => {
   font-size: 12px;
   line-height: 1.6;
   color: var(--muted);
-  background: oklch(56% 0.16 210 / 6%);
-  border-left: 3px solid oklch(56% 0.16 210 / 45%);
+  background: var(--accent-faint);
+  border-left: 3px solid var(--accent-strong);
   border-radius: var(--radius-sm);
 }
 
@@ -2962,7 +2962,7 @@ watch(selectedNode, async (_newNode) => {
 }
 .edge-client .plugin-card.selected {
   border-color: var(--accent) !important;
-  background: oklch(56% 0.16 210 / 10%) !important;
+  background: var(--accent-bg) !important;
 }
 
 /* ── JSON viewer ── */

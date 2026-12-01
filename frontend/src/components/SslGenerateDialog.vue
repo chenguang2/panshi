@@ -753,8 +753,8 @@ defineExpose({ loadCaCerts })
   border-radius: 12px;
   font-size: 12px;
   font-family: var(--font-mono);
-  background: oklch(56% 0.16 210 / 10%);
-  border: 1px solid oklch(56% 0.16 210 / 20%);
+  background: var(--accent-bg);
+  border: 1px solid var(--accent-mid);
   color: var(--accent);
   white-space: nowrap;
 }
@@ -859,7 +859,7 @@ defineExpose({ loadCaCerts })
   transition: background 0.15s;
 }
 .collapse-header:hover {
-  background: oklch(56% 0.16 210 / 5%);
+  background: var(--accent-whisper);
 }
 .collapse-arrow {
   font-size: 11px;

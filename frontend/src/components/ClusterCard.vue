@@ -290,7 +290,7 @@ const offlineNotice = computed<string | null>(() => {
 }
 /* 中继徽章（页面传入：经中继 accent 淡底 / 直连灰） */
 .cl-route-badge {
-  border-color: oklch(56% 0.16 210 / 30%);
+  border-color: var(--accent-line);
   background: var(--accent-bg);
   color: var(--accent);
 }
@@ -320,7 +320,7 @@ const offlineNotice = computed<string | null>(() => {
     transform 0.12s;
 }
 .stat-cell:hover {
-  border-color: oklch(56% 0.16 210 / 45%);
+  border-color: var(--accent-strong);
   background: var(--accent-bg);
   transform: translateY(-1px);
 }

@@ -1131,8 +1131,8 @@ const headerStatItems = computed(() => [
   font-size: 11px;
   font-weight: 500;
   color: var(--accent);
-  background: oklch(56% 0.16 210 / 8%);
-  border-bottom: 1px solid oklch(56% 0.16 210 / 12%);
+  background: var(--accent-faint);
+  border-bottom: 1px solid var(--accent-bg);
   display: flex;
   align-items: center;
   gap: 6px;

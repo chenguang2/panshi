@@ -456,7 +456,7 @@ const emitUpdate = () => {
 }
 .toggle-all-btn:hover {
   opacity: 1;
-  background: oklch(56% 0.16 210 / 10%);
+  background: var(--accent-bg);
   border-color: var(--accent);
 }
 
@@ -490,7 +490,7 @@ const emitUpdate = () => {
 }
 
 .category-header:hover {
-  background: oklch(56% 0.16 210 / 10%);
+  background: var(--accent-bg);
 }
 
 /* 分类颜色 — 左色条（跟随主题） */
@@ -540,7 +540,7 @@ const emitUpdate = () => {
 
 .plugin-item.selected {
   border-color: var(--accent);
-  background: oklch(56% 0.16 210 / 10%);
+  background: var(--accent-bg);
 }
 
 .plugin-item.installed {

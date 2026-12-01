@@ -91,9 +91,9 @@ const targetLabel = computed(() => connLabel(props.migration?.target_id ?? null)
   font-size: 12px;
 }
 .band-lock {
-  color: oklch(45% 0.13 210);
+  color: var(--accent-active);
   background: var(--accent-bg);
-  border: 1px solid oklch(56% 0.16 210 / 30%);
+  border: 1px solid var(--accent-line);
   border-radius: 6px;
   padding: 2px 10px;
   font-size: 12px;

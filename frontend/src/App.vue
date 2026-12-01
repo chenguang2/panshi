@@ -1,19 +1,22 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { ConfigProvider } from 'ant-design-vue'
 import zhCN from 'ant-design-vue/es/locale/zh_CN'
 import MigrationLockBanner from '@/components/MigrationLockBanner.vue'
 import ForceChangePasswordDialog from '@/components/ForceChangePasswordDialog.vue'
 import { FORCE_CHANGE_PASSWORD_EVENT } from '@/api'
 import { useAuthStore } from '@/stores/auth'
+import { useFeaturesStore } from '@/stores/features'
+import { resolveAccentPreset } from '@/config/appearance'
 import type { ChangePasswordResponse } from '@/types'
 
-const themeConfig = {
+// antd 主题：主色跟随品牌色相预设（accent-preset-theme，单一事实源 config/appearance.ts）。
+// 基础 token 与产品设计 token 同一条声明链；colorPrimary 为预设 oklch 的
+// gamut-mapped 精确 hex（canvas 取样），自绘组件（CSS 变量）与 antd 原生组件同源同色。
+const featuresStore = useFeaturesStore()
+const themeConfig = computed(() => ({
   token: {
-    // modal-universal-redesign：antd 主色对齐产品 accent（oklch(56% 0.16 210) 的浏览器
-    // gamut-mapped 精确值 #008aa8，canvas 取样实测）——此前为 antd 默认蓝，复选框/下拉
-    // 焦点/分页高亮与自绘组件双色并存。
-    colorPrimary: '#008aa8',
+    colorPrimary: resolveAccentPreset(featuresStore.appearance.accent).antdHex,
     colorBgLayout: '#f5f5f7',
     colorBgContainer: '#fff',
     colorBorder: '#e0e0e0',
@@ -27,7 +30,7 @@ const themeConfig = {
     // 它自己的栈（缺 SF Pro Text/Inter），在装有这些字体的机器上同一 px 会比设计页小一档（r6-①）
     fontFamily: 'var(--font-body)',
   },
-}
+}))
 
 // ── 默认口令守卫全局兜底（default-password-guard-switch D5）──
 // api 拦截器识别 403+code 后派发事件（覆盖「刷新页面后仍持带标记 token」的

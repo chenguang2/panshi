@@ -2534,7 +2534,7 @@ async function submitCreateTask() {
 .node-task-list .btn-ghost:hover {
   background: var(--accent-bg);
   color: var(--accent);
-  border-color: oklch(56% 0.16 210 / 30%);
+  border-color: var(--accent-line);
 }
 /* ── 筛选条：与表格同卡片，作为表格上方的工具栏条 ── */
 /* 筛选条行尾：低频文件维护入口（文字链层级，与行内「详情」同款）+ 分隔线 + 刷新 */
@@ -2779,7 +2779,7 @@ async function submitCreateTask() {
 
 .form-input.is-error {
   border-color: var(--danger);
-  box-shadow: 0 0 0 3px oklch(55% 0.18 28 / 12%);
+  box-shadow: 0 0 0 3px var(--danger-bg);
 }
 
 /* 节点区：未选集群是虚线空态，不是伪输入框 */

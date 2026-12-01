@@ -1483,7 +1483,7 @@ defineExpose({ viewMode })
 /* 状态胶囊六态（autostart-page-restyle，基准 proposal-c/edge-autostart.html）：
    真实态实底 + 色点；失败态透明底虚线描边（与真实态分层）；未查询灰实底非失败语义 */
 .pill.as-enabled {
-  background: oklch(55% 0.15 145 / 12%);
+  background: var(--success-bg);
   color: var(--success);
 }
 .pill.as-enabled .dot {
@@ -1515,7 +1515,7 @@ defineExpose({ viewMode })
 }
 .pill.as-failed {
   background: transparent;
-  border: 1px dashed oklch(55% 0.18 28 / 40%);
+  border: 1px dashed var(--danger-line);
   color: var(--danger);
 }
 .pill.as-failed .dot {

@@ -246,9 +246,9 @@ onMounted(async () => {
   align-items: flex-start;
   gap: 12px;
   padding: 16px;
-  border: 1px dashed oklch(56% 0.16 210 / 40%);
+  border: 1px dashed var(--accent-strong);
   border-radius: var(--radius-lg, 8px);
-  background: oklch(56% 0.16 210 / 4%);
+  background: var(--accent-whisper);
 }
 .dbb-sum-guide-icon {
   font-size: 22px;
@@ -262,8 +262,8 @@ onMounted(async () => {
 .dbb-sum-error {
   font-size: 12px;
   color: var(--danger);
-  background: oklch(55% 0.18 28 / 6%);
-  border: 1px solid oklch(55% 0.18 28 / 25%);
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-line);
   border-radius: var(--radius-md, 6px);
   padding: 8px 12px;
 }
@@ -271,7 +271,7 @@ onMounted(async () => {
   display: inline-block;
   width: 10px;
   height: 10px;
-  border: 2px solid oklch(56% 0.16 210 / 30%);
+  border: 2px solid var(--accent-line);
   border-top-color: var(--accent);
   border-radius: 50%;
   animation: dbb-sum-rotate 0.8s linear infinite;

@@ -289,8 +289,8 @@ const publishable = computed(() => props.variant === 'server' && props.cert.cert
   border-radius: 10px;
   font-size: 11px;
   font-family: var(--font-mono);
-  background: oklch(56% 0.16 210 / 10%);
-  border: 1px solid oklch(56% 0.16 210 / 20%);
+  background: var(--accent-bg);
+  border: 1px solid var(--accent-mid);
   color: var(--accent);
   white-space: nowrap;
 }
@@ -339,7 +339,7 @@ const publishable = computed(() => props.variant === 'server' && props.cert.cert
   border: 1px solid oklch(72% 0.14 70 / 38%);
 }
 .ssl-expire-badge.neutral {
-  background: oklch(56% 0.16 210 / 10%);
+  background: var(--accent-bg);
   color: var(--muted);
   border: 1px solid var(--border);
 }

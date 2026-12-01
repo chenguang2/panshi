@@ -435,8 +435,8 @@ function handlePublish() {
   font-style: normal;
 }
 .pv-conclusion-info {
-  border-color: oklch(56% 0.16 210 / 40%);
-  background: oklch(56% 0.16 210 / 8%);
+  border-color: var(--accent-strong);
+  background: var(--accent-faint);
   color: oklch(40% 0.1 220);
 }
 .pv-conclusion-warn {

@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import api from '@/api'
+import { ACCENT_PRESETS } from '@/config/appearance'
 
 /** 品牌配置（branding-configuration）：features.yaml `branding` 命名空间透出。 */
 export interface BrandingConfig {
@@ -23,12 +24,15 @@ export const BRANDING_DEFAULTS: BrandingConfig = {
 
 /** 外观基线（modal-universal-redesign）：features.yaml `appearance` 命名空间透出。 */
 export interface AppearanceConfig {
-  /** 通用弹窗头部形态：solid = 品牌色实底（默认） / tint = 淡 accent 底 */
-  modal_header: 'solid' | 'tint'
+  /** 通用弹窗头部形态：tint = 淡 accent 底（默认） / solid = 品牌色实底 */
+  modal_header: 'tint' | 'solid'
+  /** 品牌色相预设（accent-preset-theme）：cyan（默认）/ cyan-deep / cyan-mist */
+  accent: string
 }
 
 export const APPEARANCE_DEFAULTS: AppearanceConfig = {
   modal_header: 'tint',
+  accent: 'cyan',
 }
 
 export const useFeaturesStore = defineStore('features', () => {
@@ -73,8 +77,13 @@ export const useFeaturesStore = defineStore('features', () => {
     const a = (raw ?? {}) as Partial<AppearanceConfig>
     appearance.value = {
       modal_header: a.modal_header === 'solid' ? 'solid' : APPEARANCE_DEFAULTS.modal_header,
+      accent: a.accent && ACCENT_PRESETS[a.accent] ? a.accent : APPEARANCE_DEFAULTS.accent,
     }
     document.documentElement.classList.toggle('modal-header-solid', appearance.value.modal_header === 'solid')
+    // 色相预设（accent-preset-theme）：默认 cyan 无类，非默认挂 accent-<name>（theme.css 预设块驱动 CSS 变量）
+    const root = document.documentElement.classList
+    root.toggle('accent-cyan-deep', appearance.value.accent === 'cyan-deep')
+    root.toggle('accent-cyan-mist', appearance.value.accent === 'cyan-mist')
   }
 
   async function fetchAndApply(): Promise<void> {

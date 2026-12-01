@@ -772,7 +772,7 @@ function showImportResult(result: ImportResponse | null, error: string) {
           'div',
           {
             style:
-              'background: oklch(55% 0.15 145 / 8%);border:1px solid oklch(55% 0.15 145 / 30%);border-radius:8px;padding:12px 16px;margin-bottom:12px;',
+              'background: var(--success-bg);border:1px solid var(--success-line);border-radius:8px;padding:12px 16px;margin-bottom:12px;',
           },
           [
             h('div', { style: 'font-weight:600;margin-bottom:8px;color: var(--success);' }, '✅ 导入完成'),
@@ -806,7 +806,7 @@ function showImportResult(result: ImportResponse | null, error: string) {
           'div',
           {
             style:
-              'background: oklch(55% 0.18 28 / 8%);border:1px solid oklch(55% 0.18 28 / 30%);border-radius:8px;padding:12px 16px;margin-bottom:12px;',
+              'background: var(--danger-bg);border:1px solid var(--danger-line);border-radius:8px;padding:12px 16px;margin-bottom:12px;',
           },
           [
             h('div', { style: 'font-weight:600;color: var(--danger);margin-bottom:4px;' }, '❌ 导入失败'),
@@ -822,7 +822,7 @@ function showImportResult(result: ImportResponse | null, error: string) {
           'div',
           {
             style:
-              'background: oklch(56% 0.16 210 / 8%);border:1px solid oklch(56% 0.16 210 / 30%);border-radius:8px;padding:12px 16px;margin-bottom:12px;',
+              'background: var(--accent-faint);border:1px solid var(--accent-line);border-radius:8px;padding:12px 16px;margin-bottom:12px;',
           },
           [
             h('div', { style: 'font-weight:600;color: var(--accent);margin-bottom:4px;' }, 'ℹ️ 插件信息'),
@@ -843,7 +843,7 @@ function showImportResult(result: ImportResponse | null, error: string) {
         'div',
         {
           style:
-            'background: oklch(55% 0.18 28 / 8%);border:1px solid oklch(55% 0.18 28 / 30%);border-radius:8px;padding:12px 16px;margin-bottom:12px;',
+            'background: var(--danger-bg);border:1px solid var(--danger-line);border-radius:8px;padding:12px 16px;margin-bottom:12px;',
         },
         [
           h('div', { style: 'font-weight:600;color: var(--danger);margin-bottom:4px;' }, '❌ 导入失败'),
@@ -953,7 +953,7 @@ onMounted(() => {
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
-  background: oklch(56% 0.16 210 / 10%);
+  background: var(--accent-bg);
   border-bottom: 1px solid var(--border);
 }
 
@@ -1052,7 +1052,7 @@ onMounted(() => {
 }
 /* 表头：保留品牌色底 + 主色下框（页面标识），其余机械属性对齐列表页契约（style.css） */
 :deep(.ant-table-thead > tr > th) {
-  background: oklch(56% 0.16 210 / 10%) !important;
+  background: var(--accent-bg) !important;
   border-bottom: 2px solid var(--accent) !important;
   color: var(--fg) !important;
   font-size: 11px;
@@ -1289,8 +1289,8 @@ onMounted(() => {
   gap: 10px;
   margin-top: 4px;
   padding: 12px 14px;
-  background: oklch(55% 0.15 145 / 8%);
-  border: 1px solid oklch(55% 0.15 145 / 30%);
+  background: var(--success-bg);
+  border: 1px solid var(--success-line);
   border-radius: var(--radius-lg);
 }
 .ei-ok svg {
@@ -1337,8 +1337,8 @@ onMounted(() => {
   gap: 10px;
   margin-top: 4px;
   padding: 11px 14px;
-  background: oklch(55% 0.18 28 / 8%);
-  border: 1px solid oklch(55% 0.18 28 / 30%);
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-line);
   border-radius: var(--radius-lg);
   font-size: 12.5px;
   color: var(--danger);

@@ -238,9 +238,9 @@ onMounted(async () => {
   align-items: flex-start;
   gap: 12px;
   padding: 16px;
-  border: 1px dashed oklch(56% 0.16 210 / 40%);
+  border: 1px dashed var(--accent-strong);
   border-radius: var(--radius-lg, 8px);
-  background: oklch(56% 0.16 210 / 4%);
+  background: var(--accent-whisper);
 }
 .dbm-sum-guide-icon {
   font-size: 22px;

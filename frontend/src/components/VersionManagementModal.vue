@@ -991,7 +991,7 @@ const handleClose = () => {
 }
 
 .version-item--selected {
-  background: oklch(56% 0.16 210 / 8%);
+  background: var(--accent-faint);
   border-color: color-mix(in srgb, var(--accent) 25%, transparent);
 }
 

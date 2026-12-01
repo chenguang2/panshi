@@ -51,7 +51,7 @@ class TestFeaturesModule:
             "branding": dict(BRANDING_DEFAULTS),
             # static-zip-limit-config：缺省值随默认配置一并透出
             "limits": dict(LIMIT_DEFAULTS),
-            # modal-universal-redesign：appearance 缺省值随默认配置一并透出
+            # modal-universal-redesign + accent-preset-theme：appearance 缺省值随默认配置一并透出
             "appearance": dict(APPEARANCE_DEFAULTS),
         }
 
@@ -491,7 +491,7 @@ class TestAppearanceConfig:
         _point_features_at(monkeypatch, cfg)
 
         result = fmod.get_features()
-        assert result["appearance"] == {"modal_header": "tint"}
+        assert result["appearance"] == {"modal_header": "tint", "accent": "cyan"}
 
     def test_appearance_tint_configured(self, tmp_path: Path, monkeypatch):
         """合法枚举 tint 应被接受并透出。"""
@@ -501,7 +501,7 @@ class TestAppearanceConfig:
         cfg.write_text(yaml.dump({"features": {}, "appearance": {"modal_header": "tint"}}))
 
         result = load_features(str(cfg))
-        assert result["appearance"] == {"modal_header": "tint"}
+        assert result["appearance"] == {"modal_header": "tint", "accent": "cyan"}
 
     def test_appearance_invalid_enum_raises_systemexit(self, tmp_path: Path):
         """枚举外值（如 blue）应 SystemExit。"""
@@ -512,6 +512,36 @@ class TestAppearanceConfig:
 
         with pytest.raises(SystemExit):
             load_features(str(cfg))
+
+    def test_appearance_accent_configured(self, tmp_path: Path):
+        """合法 accent 预设（cyan-deep）应被接受并透出。"""
+        from app.core.features import load_features
+
+        cfg = tmp_path / "features.yaml"
+        cfg.write_text(yaml.dump({"features": {}, "appearance": {"accent": "cyan-deep"}}))
+
+        result = load_features(str(cfg))
+        assert result["appearance"]["accent"] == "cyan-deep"
+
+    def test_appearance_accent_invalid_raises_systemexit(self, tmp_path: Path):
+        """accent 枚举外值（多色相/暗色不在范围内）应 SystemExit。"""
+        from app.core.features import load_features
+
+        cfg = tmp_path / "features.yaml"
+        cfg.write_text(yaml.dump({"features": {}, "appearance": {"accent": "red"}}))
+
+        with pytest.raises(SystemExit):
+            load_features(str(cfg))
+
+    def test_appearance_partial_config_merges_defaults(self, tmp_path: Path):
+        """部分配置 → 缺失键补默认（modal_header 与 accent 互不影响）。"""
+        from app.core.features import load_features
+
+        cfg = tmp_path / "features.yaml"
+        cfg.write_text(yaml.dump({"features": {}, "appearance": {"modal_header": "solid"}}))
+
+        result = load_features(str(cfg))
+        assert result["appearance"] == {"modal_header": "solid", "accent": "cyan"}
 
     def test_appearance_not_dict_raises_systemexit(self, tmp_path: Path):
         """appearance 不是映射应 SystemExit。"""

@@ -2,7 +2,7 @@
 // 视觉对齐关键锚点全部钉在源码层，防止后续改版静默回潮到「列配置靠左」时代的解剖。
 // 视觉判定本身走同数据注入截图对照（specs/mockup-parity-verification），此处只钉结构性锚点。
 import { describe, it, expect } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const css = readFileSync(resolve(process.cwd(), 'src/style.css'), 'utf-8')
@@ -26,11 +26,9 @@ describe('mockup-parity：L5 解剖段关键规则（style.css 单点）', () =>
     // !important 必要：antdv size="middle" 的 4 类选择器压过本段 3 类（r4-E1 实测内距从未生效）
     expect(scope).toMatch(/\.table-container\.l5-card \.ant-table-thead > tr > th \{[^}]*padding: 9px 12px !important/)
   })
-  it('去单元格竖线（grid-table 覆盖），悬停 accent 4%', () => {
+  it('去单元格竖线（grid-table 覆盖），悬停 accent 微底（--accent-whisper）', () => {
     expect(scope).toMatch(/\.table-container\.l5-card \.grid-table \.ant-table-cell \{[^}]*border-right: none/)
-    expect(scope).toMatch(
-      /\.table-container\.l5-card \.ant-table-tbody > tr:hover > td \{[^}]*oklch\(56% 0\.16 210 \/ 4%\)/,
-    )
+    expect(scope).toMatch(/\.table-container\.l5-card \.ant-table-tbody > tr:hover > td \{[^}]*var\(--accent-whisper\)/)
   })
   it('行内动作 hover accent 三件套 + 圆角 4px', () => {
     expect(scope).toMatch(/\.table-container\.l5-card \.action-cell \.ant-btn:hover,[^}]*\{[^}]*var\(--accent-bg\)/)
@@ -444,7 +442,7 @@ describe('mockup-parity r7（parity-audit-upstreams-r7：目标健康列 / 发�
     expect(block).toContain('height: 20px')
     expect(block).toContain('padding: 0 9px')
     expect(block).toContain('border-radius: 999px')
-    expect(block).toContain('oklch(56% 0.16 210 / 30%)')
+    expect(block).toContain('var(--accent-line)')
     expect(block).toContain('color: var(--accent)')
   })
   it('r7-④ 上游工具条宽度对齐节点页（分组 104 / 集群 120 / 算法 120，搜索 150）', () => {
@@ -1266,7 +1264,7 @@ describe('mockup-parity r12：⋯ 触发器形态统一 + 发布→⋯ 8px 间�
 
   it('卡片页 ⋯ hover 转 accent 三件套（与表格触发器同款）', () => {
     expect(css).toMatch(
-      /\.menu-anchor \.op-btn:hover \{[^}]*background: var\(--accent-bg\)[^}]*color: var\(--accent\)[^}]*oklch\(56% 0\.16 210 \/ 30%\)/,
+      /\.menu-anchor \.op-btn:hover \{[^}]*background: var\(--accent-bg\)[^}]*color: var\(--accent\)[^}]*border-color: var\(--accent-line\)/,
     )
   })
 
@@ -1919,7 +1917,7 @@ describe('mockup-parity：通用 Modal 壳（modal-universal-redesign，2026-12-
 
   it('部署级开关与 antd 主色对齐（appearance.modal_header / colorPrimary #008aa8）', () => {
     const appVue = readFileSync(resolve(process.cwd(), 'src/App.vue'), 'utf-8')
-    expect(appVue).toContain("colorPrimary: '#008aa8'")
+    expect(appVue).toContain('resolveAccentPreset(featuresStore.appearance.accent).antdHex')
     expect(appVue).not.toContain('#1890ff')
     const store = readFileSync(resolve(process.cwd(), 'src/stores/features.ts'), 'utf-8')
     expect(store).toContain('modal-header-solid')
@@ -1944,5 +1942,51 @@ describe('mockup-parity：通用 Modal 壳（modal-universal-redesign，2026-12-
     const ucu = readFileSync(resolve(process.cwd(), 'src/composables/useClusterUtils.ts'), 'utf-8')
     expect(ucu).toContain('metaChips: opts.metaChips ||')
     expect(ucu).toContain("{ label: '不可撤销', warn: true }")
+  })
+})
+
+describe('mockup-parity：品牌色 token 体系（accent-preset-theme）', () => {
+  const SRC_DIR = resolve(process.cwd(), 'src')
+  const walkVueCss = (dir: string): string[] => {
+    const out: string[] = []
+    for (const name of readdirSync(dir)) {
+      const full = resolve(dir, name)
+      if (statSync(full).isDirectory()) out.push(...walkVueCss(full))
+      else if (name.endsWith('.vue') || (name.endsWith('.css') && full !== resolve(SRC_DIR, 'styles/theme.css')))
+        out.push(full)
+    }
+    return out
+  }
+
+  it('src 品牌色字面量清零（theme.css 外零回流；紫 280/info 240 豁免）', () => {
+    const offenders: string[] = []
+    for (const f of walkVueCss(SRC_DIR)) {
+      const s = readFileSync(f, 'utf-8')
+      if (/oklch\([\d.]+% 0\.1\d+ 2[012]0/.test(s)) offenders.push(f)
+    }
+    expect(offenders, '品牌色（青系 hue 200/210/220）字面量必须收敛为 token').toEqual([])
+  })
+
+  it('派生档 color-mix 定义（theme.css 单点，挂在 --accent 上）', () => {
+    const theme = readFileSync(resolve(process.cwd(), 'src/styles/theme.css'), 'utf-8')
+    for (const tier of ['--accent-line', '--accent-mid', '--accent-strong', '--accent-faint', '--accent-whisper']) {
+      expect(theme, tier).toMatch(new RegExp(`${tier}: color-mix\\(in oklch, var\\(--accent\\), transparent \\d+%\\)`))
+    }
+    // 预设根类块与映射表 vars 逐字对齐（抽查深青）
+    expect(theme).toContain('.accent-cyan-deep {')
+    expect(theme).toContain('--accent: oklch(48% 0.14 220);')
+  })
+
+  it('预设集单一事实源接线（appearance.ts / App.vue / features.yaml|py）', () => {
+    const presets = readFileSync(resolve(process.cwd(), 'src/config/appearance.ts'), 'utf-8')
+    expect(presets).toContain('ACCENT_PRESETS')
+    expect(presets).toContain("'cyan-deep'")
+    expect(presets).toContain("antdHex: '#006d93'")
+    const appVue = readFileSync(resolve(process.cwd(), 'src/App.vue'), 'utf-8')
+    expect(appVue).toContain('resolveAccentPreset(featuresStore.appearance.accent).antdHex')
+    const featuresYaml = readFileSync(resolve(process.cwd(), '../backend/features.yaml'), 'utf-8')
+    expect(featuresYaml).toMatch(/appearance:\s*[\s\S]*?accent: cyan/)
+    const featuresPy = readFileSync(resolve(process.cwd(), '../backend/app/core/features.py'), 'utf-8')
+    expect(featuresPy).toContain('"cyan-deep", "cyan-mist"')
   })
 })

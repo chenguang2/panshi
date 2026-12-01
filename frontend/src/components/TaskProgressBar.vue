@@ -106,10 +106,10 @@ const countText = computed(() => {
   min-width: 3px;
 }
 .tpb-seg-success {
-  background: var(--success, oklch(55% 0.15 145));
+  background: var(--success, var(--success));
 }
 .tpb-seg-failed {
-  background: var(--danger, oklch(55% 0.18 28));
+  background: var(--danger, var(--danger));
 }
 .tpb-seg-skipped {
   background: oklch(70% 0.012 250);
@@ -119,7 +119,7 @@ const countText = computed(() => {
 }
 /* 执行中剩余：主色条纹动画 */
 .tpb-seg-running {
-  background: repeating-linear-gradient(45deg, oklch(56% 0.16 210 / 55%) 0 4px, oklch(56% 0.16 210 / 22%) 4px 8px);
+  background: repeating-linear-gradient(45deg, var(--accent-strong) 0 4px, var(--accent-mid) 4px 8px);
   animation: tpb-stripes 1.2s linear infinite;
 }
 @keyframes tpb-stripes {

@@ -387,7 +387,7 @@ async function handleSubmit() {
 }
 .form-input:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px oklch(56% 0.16 210 / 12%);
+  box-shadow: 0 0 0 3px var(--accent-bg);
 }
 .form-input.has-error {
   border-color: #ff4d4f;

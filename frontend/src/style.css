@@ -73,8 +73,8 @@ body {
   border-color: var(--accent);
 }
 .btn-primary:hover {
-  background: oklch(50% 0.16 210);
-  border-color: oklch(50% 0.16 210);
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
 }
 .btn-primary:disabled {
   opacity: 0.5;
@@ -357,7 +357,7 @@ body {
 }
 .form-input:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px oklch(56% 0.16 210 / 12%);
+  box-shadow: 0 0 0 3px var(--accent-bg);
 }
 .form-input::placeholder {
   color: oklch(50% 0.018 240 / 40%);
@@ -486,7 +486,7 @@ select.form-input {
   line-height: 18px;
 }
 .tag-get {
-  background: oklch(55% 0.15 145 / 12%);
+  background: var(--success-bg);
   color: var(--success);
 }
 .tag-post {
@@ -498,7 +498,7 @@ select.form-input {
   color: var(--warning);
 }
 .tag-delete {
-  background: oklch(55% 0.18 28 / 12%);
+  background: var(--danger-bg);
   color: var(--danger);
 }
 .tag-patch {
@@ -524,7 +524,7 @@ select.form-input {
   font-family: var(--font-mono);
 }
 .badge-success {
-  background: oklch(55% 0.15 145 / 10%);
+  background: var(--success-bg);
   color: var(--success);
 }
 .badge-warning {
@@ -532,7 +532,7 @@ select.form-input {
   color: var(--warning);
 }
 .badge-danger {
-  background: oklch(55% 0.18 28 / 10%);
+  background: var(--danger-bg);
   color: var(--danger);
 }
 .badge-info {
@@ -572,7 +572,7 @@ select.form-input {
 .adv-expand-icon:hover {
   color: var(--accent);
   background: var(--accent-bg);
-  border-color: oklch(56% 0.16 210 / 45%);
+  border-color: var(--accent-strong);
 }
 .adv-expand-icon.expanded {
   color: #fff;
@@ -778,7 +778,7 @@ select.form-input {
 }
 .modal-overlay .modal-meta .chip.warn {
   color: var(--danger);
-  border-color: oklch(55% 0.18 28 / 30%);
+  border-color: var(--danger-line);
 }
 /* solid 实底变体：features.yaml appearance.modal_header=solid（前端挂 html.modal-header-solid 根类，页面刷新生效）——
    品牌色实底白字；chips 白描边半透明；签名恒定，危险语义仍由 warn chips/红钮承载 */
@@ -993,18 +993,18 @@ html.modal-header-solid .ant-modal.app-modal .ant-modal-close {
   box-shadow: var(--shadow-sm);
 }
 .ant-btn-primary:hover {
-  background: oklch(50% 0.16 210) !important;
-  border-color: oklch(50% 0.16 210) !important;
+  background: var(--accent-hover) !important;
+  border-color: var(--accent-hover) !important;
   box-shadow: var(--shadow-md);
 }
 .ant-btn-dangerous {
-  border-color: oklch(55% 0.18 28 / 40%) !important;
+  border-color: var(--danger-line) !important;
   color: var(--danger) !important;
 }
 .ant-btn-dangerous:hover {
   border-color: var(--danger) !important;
   color: var(--danger) !important;
-  background: oklch(55% 0.18 28 / 8%) !important;
+  background: var(--danger-bg) !important;
 }
 
 /* Input / Select */
@@ -1021,7 +1021,7 @@ html.modal-header-solid .ant-modal.app-modal .ant-modal-close {
 }
 .ant-input-affix-wrapper-focused {
   border-color: var(--accent) !important;
-  box-shadow: 0 0 0 2px oklch(56% 0.16 210 / 12%) !important;
+  box-shadow: 0 0 0 2px var(--accent-bg) !important;
 }
 .ant-input::placeholder {
   color: oklch(50% 0.018 240 / 40%) !important;
@@ -1125,8 +1125,8 @@ html.modal-header-solid .ant-modal.app-modal .ant-modal-close {
   color: #fff !important;
 }
 .ant-modal.app-modal .ant-modal-footer .ant-btn.ant-btn-dangerous:hover {
-  background: oklch(50% 0.18 28) !important;
-  border-color: oklch(50% 0.18 28) !important;
+  background: var(--danger) !important;
+  border-color: var(--danger) !important;
   color: #fff !important;
 }
 .ant-modal-mask {
@@ -1311,7 +1311,7 @@ html.modal-header-solid .ant-modal.app-modal .ant-modal-close {
   font-weight: 600 !important;
 }
 .ant-dropdown-menu-item-danger:hover {
-  background: oklch(55% 0.18 28 / 8%) !important;
+  background: var(--danger-bg) !important;
   color: var(--danger) !important;
 }
 
@@ -1358,7 +1358,7 @@ html.modal-header-solid .ant-modal.app-modal .ant-modal-close {
   color: #fff !important;
 }
 .ant-modal-confirm .ant-modal-confirm-btns .ant-btn-primary:hover {
-  background: oklch(50% 0.16 210) !important;
+  background: var(--accent-hover) !important;
 }
 .ant-modal-confirm .ant-modal-confirm-btns .ant-btn-dangerous {
   background: var(--surface) !important;
@@ -1471,7 +1471,7 @@ html.modal-header-solid .ant-modal.app-modal .ant-modal-close {
 }
 
 .grid-table .th-resize-wrap.dragging-source::after {
-  background: oklch(56% 0.16 210 / 15%);
+  background: var(--accent-mid);
 }
 
 /* 列移动拖拽全程抓取光标：覆盖所有元素默认 cursor */
@@ -1667,8 +1667,8 @@ body.col-move-dragging * {
   color: var(--danger);
 }
 .tool-btn.danger:hover {
-  border-color: oklch(55% 0.18 28 / 45%);
-  background: oklch(55% 0.18 28 / 8%);
+  border-color: var(--danger-line);
+  background: var(--danger-bg);
   color: var(--danger);
 }
 /* mockup 无禁用态：刷新 loading 期间需要视觉反馈，按 .op-btn:disabled 同款弱化 */
@@ -1736,8 +1736,8 @@ body.col-move-dragging * {
   flex-wrap: wrap;
 }
 .l5-batchbar.has-sel {
-  background: oklch(56% 0.16 210 / 6%);
-  border-bottom-color: oklch(56% 0.16 210 / 25%);
+  background: var(--accent-faint);
+  border-bottom-color: var(--accent-mid);
 }
 .l5-batchbar .b-count {
   font-size: 12px;
@@ -1782,7 +1782,7 @@ body.col-move-dragging * {
 .lp-json-toggle:hover {
   color: var(--accent);
   border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
-  background: oklch(56% 0.16 210 / 5%);
+  background: var(--accent-whisper);
 }
 .lp-json {
   margin: 2px 0 8px 40px;
@@ -1817,7 +1817,7 @@ body.col-move-dragging * {
   white-space: nowrap;
 }
 .link-btn:hover {
-  background: oklch(56% 0.16 210 / 8%);
+  background: var(--accent-faint);
 }
 /* 批量条内的「清除选择」用中性色（与「全选」区分主次） */
 .l5-batchbar .btn-ghost.link-btn,
@@ -2065,14 +2065,14 @@ body.col-move-dragging * {
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  border: 1px solid oklch(56% 0.16 210 / 30%);
+  border: 1px solid var(--accent-line);
   color: var(--accent);
   background: var(--accent-bg);
   cursor: pointer;
   transition: all 0.12s;
 }
 .diff-btn:hover {
-  background: oklch(56% 0.16 210 / 20%);
+  background: var(--accent-mid);
 }
 .diff-btn svg {
   width: 11px;
@@ -2092,11 +2092,11 @@ body.col-move-dragging * {
   border: 1px solid var(--border);
 }
 .m-tag.GET {
-  border-color: oklch(55% 0.15 145 / 30%);
+  border-color: var(--success-line);
   color: var(--success);
 }
 .m-tag.POST {
-  border-color: oklch(56% 0.16 210 / 30%);
+  border-color: var(--accent-line);
   color: var(--accent);
 }
 .m-tag.PUT {
@@ -2104,7 +2104,7 @@ body.col-move-dragging * {
   color: var(--warning);
 }
 .m-tag.DELETE {
-  border-color: oklch(55% 0.18 28 / 30%);
+  border-color: var(--danger-line);
   color: var(--danger);
 }
 .m-tag.PATCH {
@@ -2142,7 +2142,7 @@ body.col-move-dragging * {
   display: inline-flex;
   align-items: center;
   border-radius: var(--radius-sm);
-  border: 1px solid oklch(56% 0.16 210 / 35%);
+  border: 1px solid var(--accent-strong);
   background: var(--accent-bg);
   color: var(--accent);
   font-size: 12px;
@@ -2171,7 +2171,7 @@ body.col-move-dragging * {
 }
 .op-pub.op-ghost:hover {
   background: var(--accent-bg);
-  border-color: oklch(56% 0.16 210 / 30%);
+  border-color: var(--accent-line);
   color: var(--accent);
 }
 
@@ -2255,7 +2255,7 @@ body.col-move-dragging * {
   font-weight: 600;
   padding: 2px 9px;
   border-radius: 999px;
-  background: oklch(56% 0.16 210 / 8%);
+  background: var(--accent-faint);
   color: var(--accent);
   white-space: nowrap;
 }
@@ -2355,15 +2355,15 @@ body.col-move-dragging * {
   border-radius: 999px;
   background: var(--accent-bg);
   color: var(--accent);
-  border: 1px solid oklch(56% 0.16 210 / 25%);
+  border: 1px solid var(--accent-mid);
 }
 .pipe-up {
   font-family: var(--font-mono);
   font-size: 11.5px;
   padding: 1px 8px;
   border-radius: 999px;
-  background: oklch(56% 0.16 210 / 6%);
-  border: 1px solid oklch(56% 0.16 210 / 22%);
+  background: var(--accent-faint);
+  border: 1px solid var(--accent-mid);
   color: var(--accent);
   white-space: nowrap;
 }
@@ -2407,7 +2407,7 @@ body.col-move-dragging * {
 .op-btn:hover {
   background: var(--accent-bg);
   color: var(--accent);
-  border-color: oklch(56% 0.16 210 / 30%);
+  border-color: var(--accent-line);
 }
 .op-btn svg {
   width: 12px;
@@ -2428,7 +2428,7 @@ body.col-move-dragging * {
   display: inline-flex;
   align-items: center;
   border-radius: var(--radius-sm);
-  border: 1px solid oklch(56% 0.16 210 / 35%);
+  border: 1px solid var(--accent-strong);
   background: var(--accent-bg);
   color: var(--accent);
   font-size: 12px;
@@ -2473,7 +2473,7 @@ body.col-move-dragging * {
 .menu-anchor .op-btn:hover {
   background: var(--accent-bg);
   color: var(--accent);
-  border-color: oklch(56% 0.16 210 / 30%);
+  border-color: var(--accent-line);
 }
 .l5-menu {
   position: absolute;
@@ -2818,7 +2818,7 @@ th.sorted-desc .sort-ind::after {
 }
 /* 首项 = 主统计（页面数据集总量），accent 描边 + 浅底 */
 .ph-lite.lite-accent {
-  border-color: oklch(56% 0.16 210 / 30%);
+  border-color: var(--accent-line);
   background: var(--accent-bg);
   color: var(--accent);
 }
@@ -2826,8 +2826,8 @@ th.sorted-desc .sort-ind::after {
   color: var(--accent);
 }
 .ph-lite.lite-ok {
-  border-color: oklch(55% 0.15 145 / 30%);
-  background: oklch(55% 0.15 145 / 10%);
+  border-color: var(--success-line);
+  background: var(--success-bg);
   color: var(--success);
 }
 .ph-lite.lite-ok b {
@@ -2842,7 +2842,7 @@ th.sorted-desc .sort-ind::after {
   color: var(--warning);
 }
 .ph-lite.lite-bad {
-  border-color: oklch(55% 0.18 28 / 30%);
+  border-color: var(--danger-line);
   background: var(--danger-bg);
   color: var(--danger);
 }
@@ -2890,10 +2890,10 @@ th.sorted-desc .sort-ind::after {
   border-bottom: none;
 }
 .l5-table tbody tr:hover > td {
-  background: oklch(56% 0.16 210 / 4%);
+  background: var(--accent-whisper);
 }
 .l5-table tbody tr.row-selected > td {
-  background: oklch(56% 0.16 210 / 8%);
+  background: var(--accent-faint);
 }
 .l5-table td.nw {
   white-space: nowrap;
@@ -3034,10 +3034,10 @@ th.resizable {
 }
 /* 悬停 accent 4%（覆盖全站灰 hover）；选中行 accent 8% */
 .table-container.l5-card .ant-table-tbody > tr:hover > td {
-  background: oklch(56% 0.16 210 / 4%) !important;
+  background: var(--accent-whisper) !important;
 }
 .table-container.l5-card .ant-table-tbody > tr.ant-table-row-selected > td {
-  background: oklch(56% 0.16 210 / 8%) !important;
+  background: var(--accent-faint) !important;
 }
 /* 行内动作按钮：圆角 4px（设计 op-btn）+ hover accent 三件套 */
 .table-container.l5-card .action-cell .ant-btn,
@@ -3101,7 +3101,7 @@ th.resizable {
 .table-container.l5-card .node-actions-wrap .btn-ghost:hover {
   background: var(--accent-bg) !important;
   color: var(--accent) !important;
-  border-color: oklch(56% 0.16 210 / 30%) !important;
+  border-color: var(--accent-line) !important;
 }
 /* 拓扑卡头部动作（th-actions）与表格行内动作同解剖（2026-11-30 用户裁决：两视图统一）——
    上面的塑形规则都锁在 .table-container.l5-card 下，拓扑卡（.topo-view）够不到，
@@ -3132,7 +3132,7 @@ th.resizable {
 .topo-card .th-actions .action-trigger-btn:hover {
   background: var(--accent-bg) !important;
   color: var(--accent) !important;
-  border-color: oklch(56% 0.16 210 / 30%) !important;
+  border-color: var(--accent-line) !important;
 }
 /* mono 数值格（设计 c-mono 12.5px；IP 另加 .c-strong 600） */
 .table-container.l5-card .text-mono {
@@ -3377,9 +3377,9 @@ th.resizable {
   text-overflow: ellipsis;
 }
 .cluster-c1 {
-  --cc: oklch(56% 0.16 210);
-  --cc-bg: oklch(56% 0.16 210 / 10%);
-  --cc-bd: oklch(56% 0.16 210 / 34%);
+  --cc: var(--accent);
+  --cc-bg: var(--accent-bg);
+  --cc-bd: var(--accent-strong);
 }
 .cluster-c2 {
   --cc: oklch(55% 0.14 300);
@@ -3387,8 +3387,8 @@ th.resizable {
   --cc-bd: oklch(55% 0.14 300 / 34%);
 }
 .cluster-c3 {
-  --cc: oklch(55% 0.15 145);
-  --cc-bg: oklch(55% 0.15 145 / 10%);
+  --cc: var(--success);
+  --cc-bg: var(--success-bg);
   --cc-bd: oklch(55% 0.15 145 / 34%);
 }
 .cluster-c4 {
@@ -3443,7 +3443,7 @@ th.resizable {
 }
 .l5-panel:hover {
   box-shadow: var(--shadow-md);
-  border-color: oklch(56% 0.16 210 / 28%);
+  border-color: var(--accent-line);
 }
 .lp-head {
   display: flex;
@@ -3505,7 +3505,7 @@ th.resizable {
 }
 .lp-tag.tech {
   background: var(--accent-bg);
-  border-color: oklch(56% 0.16 210 / 22%);
+  border-color: var(--accent-mid);
   color: var(--accent);
 }
 .lp-tag.lp-cluster {
@@ -3537,7 +3537,7 @@ th.resizable {
 }
 .ps-pub {
   color: var(--success);
-  background: oklch(55% 0.15 145 / 12%);
+  background: var(--success-bg);
 }
 .ps-unpub {
   color: var(--muted);
@@ -3549,7 +3549,7 @@ th.resizable {
    两者不会打架。 */
 .ps-partial {
   color: var(--danger);
-  background: oklch(55% 0.18 28 / 12%);
+  background: var(--danger-bg);
   font-family: var(--font-body);
 }
 /* 卡片启用态胶囊对齐设计 .ps-tag 解剖（mono 11/600、999 圆角、12% 淡底） */
@@ -3722,7 +3722,7 @@ th.resizable {
   color: var(--warning);
 }
 .lp-proto.tls {
-  background: oklch(55% 0.15 145 / 12%);
+  background: var(--success-bg);
   color: var(--success);
 }
 .lp-algo {
@@ -3777,7 +3777,7 @@ th.resizable {
   /* r17-2（方案 B）：hover 底取**该集群**淡色（--cc-bg，10%），与左条色相同源；
      曾用 accent 4%（与色条不同源）与 --surface（比常态更亮） */
   border-color: var(--cc-bd, var(--border));
-  background: var(--cc-bg, oklch(56% 0.16 210 / 4%));
+  background: var(--cc-bg, var(--accent-whisper));
 }
 .l5-band[role='button']:focus-visible {
   outline: 2px solid var(--accent);
@@ -3900,7 +3900,7 @@ th.resizable {
 }
 .l5-panel.is-selected {
   border-color: var(--accent);
-  background: oklch(56% 0.16 210 / 5%);
+  background: var(--accent-whisper);
 }
 .l5-card.mode-flat .l5-panel.is-selected {
   border-left-color: var(--accent);
@@ -3959,13 +3959,13 @@ th.resizable {
   border: 1px solid transparent;
 }
 .alert-info {
-  background: oklch(56% 0.16 210 / 8%);
-  border-color: oklch(56% 0.16 210 / 20%);
+  background: var(--accent-faint);
+  border-color: var(--accent-mid);
   color: var(--accent);
 }
 .alert-success {
-  background: oklch(55% 0.15 145 / 8%);
-  border-color: oklch(55% 0.15 145 / 20%);
+  background: var(--success-bg);
+  border-color: var(--success-bg);
   color: var(--success);
 }
 .alert-warning {
@@ -3974,8 +3974,8 @@ th.resizable {
   color: var(--warning);
 }
 .alert-error {
-  background: oklch(55% 0.18 28 / 8%);
-  border-color: oklch(55% 0.18 28 / 20%);
+  background: var(--danger-bg);
+  border-color: var(--danger-line);
   color: var(--danger);
 }
 
@@ -4070,7 +4070,7 @@ th.resizable {
 }
 /* 行悬停 accent 4%（设计 .l5-table tbody tr:hover td） */
 .max-panel .dbody .node-table .ant-table-tbody > tr:hover > td {
-  background: oklch(56% 0.16 210 / 4%) !important;
+  background: var(--accent-whisper) !important;
 }
 /* 选择列 40px（设计 tab-body 表无勾选列，此处按设计 # 列/勾选列并列的总宽配额收窄） */
 .max-panel .dbody .node-table .ant-table-selection-column {
@@ -4121,7 +4121,7 @@ th.resizable {
 .max-panel .dbody .node-table .ant-table-tbody .action-trigger-btn:hover {
   background: var(--accent-bg) !important;
   color: var(--accent) !important;
-  border-color: oklch(56% 0.16 210 / 30%) !important;
+  border-color: var(--accent-line) !important;
 }
 
 /* ── 分页条（components/ListPager.vue）：与独立列表页同形态——独立一条分页带
@@ -4334,7 +4334,7 @@ th.resizable {
    更具体：全局规则给所有单元格强制 `background: transparent !important`（2026-11-26 实测：
    仅 (0,2,3) 的选择器会被吃掉，行底色消失只剩左缘条）。 */
 .table-container .grid-table tbody tr.dbm-row-current > td {
-  background: oklch(56% 0.16 210 / 5%) !important;
+  background: var(--accent-whisper) !important;
 }
 .grid-table tbody tr.dbm-row-current > td:first-child {
   box-shadow: inset 3px 0 0 var(--accent);
@@ -4395,7 +4395,7 @@ th.resizable {
   font-weight: 600;
   color: var(--accent);
   background: var(--accent-bg);
-  border: 1px solid oklch(56% 0.16 210 / 22%);
+  border: 1px solid var(--accent-mid);
   border-radius: 4px;
   padding: 0 6px;
 }

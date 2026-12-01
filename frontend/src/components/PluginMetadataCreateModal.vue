@@ -217,7 +217,7 @@ async function handleSubmit(): Promise<void> {
   align-items: center;
   gap: 6px;
   padding: 8px 12px;
-  background: oklch(56% 0.16 210 / 8%);
+  background: var(--accent-faint);
   border-radius: var(--radius-sm);
   color: var(--accent);
   font-size: 12px;
