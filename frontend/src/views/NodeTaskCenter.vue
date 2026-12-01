@@ -506,7 +506,10 @@
       <div class="modal-overlay" :style="{ display: createVisible ? 'flex' : 'none' }">
         <div class="modal m-lg">
           <div class="modal-header">
-            <h2>创建节点任务</h2>
+            <div class="ht">
+              <h2>创建节点任务</h2>
+              <p class="modal-desc">在选定节点上执行脚本/命令或分发文件；执行过程实时流式回显</p>
+            </div>
             <button class="modal-close" @click="createVisible = false">&times;</button>
           </div>
           <div class="modal-body" style="max-height: 80vh; overflow-y: auto">

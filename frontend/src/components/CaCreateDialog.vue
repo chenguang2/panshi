@@ -2,7 +2,13 @@
   <div class="modal-overlay" :style="{ display: visible ? 'flex' : 'none' }">
     <div class="modal" style="max-width: 520px">
       <div class="modal-header">
-        <h2>创建 CA 根证书</h2>
+        <div class="ht">
+          <h2>创建 CA 根证书</h2>
+          <p class="modal-desc">平台自建 CA 信任锚点，可向集群内用户分发签发服务器证书</p>
+        </div>
+        <div v-if="headerChips.length" class="modal-meta">
+          <span v-for="c in headerChips" :key="c.label" class="chip">{{ c.label }}</span>
+        </div>
         <button class="modal-close" @click="handleClose">&times;</button>
       </div>
 
@@ -121,7 +127,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, watch } from 'vue'
+import { ref, reactive, watch, computed } from 'vue'
 import ClusterSelect from '@/components/ClusterSelect.vue'
 import { message } from 'ant-design-vue'
 
@@ -135,6 +141,11 @@ const emit = defineEmits<{
   success: []
 }>()
 
+// 头部元信息 chips（modal-universal-redesign J 语言）：作用对象=所选集群，选集群后显示
+const headerChips = computed(() => {
+  const c = props.clusters.find((x) => String(x.id) === String(form.cluster_id))
+  return c ? [{ label: `集群 · ${c.display_name || c.name}` }] : []
+})
 const form = reactive({
   cluster_id: null as number | null,
   name: '',

@@ -393,7 +393,10 @@
     <div v-if="modal.open" class="modal-overlay" @click.self="closeModal">
       <div class="modal">
         <div class="modal-header">
-          <h2>{{ modal.editing ? '编辑区域' : '新建区域' }}</h2>
+          <div class="ht">
+            <h2>{{ modal.editing ? '编辑区域' : '新建区域' }}</h2>
+            <p class="modal-desc">区域 = 一组网关机跳板通道；保存后需「下发配置」更新网关白名单</p>
+          </div>
           <button class="modal-close" @click="closeModal">&times;</button>
         </div>
         <div class="modal-body">
@@ -623,7 +626,10 @@
     <div v-if="credModal.open" class="modal-overlay" @click.self="credModal.open = false">
       <div class="modal cred-modal">
         <div class="modal-header">
-          <h2>查看凭据 — {{ credModal.regionName }}</h2>
+          <div class="ht">
+            <h2>查看凭据 — {{ credModal.regionName }}</h2>
+            <p class="modal-desc">网关机 SSH 凭据（明文保存于清单文件）；查看将写入操作审计</p>
+          </div>
           <button class="modal-close" @click="credModal.open = false">&times;</button>
         </div>
         <div class="modal-body">
@@ -652,7 +658,10 @@
     <div v-if="configModal.open" class="modal-overlay" @click.self="configModal.open = false">
       <div class="modal modal-wide">
         <div class="modal-header">
-          <h2>配置预览 · {{ configModal.regionName }}</h2>
+          <div class="ht">
+            <h2>配置预览 · {{ configModal.regionName }}</h2>
+            <p class="modal-desc">与下发完全同源的待写入文件内容；ansible 不可用时手工配置兜底</p>
+          </div>
           <button class="modal-close" @click="configModal.open = false">&times;</button>
         </div>
         <div class="modal-body">
@@ -692,7 +701,10 @@
     <div v-if="sshdModal.open" class="modal-overlay" @click.self="closeSshdSetup">
       <div class="modal">
         <div class="modal-header">
-          <h2>配置跳板转发 · {{ sshdModal.record?.name }}</h2>
+          <div class="ht">
+            <h2>配置跳板转发 · {{ sshdModal.record?.name }}</h2>
+            <p class="modal-desc">以 root 写入 sshd drop-in 开启 TCP 转发；改前备份、失败自动回滚</p>
+          </div>
           <button class="modal-close" @click="closeSshdSetup">&times;</button>
         </div>
         <div class="modal-body">

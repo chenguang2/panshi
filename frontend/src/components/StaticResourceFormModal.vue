@@ -2,7 +2,13 @@
   <div class="modal-overlay" :style="{ display: visible ? 'flex' : 'none' }">
     <div class="modal" style="max-width: 600px">
       <div class="modal-header">
-        <h2>{{ isEdit ? '编辑静态资源' : '添加静态资源' }}</h2>
+        <div class="ht">
+          <h2>{{ isEdit ? '编辑静态资源' : '添加静态资源' }}</h2>
+          <p class="modal-desc">上传 zip 静态资源包到集群，发布后分发至 Edge 节点</p>
+        </div>
+        <div v-if="headerChips.length" class="modal-meta">
+          <span v-for="c in headerChips" :key="c.label" class="chip">{{ c.label }}</span>
+        </div>
         <button class="modal-close" @click="requestClose">&times;</button>
       </div>
 
@@ -126,6 +132,11 @@ const routesLoading = ref(false)
 const routes = ref<StaticResourceRouteOption[]>([])
 const formErrors = reactive<Record<string, string>>({})
 
+// 头部元信息 chips（modal-universal-redesign J 语言）：作用对象=所选集群，选集群后显示
+const headerChips = computed(() => {
+  const c = props.clusters.find((x) => String(x.id) === String(form.cluster_id))
+  return c ? [{ label: `集群 · ${c.display_name || c.name}` }] : []
+})
 const form = reactive({
   cluster_id: '' as number | string,
   // 路由下拉用 a-select（number 值）；null 触发 antd 占位文案（无原生 select 的 selectedIndex 陷阱）

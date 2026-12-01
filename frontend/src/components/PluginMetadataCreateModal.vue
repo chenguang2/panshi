@@ -2,7 +2,13 @@
   <div class="modal-overlay plugin-metadata-create" :style="{ display: visible ? 'flex' : 'none' }">
     <div class="modal" style="max-width: 600px">
       <div class="modal-header">
-        <h2>添加插件元数据</h2>
+        <div class="ht">
+          <h2>添加插件元数据</h2>
+          <p class="modal-desc">为集群登记可用插件实例；参数保持插件默认值即可按需调整</p>
+        </div>
+        <div v-if="headerChips.length" class="modal-meta">
+          <span v-for="c in headerChips" :key="c.label" class="chip">{{ c.label }}</span>
+        </div>
         <button class="modal-close" @click="emit('close')">&times;</button>
       </div>
       <div class="modal-body">
@@ -107,6 +113,11 @@ const loadingPlugins = ref(false)
 const catalog = ref<MetadataPluginLike[]>([])
 const configuredNames = ref<Set<string>>(new Set())
 
+// 头部元信息 chips（modal-universal-redesign J 语言）：作用对象=所选集群，选集群后显示
+const headerChips = computed(() => {
+  const c = props.clusters.find((x) => String(x.id) === String(form.cluster_id))
+  return c ? [{ label: `集群 · ${c.display_name || c.name}` }] : []
+})
 const form = reactive({
   cluster_id: '' as number | string,
   // null 而非 ''：antd Select 把空串当作「已选项」渲染成空白，只有 null/undefined 才显示 placeholder

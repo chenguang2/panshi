@@ -3,7 +3,17 @@
     <div class="modal-overlay" :style="{ display: visible ? 'flex' : 'none' }">
       <div class="modal" style="max-width: 680px">
         <div class="modal-header">
-          <h2>{{ editingProxy ? `编辑 ${resourceLabel}` : `新建 ${resourceLabel}` }}</h2>
+          <div class="ht">
+            <h2>{{ editingProxy ? `编辑 ${resourceLabel}` : `新建 ${resourceLabel}` }}</h2>
+            <p class="modal-desc">
+              {{
+                resourceLabel === 'DNS 代理' ? '按域名转发 DNS 查询流量' : '按端口转发 TCP/UDP 流量到目标节点'
+              }}；发布后写入 Edge 并生成版本
+            </p>
+          </div>
+          <div v-if="headerChips.length" class="modal-meta">
+            <span v-for="c in headerChips" :key="c.label" class="chip">{{ c.label }}</span>
+          </div>
           <button class="modal-close" @click="handleCancel">&times;</button>
         </div>
 
@@ -706,6 +716,11 @@ interface DnsDomain {
   targets: DnsTarget[]
 }
 
+// 头部元信息 chips（modal-universal-redesign J 语言）：作用对象=所选集群，选集群后显示
+const headerChips = computed(() => {
+  const c = props.clusters.find((x) => String(x.id) === String(form.cluster_id))
+  return c ? [{ label: `集群 · ${c.display_name || c.name}` }] : []
+})
 const form = reactive({
   cluster_id: '' as number | string,
   node_id: '' as number | string,
