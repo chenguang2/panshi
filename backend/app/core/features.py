@@ -103,7 +103,7 @@ APPEARANCE_DEFAULTS: dict[str, str] = {
 }
 
 APPEARANCE_ENUMS: dict[str, frozenset[str]] = {
-    "modal_header": frozenset({"solid", "tint"}),
+    "modal_header": frozenset({"solid", "tint", "white"}),
     "accent": frozenset({"cyan", "cyan-deep", "cyan-mist"}),
 }
 

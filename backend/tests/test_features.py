@@ -513,6 +513,16 @@ class TestAppearanceConfig:
         with pytest.raises(SystemExit):
             load_features(str(cfg))
 
+    def test_appearance_white_configured(self, tmp_path: Path):
+        """white（方案 B 白头部）应被接受并透出。"""
+        from app.core.features import load_features
+
+        cfg = tmp_path / "features.yaml"
+        cfg.write_text(yaml.dump({"features": {}, "appearance": {"modal_header": "white"}}))
+
+        result = load_features(str(cfg))
+        assert result["appearance"]["modal_header"] == "white"
+
     def test_appearance_accent_configured(self, tmp_path: Path):
         """合法 accent 预设（cyan-deep）应被接受并透出。"""
         from app.core.features import load_features

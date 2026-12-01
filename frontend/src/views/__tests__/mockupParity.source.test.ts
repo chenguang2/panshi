@@ -1877,7 +1877,7 @@ describe('mockup-parity：通用 Modal 壳（modal-universal-redesign，2026-12-
     )
   })
 
-  it('头部双形态：淡底为基座（默认 tint）+ html.modal-header-solid 实底变体', () => {
+  it('头部三形态：淡底为基座（默认 tint）+ solid 实底 / white 白底变体', () => {
     // 基座 tint：淡 accent 底深字（无类驱动，默认形态）
     expect(css).toMatch(/\.modal-overlay \.modal-header \{[^}]*background: var\(--accent-bg\)/)
     expect(css).toMatch(/\.modal-overlay \.modal-header h2 \{[^}]*color: var\(--fg\)/)
@@ -1922,7 +1922,7 @@ describe('mockup-parity：通用 Modal 壳（modal-universal-redesign，2026-12-
     const store = readFileSync(resolve(process.cwd(), 'src/stores/features.ts'), 'utf-8')
     expect(store).toContain('modal-header-solid')
     const featuresYaml = readFileSync(resolve(process.cwd(), '../backend/features.yaml'), 'utf-8')
-    expect(featuresYaml).toMatch(/appearance:\s*\n\s*modal_header: (solid|tint)/)
+    expect(featuresYaml).toMatch(/appearance:\s*\n\s*modal_header: (solid|tint|white)/)
     const featuresPy = readFileSync(resolve(process.cwd(), '../backend/app/core/features.py'), 'utf-8')
     expect(featuresPy).toContain('KNOWN_APPEARANCE_KEYS')
     expect(featuresPy).toMatch(/solid", "tint"/)

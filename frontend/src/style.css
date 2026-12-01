@@ -782,6 +782,16 @@ select.form-input {
   color: var(--danger);
   border-color: var(--danger-line);
 }
+/* white 白底变体（modal-header-white-option，2026-12-01 追加）：features.yaml appearance.modal_header=white
+   （前端挂 html.modal-header-white 根类）——原「方案 B 现代标准升级」头部：surface 白底深字，
+   文字/chips/× 配色与 tint 基座一致（仅头部底色不同），底边框保留 */
+html.modal-header-white .modal-overlay .modal-header,
+html.modal-header-white .ant-modal.app-modal .ant-modal-header {
+  background: var(--surface);
+}
+html.modal-header-white .ant-modal.app-modal .ant-modal-header {
+  border-bottom: 1px solid var(--border) !important;
+}
 /* solid 实底变体：features.yaml appearance.modal_header=solid（前端挂 html.modal-header-solid 根类，页面刷新生效）——
    品牌色实底白字；chips 白描边半透明；签名恒定，危险语义仍由 warn chips/红钮承载 */
 html.modal-header-solid .modal-overlay .modal-header,
