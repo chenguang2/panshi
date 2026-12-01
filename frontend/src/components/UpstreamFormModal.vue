@@ -2,7 +2,13 @@
   <div class="modal-overlay" :style="{ display: visible ? 'flex' : 'none' }">
     <div class="modal modal-wide" style="max-width: 800px">
       <div class="modal-header">
-        <h2>{{ copyingUpstream ? '复制上游' : editingUpstream ? '编辑上游' : '添加上游' }}</h2>
+        <div class="ht">
+          <h2>{{ copyingUpstream ? '复制上游' : editingUpstream ? '编辑上游' : '添加上游' }}</h2>
+          <p class="modal-desc">上游 = 一组后端目标节点；路由通过上游名称引用，发布后写入 Edge</p>
+        </div>
+        <div v-if="headerChips.length" class="modal-meta">
+          <span v-for="c in headerChips" :key="c.label" class="chip">{{ c.label }}</span>
+        </div>
         <button class="modal-close" @click="requestClose">&times;</button>
       </div>
 
@@ -532,6 +538,12 @@ const retriesSubmitValue = computed<number | null>(() => {
 })
 
 const defaultTimeout = { connect: 6, send: 6, read: 6 }
+
+// 头部元信息 chips（modal-universal-redesign J 语言）：作用对象=所选集群，选集群后显示
+const headerChips = computed(() => {
+  const c = props.clusters.find((x) => String(x.id) === String(form.cluster_id))
+  return c ? [{ label: `集群 · ${c.display_name || c.name}` }] : []
+})
 
 const form = reactive({
   name: '',

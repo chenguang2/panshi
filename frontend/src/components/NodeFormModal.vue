@@ -2,7 +2,13 @@
   <div class="modal-overlay node-form-overlay" :style="{ display: visible ? 'flex' : 'none' }">
     <div class="modal" style="max-width: 720px">
       <div class="modal-header">
-        <h2>{{ title }}</h2>
+        <div class="ht">
+          <h2>{{ title }}</h2>
+          <p class="modal-desc">登记 Edge 网关节点并纳入集群管理；保存后需发布配置到节点生效</p>
+        </div>
+        <div v-if="headerChips.length" class="modal-meta">
+          <span v-for="c in headerChips" :key="c.label" class="chip">{{ c.label }}</span>
+        </div>
         <button class="modal-close" @click="emit('close')">&times;</button>
       </div>
       <div class="modal-body">
@@ -154,6 +160,11 @@ const isEdit = computed(() => !!props.editingNode && !props.copyingNode)
 const title = computed(() => (props.copyingNode ? '复制节点' : isEdit.value ? '编辑节点' : '添加节点'))
 /** 集群锁定：面板恒锁定；页面仅编辑态禁用（新增/复制可改） */
 const clusterLocked = computed(() => props.lockCluster || isEdit.value)
+// 头部元信息 chips（modal-universal-redesign J 语言）：作用对象=所选集群，选集群后显示
+const headerChips = computed(() => {
+  const c = props.clusters.find((x) => String(x.id) === String(form.cluster_id))
+  return c ? [{ label: `集群 · ${c.display_name || c.name}` }] : []
+})
 
 function requiredPort(label: string, optional = false) {
   return (_rule: Rule, value: number | string | null | undefined): Promise<void> => {

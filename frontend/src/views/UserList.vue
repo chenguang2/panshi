@@ -218,7 +218,10 @@
     <div class="modal-overlay" :style="{ display: modalVisible ? 'flex' : 'none' }">
       <div class="modal modal-wide">
         <div class="modal-header">
-          <h2>{{ editingUser ? '编辑用户 — ' + editingUser.username : '新建用户' }}</h2>
+          <div class="ht">
+            <h2>{{ editingUser ? '编辑用户 — ' + editingUser.username : '新建用户' }}</h2>
+            <p class="modal-desc">配置系统账号、角色与资源权限</p>
+          </div>
           <button class="modal-close" @click="closeModal">&times;</button>
         </div>
         <div class="modal-body">
