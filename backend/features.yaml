@@ -86,6 +86,8 @@ limits:
 appearance:
   modal_header: tint
   # 品牌色相预设（accent-preset-theme）：cyan（标准青·默认）/ cyan-deep（深青）/
-  # cyan-mist（浅蓝青）。前端经 /system/features 读取后同步切换自绘组件（CSS 变量）
-  # 与 antd 原生组件主色；派生档（描边线/淡底等）自动跟随。
+  # cyan-mist（浅蓝青）/ ocean（企业蓝）/ slate（灰青·低饱和）。候选画廊
+  # docs/ui/Live-Artifact-5/proposal-c/accent-presets.html（变体稿，已裁决后删除）。
+  # 前端经 /system/features 读取后同步切换自绘组件（CSS 变量）与 antd 原生组件
+  # 主色；派生档（描边线/淡底等）自动跟随。
   accent: cyan

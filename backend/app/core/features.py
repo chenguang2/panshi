@@ -104,7 +104,7 @@ APPEARANCE_DEFAULTS: dict[str, str] = {
 
 APPEARANCE_ENUMS: dict[str, frozenset[str]] = {
     "modal_header": frozenset({"solid", "tint", "white"}),
-    "accent": frozenset({"cyan", "cyan-deep", "cyan-mist"}),
+    "accent": frozenset({"cyan", "cyan-deep", "cyan-mist", "ocean", "slate"}),
 }
 
 # ── Module-level cache with mtime-based invalidation ──────────────────

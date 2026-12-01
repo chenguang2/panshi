@@ -87,6 +87,8 @@ export const useFeaturesStore = defineStore('features', () => {
     // 色相预设（accent-preset-theme）：默认 cyan 无类，非默认挂 accent-<name>（theme.css 预设块驱动 CSS 变量）
     root.toggle('accent-cyan-deep', appearance.value.accent === 'cyan-deep')
     root.toggle('accent-cyan-mist', appearance.value.accent === 'cyan-mist')
+    root.toggle('accent-ocean', appearance.value.accent === 'ocean')
+    root.toggle('accent-slate', appearance.value.accent === 'slate')
   }
 
   async function fetchAndApply(): Promise<void> {
