@@ -1,8 +1,8 @@
 ## MODIFIED Requirements
 
-### Requirement: 头部三形态与部署级开关
+### Requirement: 头部双形态与部署级开关
 
-弹窗头部 SHALL 支持三形态，由 `features.yaml` 顶层 `appearance` 命名空间的 `modal_header` 键选择（部署级外观基线，每实例一值）：
+弹窗头部 SHALL 支持三形态（tint/white/solid；white 为 2026-12-01 追加），由 `features.yaml` 顶层 `appearance` 命名空间的 `modal_header` 键选择（部署级外观基线，每实例一值）：
 
 - `tint`（默认）：头部 = 淡 accent 底（`var(--accent-bg)`），标题 `var(--fg)`、描述 muted、chips 描边 muted（水平排列右对齐），底边框保留；
 - `white`（2026-12-01 追加·原「方案 B 现代标准升级」头部）：头部 = 白底（`var(--surface)`），标题/描述/chips/× 配色与 tint 一致（深字/描边 muted），底边框保留；

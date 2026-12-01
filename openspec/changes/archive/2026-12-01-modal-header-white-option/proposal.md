@@ -15,7 +15,7 @@ modal_header 已有 `tint`（淡 accent 底，默认）与 `solid`（品牌色�
 
 ### Modified Capabilities
 
-- `modal-shell`「头部双形态与部署级开关」→「头部三形态与部署级开关」：追加 `white` 形态。
+- `modal-shell`「头部双形态与部署级开关」（标题保留，正文扩展）：追加 `white` 形态——`solid | tint | white` 三值。
 
 ## Impact
 
