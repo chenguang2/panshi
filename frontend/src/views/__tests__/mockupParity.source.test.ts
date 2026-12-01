@@ -1975,6 +1975,10 @@ describe('mockup-parity：品牌色 token 体系（accent-preset-theme）', () =
     // 预设根类块与映射表 vars 逐字对齐（抽查深青）
     expect(theme).toContain('.accent-cyan-deep {')
     expect(theme).toContain('--accent: oklch(48% 0.14 220);')
+    expect(theme).toContain('.accent-ocean {')
+    expect(theme).toContain('--accent: oklch(52% 0.14 235);')
+    expect(theme).toContain('.accent-slate {')
+    expect(theme).toContain('--accent: oklch(48% 0.05 240);')
   })
 
   it('预设集单一事实源接线（appearance.ts / App.vue / features.yaml|py）', () => {
@@ -1982,6 +1986,9 @@ describe('mockup-parity：品牌色 token 体系（accent-preset-theme）', () =
     expect(presets).toContain('ACCENT_PRESETS')
     expect(presets).toContain("'cyan-deep'")
     expect(presets).toContain("antdHex: '#006d93'")
+    // 2026-12-01 画廊裁决：入选 ocean / slate
+    expect(presets).toContain("antdHex: '#0073ad'")
+    expect(presets).toContain("antdHex: '#436277'")
     const appVue = readFileSync(resolve(process.cwd(), 'src/App.vue'), 'utf-8')
     expect(appVue).toContain('resolveAccentPreset(featuresStore.appearance.accent).antdHex')
     const featuresYaml = readFileSync(resolve(process.cwd(), '../backend/features.yaml'), 'utf-8')

@@ -7,7 +7,8 @@
  * 派生档（--accent-line/--accent-mid/--accent-strong/--accent-faint/--accent-whisper）
  * 全部 color-mix 挂在 --accent 上自动跟随，SHALL NOT 在预设中重复定义。
  *
- * 色相限青色系微调（hue 190–230）：本系统不做多色相与暗色模式（用户裁决）。
+ * 色相池 = 青色系微调（cyan 族）+ 多色相候选（ocean/slate，2026-12-01 用户裁决
+ * 从预设画廊入选）；暗色模式仍不做（用户裁决）。
  * 双消费面必须同源于本表——CSS 变量与 antd hex 分家会导致换肤后组件双色。
  */
 export interface AccentPreset {
@@ -45,6 +46,24 @@ export const ACCENT_PRESETS: Record<string, AccentPreset> = {
       accentActive: 'oklch(48% 0.11 200)',
     },
     antdHex: '#009ba3',
+  },
+  ocean: {
+    label: '企业蓝',
+    vars: {
+      accent: 'oklch(52% 0.14 235)',
+      accentHover: 'oklch(46% 0.13 235)',
+      accentActive: 'oklch(41% 0.12 235)',
+    },
+    antdHex: '#0073ad',
+  },
+  slate: {
+    label: '灰青（低饱和）',
+    vars: {
+      accent: 'oklch(48% 0.05 240)',
+      accentHover: 'oklch(42% 0.05 240)',
+      accentActive: 'oklch(38% 0.04 240)',
+    },
+    antdHex: '#436277',
   },
 }
 

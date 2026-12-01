@@ -100,3 +100,15 @@
   --accent-hover: oklch(55% 0.12 200);
   --accent-active: oklch(48% 0.11 200);
 }
+
+.accent-ocean {
+  --accent: oklch(52% 0.14 235);
+  --accent-hover: oklch(46% 0.13 235);
+  --accent-active: oklch(41% 0.12 235);
+}
+
+.accent-slate {
+  --accent: oklch(48% 0.05 240);
+  --accent-hover: oklch(42% 0.05 240);
+  --accent-active: oklch(38% 0.04 240);
+}

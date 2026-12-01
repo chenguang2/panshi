@@ -26,7 +26,7 @@
 
 ### Requirement: 青色系预设集与部署级开关
 
-`features.yaml` `appearance` 命名空间 SHALL 新增 `accent` 键：枚举 `cyan（默认·现状青）/ cyan-deep（深青）/ cyan-mist（浅蓝青）`，未配置/缺 key → 默认 `cyan`；非法值/未知键 → 报错退出；mtime 热加载；`GET /system/features` 透出。预设集 SHALL 以**单一事实源映射表**（`src/config/appearance.ts` 的 `ACCENT_PRESETS`）驱动双消费面：① 每预设 3 个 CSS 变量覆盖（`--accent/--accent-hover/--accent-active`，经根类 `accent-<name>` 挂载，默认 cyan 无类）；② antd `colorPrimary`（预设映射表内的精确 hex，`themeConfig` SHALL 为响应式）。派生档因 color-mix 挂靠 SHALL 自动跟随预设，SHALL NOT 在预设中重复定义派生档。色相 SHALL 限青色系微调（hue 190–230），SHALL NOT 提供多色相或暗色模式（用户裁决）。
+`features.yaml` `appearance` 命名空间 SHALL 新增 `accent` 键：枚举 `cyan（默认·现状青）/ cyan-deep（深青）/ cyan-mist（浅蓝青）`，未配置/缺 key → 默认 `cyan`；非法值/未知键 → 报错退出；mtime 热加载；`GET /system/features` 透出。预设集 SHALL 以**单一事实源映射表**（`src/config/appearance.ts` 的 `ACCENT_PRESETS`）驱动双消费面：① 每预设 3 个 CSS 变量覆盖（`--accent/--accent-hover/--accent-active`，经根类 `accent-<name>` 挂载，默认 cyan 无类）；② antd `colorPrimary`（预设映射表内的精确 hex，`themeConfig` SHALL 为响应式）。派生档因 color-mix 挂靠 SHALL 自动跟随预设，SHALL NOT 在预设中重复定义派生档。枚举 = `cyan（默认）/ cyan-deep / cyan-mist / ocean（企业蓝）/ slate（灰青·低饱和）`——ocean/slate 为 2026-12-01 用户在预设画廊（accent-presets.html，裁决后删除）中入选，原「仅青色系微调（hue 190–230）」裁决就此推翻；暗色模式 SHALL NOT 提供（裁决维持）。
 
 #### Scenario: 默认 cyan 与现状等价
 
