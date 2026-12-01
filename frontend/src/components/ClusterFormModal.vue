@@ -2,7 +2,10 @@
   <div class="modal-overlay" :style="{ display: visible ? 'flex' : 'none' }">
     <div class="modal">
       <div class="modal-header">
-        <h2>{{ editingCluster ? '编辑集群' : '添加集群' }}</h2>
+        <div class="ht">
+          <h2>{{ editingCluster ? '编辑集群' : '添加集群' }}</h2>
+          <p class="modal-desc">登记网关集群；集群内可挂节点、路由、上游与插件</p>
+        </div>
         <button class="modal-close" @click="handleCancel">&times;</button>
       </div>
       <div class="modal-body">
