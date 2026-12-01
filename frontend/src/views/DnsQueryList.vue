@@ -936,8 +936,8 @@ const headerStatItems = computed(() => [
   font-size: 11px;
   font-weight: 500;
   color: var(--accent);
-  background: oklch(56% 0.16 210 / 8%);
-  border-bottom: 1px solid oklch(56% 0.16 210 / 12%);
+  background: var(--accent-faint);
+  border-bottom: 1px solid var(--accent-bg);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1112,9 +1112,9 @@ const headerStatItems = computed(() => [
   padding: 2px 10px;
   border-radius: 10px;
   font-size: 11px;
-  background: oklch(56% 0.16 210 / 10%);
+  background: var(--accent-bg);
   color: var(--accent);
-  border: 1px solid oklch(56% 0.16 210 / 20%);
+  border: 1px solid var(--accent-mid);
   font-family: var(--font-mono);
 }
 .dq-no-hosts {

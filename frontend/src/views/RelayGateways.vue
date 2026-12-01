@@ -2246,7 +2246,7 @@ onUnmounted(() => {
 .node-task-list .btn-ghost:hover {
   background: var(--accent-bg);
   color: var(--accent);
-  border-color: oklch(56% 0.16 210 / 30%);
+  border-color: var(--accent-line);
 }
 
 /* 中继页行内动作家族（relay-region-list-console-restyle）：
@@ -2283,7 +2283,7 @@ onUnmounted(() => {
 .relay-gateways .btn-ghost:hover {
   background: var(--accent-bg);
   color: var(--accent);
-  border-color: oklch(56% 0.16 210 / 30%);
+  border-color: var(--accent-line);
 }
 .relay-gateways .status-cell {
   display: inline-flex;
@@ -2306,7 +2306,7 @@ onUnmounted(() => {
   border-radius: 50%;
 }
 .relay-gateways .pill-ok {
-  background: oklch(55% 0.15 145 / 12%);
+  background: var(--success-bg);
   color: var(--success);
 }
 .relay-gateways .pill-ok .dot {
@@ -2352,7 +2352,7 @@ onUnmounted(() => {
   background: transparent;
 }
 .region-table :deep(.ant-table-thead > tr > th) {
-  background: oklch(56% 0.16 210 / 10%);
+  background: var(--accent-bg);
   border-bottom: 2px solid var(--accent);
   color: var(--muted);
   font-size: 11px;
@@ -2550,7 +2550,7 @@ onUnmounted(() => {
   border-radius: 8px;
   padding: 14px 16px;
   background: var(--accent-bg);
-  border: 1px solid oklch(56% 0.16 210 / 28%);
+  border: 1px solid var(--accent-line);
 }
 .relay-banner .banner-icon {
   width: 28px;
@@ -2590,7 +2590,7 @@ onUnmounted(() => {
   align-items: baseline;
   gap: 6px;
   background: var(--surface);
-  border: 1px solid oklch(56% 0.16 210 / 30%);
+  border: 1px solid var(--accent-line);
   border-radius: 6px;
   padding: 4px 10px;
   font-size: 12px;
@@ -3155,7 +3155,7 @@ onUnmounted(() => {
   gap: 8px;
   padding: 8px 14px;
   margin-bottom: 16px;
-  border: 1px solid oklch(56% 0.16 210 / 25%);
+  border: 1px solid var(--accent-mid);
   background: var(--accent-bg);
   border-radius: var(--radius-md);
   font-size: 12px;

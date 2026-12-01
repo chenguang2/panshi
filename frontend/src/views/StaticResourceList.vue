@@ -1002,7 +1002,7 @@ const headerStatItems = computed(() => {
 }
 .sr-card.selected {
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px oklch(56% 0.16 210 / 35%);
+  box-shadow: 0 0 0 2px var(--accent-strong);
 }
 .batch-mode .sr-card {
   cursor: pointer;

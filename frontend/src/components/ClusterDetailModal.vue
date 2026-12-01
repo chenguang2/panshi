@@ -244,9 +244,9 @@ watch(
   font-family: var(--font-mono);
 }
 .cdm-node-tag.online {
-  border-color: oklch(55% 0.15 145 / 25%);
+  border-color: var(--success-line);
 }
 .cdm-node-tag.offline {
-  border-color: oklch(55% 0.18 28 / 25%);
+  border-color: var(--danger-line);
 }
 </style>

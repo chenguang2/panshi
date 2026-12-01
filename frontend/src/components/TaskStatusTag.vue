@@ -118,8 +118,8 @@ const glyph = computed(() => (isSpinner.value ? '' : GLYPHS[state.value as keyof
 
 /* ── 执行中：主色 ── */
 .status-tag.status-running {
-  color: var(--accent, oklch(56% 0.16 210));
-  background: var(--accent-bg, oklch(56% 0.16 210 / 10%));
+  color: var(--accent, var(--accent));
+  background: var(--accent-bg, var(--accent-bg));
 }
 
 /* ── 取消中：琥珀（与失败红拉开） ── */
@@ -144,8 +144,8 @@ const glyph = computed(() => (isSpinner.value ? '' : GLYPHS[state.value as keyof
 /* ── 失败：饱和红 + 细红边（形状差异，与部分成功区分） ── */
 .status-tag.status-failed {
   color: oklch(47% 0.2 25);
-  background: oklch(55% 0.18 28 / 12%);
-  border-color: oklch(55% 0.18 28 / 55%);
+  background: var(--danger-bg);
+  border-color: var(--danger);
   font-weight: 500;
 }
 </style>

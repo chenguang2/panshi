@@ -94,14 +94,17 @@ LIMIT_RANGES: dict[str, tuple[int, int]] = {
 # 前端启动经 /system/features 读取后挂 html.modal-header-tint 根类（页面刷新生效）。
 KNOWN_APPEARANCE_KEYS: frozenset[str] = frozenset({
     "modal_header",
+    "accent",
 })
 
 APPEARANCE_DEFAULTS: dict[str, str] = {
     "modal_header": "tint",
+    "accent": "cyan",
 }
 
 APPEARANCE_ENUMS: dict[str, frozenset[str]] = {
     "modal_header": frozenset({"solid", "tint"}),
+    "accent": frozenset({"cyan", "cyan-deep", "cyan-mist"}),
 }
 
 # ── Module-level cache with mtime-based invalidation ──────────────────

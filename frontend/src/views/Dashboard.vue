@@ -596,7 +596,7 @@ onMounted(() => {
   background: var(--cc, var(--accent));
 }
 .dstat:hover {
-  border-color: oklch(56% 0.16 210 / 45%);
+  border-color: var(--accent-strong);
   transform: translateY(-1px);
   box-shadow: var(--shadow-md);
 }
@@ -666,7 +666,7 @@ onMounted(() => {
 }
 .dc-badge.dc-ok {
   color: var(--success);
-  background: oklch(55% 0.15 145 / 10%);
+  background: var(--success-bg);
 }
 .dc-badge.dc-bad {
   color: var(--danger);
@@ -707,7 +707,7 @@ onMounted(() => {
   transition: background 0.12s;
 }
 .dash-card tbody tr:hover {
-  background: oklch(56% 0.16 210 / 4%);
+  background: var(--accent-whisper);
 }
 .c-c {
   width: 76px;
@@ -792,7 +792,7 @@ onMounted(() => {
     background 0.12s;
 }
 .quick-chip:hover {
-  border-color: oklch(56% 0.16 210 / 40%);
+  border-color: var(--accent-strong);
   color: var(--accent);
   background: var(--accent-bg);
 }

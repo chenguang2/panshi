@@ -387,7 +387,7 @@ watch(
   background: color-mix(in srgb, var(--warning) 8%, transparent);
 }
 .diff-row.row-only-edge {
-  background: oklch(56% 0.16 210 / 10%);
+  background: var(--accent-bg);
 }
 .diff-row.row-expected-only {
   background: color-mix(in srgb, #8c8c8c 6%, transparent);

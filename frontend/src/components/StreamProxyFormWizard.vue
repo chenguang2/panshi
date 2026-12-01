@@ -1555,7 +1555,7 @@ watch(
 .spwf-step.active .spwf-circle {
   border-color: var(--accent);
   color: var(--accent);
-  background: oklch(56% 0.16 210 / 10%);
+  background: var(--accent-bg);
 }
 .spwf-step.done .spwf-circle {
   border-color: var(--accent);
@@ -1621,10 +1621,10 @@ watch(
 }
 .spwf-port-available:hover {
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px oklch(56% 0.16 210 / 10%);
+  box-shadow: 0 0 0 2px var(--accent-bg);
 }
 .spwf-port-inuse {
-  background: oklch(55% 0.18 28 / 4%);
+  background: var(--danger-bg);
   opacity: 0.65;
   cursor: not-allowed;
 }
@@ -1635,8 +1635,8 @@ watch(
 }
 .spwf-port-selected {
   border-color: var(--accent);
-  background: oklch(56% 0.16 210 / 8%);
-  box-shadow: 0 0 0 2px oklch(56% 0.16 210 / 15%);
+  background: var(--accent-faint);
+  box-shadow: 0 0 0 2px var(--accent-mid);
 }
 .spwf-port-number {
   font-size: 16px;
@@ -1810,7 +1810,7 @@ watch(
 .spwf-protocol-card.active {
   border-color: var(--accent);
   box-shadow: 0 0 0 1px var(--accent) inset;
-  background: oklch(56% 0.16 210 / 6%);
+  background: var(--accent-faint);
 }
 .spwf-protocol-input {
   position: absolute;

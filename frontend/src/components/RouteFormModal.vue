@@ -622,7 +622,7 @@ async function handleSubmit() {
   color: var(--accent);
 }
 .method-chip.selected {
-  background: oklch(56% 0.16 210 / 10%);
+  background: var(--accent-bg);
   border-color: var(--accent);
   color: var(--accent);
 }
@@ -675,7 +675,7 @@ async function handleSubmit() {
 }
 .plugin-config-card.selected {
   border-color: var(--accent);
-  background: oklch(56% 0.16 210 / 6%);
+  background: var(--accent-faint);
 }
 .pg-item-header {
   display: flex;
@@ -715,7 +715,7 @@ async function handleSubmit() {
   border-radius: 3px;
   font-size: 11px;
   font-family: var(--font-mono);
-  background: oklch(56% 0.16 210 / 8%);
+  background: var(--accent-faint);
   color: var(--accent);
 }
 .pg-item-desc {

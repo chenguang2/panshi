@@ -1097,8 +1097,8 @@ async function initSource(): Promise<void> {
   color: #fff;
 }
 .dbw-step.done .dbw-circle {
-  background: oklch(55% 0.15 145 / 12%);
-  border-color: oklch(55% 0.15 145 / 35%);
+  background: var(--success-bg);
+  border-color: var(--success-line);
   color: var(--success);
 }
 .dbw-check {
@@ -1119,7 +1119,7 @@ async function initSource(): Promise<void> {
   background: var(--border);
 }
 .dbw-connector.done {
-  background: oklch(55% 0.15 145 / 35%);
+  background: var(--success-line);
 }
 
 /* ── 步骤体（bk-wbody） ── */
@@ -1153,7 +1153,7 @@ async function initSource(): Promise<void> {
   transition: all 0.15s;
 }
 .dbw-src-option:hover {
-  border-color: oklch(56% 0.16 210 / 50%);
+  border-color: var(--accent-strong);
 }
 .dbw-src-option.active,
 .dbw-src-option.selected {
@@ -1290,11 +1290,11 @@ async function initSource(): Promise<void> {
     background 0.15s;
 }
 .dbw-pkg:hover {
-  border-color: oklch(56% 0.16 210 / 45%);
+  border-color: var(--accent-strong);
 }
 .dbw-pkg.selected {
   border-color: var(--accent);
-  background: oklch(56% 0.16 210 / 6%);
+  background: var(--accent-faint);
 }
 .dbw-pkg-radio {
   width: 16px;
@@ -1373,21 +1373,21 @@ async function initSource(): Promise<void> {
 .dbw-verify-detail {
   margin-top: 14px;
   padding: 14px 16px;
-  border: 1px solid oklch(55% 0.15 145 / 35%);
+  border: 1px solid var(--success-line);
   border-radius: 8px;
-  background: oklch(55% 0.15 145 / 6%);
+  background: var(--success-bg);
 }
 .dbw-verify-detail.has-fail {
-  border-color: oklch(55% 0.18 28 / 35%);
-  background: oklch(55% 0.18 28 / 6%);
+  border-color: var(--danger-line);
+  background: var(--danger-bg);
 }
 /* ── H4 校验来源选择 / 来源标注 ── */
 .dbw-verify-chooser {
   margin-top: 14px;
   padding: 12px 14px;
-  border: 1px solid oklch(56% 0.16 210 / 40%);
+  border: 1px solid var(--accent-strong);
   border-radius: 8px;
-  background: oklch(56% 0.16 210 / 5%);
+  background: var(--accent-whisper);
 }
 .dbw-chooser-title {
   font-size: 13px;
@@ -1487,8 +1487,8 @@ async function initSource(): Promise<void> {
   font-size: 11px;
   line-height: 1.4;
   color: var(--success);
-  background: oklch(55% 0.15 145 / 10%);
-  border: 1px solid oklch(55% 0.15 145 / 35%);
+  background: var(--success-bg);
+  border: 1px solid var(--success-line);
   vertical-align: middle;
 }
 /* ── L7 密码清除 ── */
@@ -1520,10 +1520,10 @@ async function initSource(): Promise<void> {
 /* ── 步骤 3：高危确认 ── */
 .dbw-danger-box {
   padding: 14px 16px;
-  border: 1px solid oklch(55% 0.18 28 / 35%);
+  border: 1px solid var(--danger-line);
   border-left: 4px solid var(--danger);
   border-radius: 8px;
-  background: oklch(55% 0.18 28 / 6%);
+  background: var(--danger-bg);
 }
 .dbw-danger-title {
   font-size: 14px;
@@ -1604,8 +1604,8 @@ async function initSource(): Promise<void> {
   margin-top: 12px;
   padding: 10px 12px;
   border-radius: 6px;
-  background: oklch(55% 0.18 28 / 8%);
-  border: 1px solid oklch(55% 0.18 28 / 30%);
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-line);
   color: var(--danger);
   font-size: 13px;
   word-break: break-all;
@@ -1614,9 +1614,9 @@ async function initSource(): Promise<void> {
 .dbw-success-box {
   margin-top: 16px;
   padding: 14px 16px;
-  border: 1px solid oklch(55% 0.15 145 / 35%);
+  border: 1px solid var(--success-line);
   border-radius: 8px;
-  background: oklch(55% 0.15 145 / 6%);
+  background: var(--success-bg);
   display: flex;
   flex-direction: column;
   gap: 6px;

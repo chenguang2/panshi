@@ -1163,7 +1163,7 @@ onUnmounted(() => {
     color 0.15s;
 }
 .inv-danger:hover {
-  background: oklch(55% 0.18 28 / 8%);
+  background: var(--danger-bg);
 }
 .inv-danger:focus-visible {
   outline: 2px solid var(--danger);
@@ -1304,8 +1304,8 @@ onUnmounted(() => {
   line-height: 1;
   border-radius: 999px;
   color: var(--muted);
-  background: oklch(56% 0.16 210 / 8%);
-  border: 1px solid oklch(56% 0.16 210 / 18%);
+  background: var(--accent-faint);
+  border: 1px solid var(--accent-mid);
   vertical-align: 1px;
 }
 
@@ -1402,7 +1402,7 @@ onUnmounted(() => {
   padding: 10px 12px;
 }
 .bk-item.expanded {
-  border-color: oklch(56% 0.16 210 / 35%);
+  border-color: var(--accent-strong);
 }
 .bk-row {
   display: flex;

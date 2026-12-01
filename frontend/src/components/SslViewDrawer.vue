@@ -483,7 +483,7 @@ async function toggleSignKey() {
   background: var(--surface);
 }
 .mtls-header:hover {
-  background: oklch(56% 0.16 210 / 5%);
+  background: var(--accent-whisper);
 }
 .mtls-arrow {
   font-size: 11px;

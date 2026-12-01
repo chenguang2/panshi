@@ -12,7 +12,12 @@
           :value="jsonText"
           rows="10"
           style="width: 100%; font-family: monospace"
-          @input="(e: any) => { jsonText = e.target.value; jsonError = ''; }"
+          @input="
+            (e: any) => {
+              jsonText = e.target.value
+              jsonError = ''
+            }
+          "
         />
         <div v-if="jsonError" class="json-error" style="color: #ff4d4f">{{ jsonError }}</div>
         <div class="json-hint">编辑后点「表单编辑」切回并校验；JSON 须为 3/4 元组表达式数组</div>
@@ -24,7 +29,16 @@
             <DeleteOutlined class="delete-rule" @click="removeRule(index)" />
           </div>
           <div class="rule-body">
-            <a-select :value="rule.type" style="width: 120px" @change="(val: string) => { rule.type = val as MatchRule['type']; handleTypeChange(rule); }">
+            <a-select
+              :value="rule.type"
+              style="width: 120px"
+              @change="
+                (val: string) => {
+                  rule.type = val as MatchRule['type']
+                  handleTypeChange(rule)
+                }
+              "
+            >
               <a-select-option value="header">请求头</a-select-option>
               <a-select-option value="query">查询参数</a-select-option>
               <a-select-option value="postarg">POST参数</a-select-option>
@@ -36,15 +50,38 @@
               :value="rule.key"
               :placeholder="getKeyPlaceholder(rule.type)"
               style="width: 160px"
-              @update:value="(val: string) => { rule.key = val; }"
+              @update:value="
+                (val: string) => {
+                  rule.key = val
+                }
+              "
             />
 
-            <a-select :value="rule.operator" style="width: 160px" @change="(val: string) => { rule.operator = val as MatchOperator; }">
-              <a-select-option v-for="[op, shortLabel, fullLabel] in ALL_OPERATORS" :key="op" :value="op" :title="fullLabel">{{ shortLabel }} {{ op }}</a-select-option>
+            <a-select
+              :value="rule.operator"
+              style="width: 160px"
+              @change="
+                (val: string) => {
+                  rule.operator = val as MatchOperator
+                }
+              "
+            >
+              <a-select-option
+                v-for="[op, shortLabel, fullLabel] in ALL_OPERATORS"
+                :key="op"
+                :value="op"
+                :title="fullLabel"
+                >{{ shortLabel }} {{ op }}</a-select-option
+              >
               <template #dropdownRender="{ menuNode }">
                 <div>
                   <component :is="menuNode" />
-                  <div class="operator-star-hint" style="padding: 4px 12px; border-top: 1px solid #f0f0f0; font-size: 12px; color: #999">* 表示忽略大小写</div>
+                  <div
+                    class="operator-star-hint"
+                    style="padding: 4px 12px; border-top: 1px solid #f0f0f0; font-size: 12px; color: #999"
+                  >
+                    * 表示忽略大小写
+                  </div>
                 </div>
               </template>
             </a-select>
@@ -52,17 +89,29 @@
             <a-select
               v-if="isListOperator(rule.operator)"
               mode="tags"
-              :value="Array.isArray(rule.value) ? rule.value : (rule.value ? [rule.value] : [])"
-              :placeholder="isIpOperator(rule.operator) ? '输入 IP 或 CIDR 后回车（如 10.158.40.51 / 10.0.0.0/8）' : '输入值后回车，可添加多个'"
+              :value="Array.isArray(rule.value) ? rule.value : rule.value ? [rule.value] : []"
+              :placeholder="
+                isIpOperator(rule.operator)
+                  ? '输入 IP 或 CIDR 后回车（如 10.158.40.51 / 10.0.0.0/8）'
+                  : '输入值后回车，可添加多个'
+              "
               style="flex: 1"
-              @update:value="(val: any) => { rule.value = Array.isArray(val) ? val : [val]; }"
+              @update:value="
+                (val: any) => {
+                  rule.value = Array.isArray(val) ? val : [val]
+                }
+              "
             />
             <a-input
               v-else
               :value="rule.value"
               placeholder="匹配值"
               style="flex: 1"
-              @update:value="(val: string) => { rule.value = val; }"
+              @update:value="
+                (val: string) => {
+                  rule.value = val
+                }
+              "
             />
           </div>
           <div v-if="getRuleHint(rule)" class="rule-hint">
@@ -71,9 +120,7 @@
         </div>
 
         <div class="add-rule">
-          <a-button type="dashed" block @click="addRule">
-            <PlusOutlined /> 添加匹配条件
-          </a-button>
+          <a-button type="dashed" block @click="addRule"> <PlusOutlined /> 添加匹配条件 </a-button>
         </div>
 
         <div class="match-hints">
@@ -181,33 +228,96 @@ const toggleJsonMode = (val: boolean) => {
 
 const getKeyPlaceholder = (type: string): string => {
   switch (type) {
-    case 'header': return 'header 名称'
-    case 'query': return '参数名称'
-    case 'postarg': return 'POST 参数名称'
-    case 'cookie': return 'cookie 名称'
-    case 'builtin': return '内置参数名称'
-    default: return ''
+    case 'header':
+      return 'header 名称'
+    case 'query':
+      return '参数名称'
+    case 'postarg':
+      return 'POST 参数名称'
+    case 'cookie':
+      return 'cookie 名称'
+    case 'builtin':
+      return '内置参数名称'
+    default:
+      return ''
   }
 }
 
 const isIpOperator = (op: string): boolean => op === 'ip~' || op === 'not_ip~'
 
 const OPERATOR_GROUPS: { label: string; operators: [MatchOperator, string, string, string][] }[] = [
-  { label: '等于', operators: [['==', '等于', '等于', '等于匹配：{var} == {val}'], ['==*', '等于*', '等于(忽略大小写)', '忽略大小写等于匹配：{var} ==* {val}']] },
-  { label: '不等于', operators: [['!=', '不等于', '不等于', '不等于匹配：{var} != {val}'], ['!=*', '不等于*', '不等于(忽略大小写)', '忽略大小写不等于匹配：{var} !=* {val}']] },
-  { label: '数值', operators: [['>', '大于', '大于', '数值大于：{var} > {val}'], ['>=', '大于等于', '大于等于', '数值大于等于：{var} >= {val}'], ['<', '小于', '小于', '数值小于：{var} < {val}'], ['<=', '小于等于', '小于等于', '数值小于等于：{var} <= {val}']] },
-  { label: '版本号', operators: [['v>', '版本大于', '版本大于', '版本号比较：{var} v> {val}'], ['v>=', '版本大于等于', '版本大于等于', '版本号比较：{var} v>= {val}'], ['v<', '版本小于', '版本小于', '版本号比较：{var} v< {val}'], ['v<=', '版本小于等于', '版本小于等于', '版本号比较：{var} v<= {val}']] },
-  { label: '正则', operators: [['~~', '正则匹配', '正则匹配', '正则匹配：{var} ~~ {val}'], ['~~*', '正则*', '正则匹配(忽略大小写)', '忽略大小写正则：{var} ~~* {val}']] },
-  { label: 'IP', operators: [['ip~', 'IP 匹配', 'IP 匹配', '按 IP 段匹配：{var} ip~ {val}'], ['not_ip~', '非 IP 匹配', '非 IP 匹配', '按 IP 段反向匹配：{var} 不在列表内']] },
-  { label: '包含(列表)', operators: [['has', '包含', '包含', '左值(数组)包含右值：{var} has {val}'], ['has*', '包含*', '包含(忽略大小写)', '忽略大小写左值数组包含：{var} has* {val}'], ['rx~', '路径存在', '路径存在', '路径匹配优化版 in：{var} rx~ {val}'], ['rx~*', '路径存在*', '路径存在(忽略大小写)', '忽略大小写路径存在：{var} rx~* {val}'], ['in*', '存在*', '存在(忽略大小写)', '忽略大小写右值数组存在：{var} in* {val}']] },
-  { label: '组合', operators: [['IN', '包含(组合)', '包含(组合)', '右值(数组)包含左值：{var} in {val}'], ['NOT IN', '不包含(组合)', '不包含(组合)', '右值数组不包含左值：{var} !in {val}']] }
+  {
+    label: '等于',
+    operators: [
+      ['==', '等于', '等于', '等于匹配：{var} == {val}'],
+      ['==*', '等于*', '等于(忽略大小写)', '忽略大小写等于匹配：{var} ==* {val}'],
+    ],
+  },
+  {
+    label: '不等于',
+    operators: [
+      ['!=', '不等于', '不等于', '不等于匹配：{var} != {val}'],
+      ['!=*', '不等于*', '不等于(忽略大小写)', '忽略大小写不等于匹配：{var} !=* {val}'],
+    ],
+  },
+  {
+    label: '数值',
+    operators: [
+      ['>', '大于', '大于', '数值大于：{var} > {val}'],
+      ['>=', '大于等于', '大于等于', '数值大于等于：{var} >= {val}'],
+      ['<', '小于', '小于', '数值小于：{var} < {val}'],
+      ['<=', '小于等于', '小于等于', '数值小于等于：{var} <= {val}'],
+    ],
+  },
+  {
+    label: '版本号',
+    operators: [
+      ['v>', '版本大于', '版本大于', '版本号比较：{var} v> {val}'],
+      ['v>=', '版本大于等于', '版本大于等于', '版本号比较：{var} v>= {val}'],
+      ['v<', '版本小于', '版本小于', '版本号比较：{var} v< {val}'],
+      ['v<=', '版本小于等于', '版本小于等于', '版本号比较：{var} v<= {val}'],
+    ],
+  },
+  {
+    label: '正则',
+    operators: [
+      ['~~', '正则匹配', '正则匹配', '正则匹配：{var} ~~ {val}'],
+      ['~~*', '正则*', '正则匹配(忽略大小写)', '忽略大小写正则：{var} ~~* {val}'],
+    ],
+  },
+  {
+    label: 'IP',
+    operators: [
+      ['ip~', 'IP 匹配', 'IP 匹配', '按 IP 段匹配：{var} ip~ {val}'],
+      ['not_ip~', '非 IP 匹配', '非 IP 匹配', '按 IP 段反向匹配：{var} 不在列表内'],
+    ],
+  },
+  {
+    label: '包含(列表)',
+    operators: [
+      ['has', '包含', '包含', '左值(数组)包含右值：{var} has {val}'],
+      ['has*', '包含*', '包含(忽略大小写)', '忽略大小写左值数组包含：{var} has* {val}'],
+      ['rx~', '路径存在', '路径存在', '路径匹配优化版 in：{var} rx~ {val}'],
+      ['rx~*', '路径存在*', '路径存在(忽略大小写)', '忽略大小写路径存在：{var} rx~* {val}'],
+      ['in*', '存在*', '存在(忽略大小写)', '忽略大小写右值数组存在：{var} in* {val}'],
+    ],
+  },
+  {
+    label: '组合',
+    operators: [
+      ['IN', '包含(组合)', '包含(组合)', '右值(数组)包含左值：{var} in {val}'],
+      ['NOT IN', '不包含(组合)', '不包含(组合)', '右值数组不包含左值：{var} !in {val}'],
+    ],
+  },
 ]
 
 const OPERATOR_DESC = new Map<string, string>(
-  OPERATOR_GROUPS.flatMap(g => g.operators.map(([op, , , desc]) => [op, desc] as const))
+  OPERATOR_GROUPS.flatMap((g) => g.operators.map(([op, , , desc]) => [op, desc] as const)),
 )
 
-const ALL_OPERATORS: [MatchOperator, string, string][] = OPERATOR_GROUPS.flatMap(g => g.operators.map(([op, shortLabel, fullLabel]) => [op, shortLabel, fullLabel] as [MatchOperator, string, string]))
+const ALL_OPERATORS: [MatchOperator, string, string][] = OPERATOR_GROUPS.flatMap((g) =>
+  g.operators.map(([op, shortLabel, fullLabel]) => [op, shortLabel, fullLabel] as [MatchOperator, string, string]),
+)
 
 const LIST_OPERATORS = new Set(['ip~', 'not_ip~', 'IN', 'NOT IN', 'in*', 'rx~', 'rx~*'])
 const isListOperator = (op: string): boolean => LIST_OPERATORS.has(op)
@@ -215,11 +325,16 @@ const isListOperator = (op: string): boolean => LIST_OPERATORS.has(op)
 const deriveVarName = (rule: MatchRule): string => {
   if (!rule.key) return rule.key
   switch (rule.type) {
-    case 'header': return `http_${rule.key.toLowerCase().replace(/-/g, '_')}`
-    case 'query': return `arg_${rule.key}`
-    case 'postarg': return `post_arg_${rule.key}`
-    case 'cookie': return `cookie_${rule.key}`
-    default: return rule.key
+    case 'header':
+      return `http_${rule.key.toLowerCase().replace(/-/g, '_')}`
+    case 'query':
+      return `arg_${rule.key}`
+    case 'postarg':
+      return `post_arg_${rule.key}`
+    case 'cookie':
+      return `cookie_${rule.key}`
+    default:
+      return rule.key
   }
 }
 
@@ -231,9 +346,7 @@ const getRuleHint = (rule: MatchRule): string => {
   const desc = OPERATOR_DESC.get(rule.operator)
   if (!desc) return ''
   // 占位符模板：{var} 变量名、{val} 值 —— 由 desc 声明，替换无歧义
-  return desc
-    .replaceAll('{var}', deriveVarName(rule))
-    .replaceAll('{val}', formatRuleValue(rule.value))
+  return desc.replaceAll('{var}', deriveVarName(rule)).replaceAll('{val}', formatRuleValue(rule.value))
 }
 
 const deriveRuleType = (varName: string): MatchRule['type'] => {
@@ -306,9 +419,14 @@ const parseRulesFromVars = (varsList: (string | string[])[][] | undefined) => {
       const varName = String(v[0])
       const negOperator: MatchOperator = v[2] === 'ip~' ? 'not_ip~' : 'NOT IN'
       const listRaw = v[3]
-      const listValue = v[2] === 'ip~'
-        ? (Array.isArray(listRaw) ? listRaw as string[] : [String(listRaw)])
-        : (Array.isArray(listRaw) ? listRaw as string[] : String(listRaw).split(','))
+      const listValue =
+        v[2] === 'ip~'
+          ? Array.isArray(listRaw)
+            ? (listRaw as string[])
+            : [String(listRaw)]
+          : Array.isArray(listRaw)
+            ? (listRaw as string[])
+            : String(listRaw).split(',')
       const type = deriveRuleType(varName)
       rules.value.push({ type, key: deriveRuleKey(varName, type), operator: negOperator, value: listValue })
       continue
@@ -324,16 +442,14 @@ const parseRulesFromVars = (varsList: (string | string[])[][] | undefined) => {
     const isNotInOp = operator === 'NOT IN'
     const isListOp = LIST_OPERATORS.has(operator) || isIpOp || isInOp || isNotInOp
     const normalizedOp = isInOp ? 'IN' : isNotInOp ? 'NOT IN' : operator
-    const value = isListOp && !Array.isArray(valueRaw)
-      ? String(valueRaw).split(',')
-      : (valueRaw as string | string[])
+    const value = isListOp && !Array.isArray(valueRaw) ? String(valueRaw).split(',') : (valueRaw as string | string[])
 
     const type = deriveRuleType(varName)
     rules.value.push({
       type,
       key: deriveRuleKey(varName, type),
       operator: normalizedOp as MatchOperator,
-      value
+      value,
     })
   }
   triggerRef(rules)
@@ -351,7 +467,7 @@ const addRule = () => {
     type: 'header',
     key: '',
     operator: '==',
-    value: ''
+    value: '',
   }
   rules.value.push(newRule)
   triggerRef(rules)
@@ -389,38 +505,42 @@ const syncVars = () => {
 
 watch(rules, syncVars, { deep: true, flush: 'post' })
 
-watch(() => props.modelValue, (val) => {
-  if (isUserModifying) {
-    return
-  }
-
-  if (!val || !val.vars || val.vars.length === 0) {
-    if (rules.value.length > 0 && !isInitializing) {
+watch(
+  () => props.modelValue,
+  (val) => {
+    if (isUserModifying) {
       return
     }
-    if (rules.value.length > 0) {
-      rules.value = []
-      triggerRef(rules)
+
+    if (!val || !val.vars || val.vars.length === 0) {
+      if (rules.value.length > 0 && !isInitializing) {
+        return
+      }
+      if (rules.value.length > 0) {
+        rules.value = []
+        triggerRef(rules)
+      }
+      isInitializing = false
+      return
     }
-    isInitializing = false
-    return
-  }
 
-  if (isInitializing) {
+    if (isInitializing) {
+      parseRulesFromVars(val.vars)
+      isInitializing = false
+      return
+    }
+
+    const newVarsJson = JSON.stringify(val.vars)
+    const currentVarsJson = JSON.stringify(buildVarsFromRules())
+
+    if (newVarsJson === currentVarsJson) {
+      return
+    }
+
     parseRulesFromVars(val.vars)
-    isInitializing = false
-    return
-  }
-
-  const newVarsJson = JSON.stringify(val.vars)
-  const currentVarsJson = JSON.stringify(buildVarsFromRules())
-
-  if (newVarsJson === currentVarsJson) {
-    return
-  }
-
-  parseRulesFromVars(val.vars)
-}, { immediate: true })
+  },
+  { immediate: true },
+)
 </script>
 
 <style scoped>
@@ -486,7 +606,7 @@ watch(() => props.modelValue, (val) => {
 .match-hints {
   margin-top: 20px;
   padding: 12px;
-  background: oklch(56% 0.16 210 / 10%);
+  background: var(--accent-bg);
   border-radius: 6px;
   font-size: 12px;
 }
@@ -506,7 +626,7 @@ watch(() => props.modelValue, (val) => {
 }
 
 .hint-type {
-  background: oklch(56% 0.16 210 / 10%);
+  background: var(--accent-bg);
   color: var(--accent);
   padding: 1px 6px;
   border-radius: 3px;

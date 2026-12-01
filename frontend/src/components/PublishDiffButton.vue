@@ -39,9 +39,9 @@ const visible = computed(() => props.pending === true || props.lastPublishStatus
   justify-content: center;
   height: 20px;
   padding: 0 9px;
-  border: 1px solid oklch(56% 0.16 210 / 30%);
+  border: 1px solid var(--accent-line);
   border-radius: 999px;
-  background: var(--accent-bg, oklch(56% 0.16 210 / 10%));
+  background: var(--accent-bg, var(--accent-bg));
   color: var(--accent);
   font-size: 11px;
   font-weight: 600;
@@ -51,6 +51,6 @@ const visible = computed(() => props.pending === true || props.lastPublishStatus
   transition: all 0.12s;
 }
 .diff-preview-btn:hover {
-  background: oklch(56% 0.16 210 / 20%);
+  background: var(--accent-mid);
 }
 </style>

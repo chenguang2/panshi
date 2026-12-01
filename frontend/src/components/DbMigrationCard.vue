@@ -763,8 +763,8 @@ defineExpose({
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--accent-bg, oklch(56% 0.16 210 / 10%));
-  border: 1px solid oklch(56% 0.16 210 / 25%);
+  background: var(--accent-bg, var(--accent-bg));
+  border: 1px solid var(--accent-mid);
   color: var(--accent);
   transition: transform 0.2s;
 }
@@ -931,9 +931,9 @@ defineExpose({
   gap: 12px;
   flex-wrap: wrap;
   padding: 10px 14px;
-  border: 1px solid oklch(55% 0.15 145 / 28%);
+  border: 1px solid var(--success-line);
   border-radius: var(--radius-lg, 8px);
-  background: oklch(55% 0.15 145 / 8%);
+  background: var(--success-bg);
 }
 .result-main {
   display: flex;

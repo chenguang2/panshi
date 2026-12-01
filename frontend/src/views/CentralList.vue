@@ -1409,8 +1409,8 @@ onMounted(async () => {
 }
 .dt:hover {
   color: var(--accent);
-  background: oklch(56% 0.16 210 / 6%);
-  border-color: oklch(56% 0.16 210 / 40%);
+  background: var(--accent-faint);
+  border-color: var(--accent-strong);
 }
 .dt.active {
   color: var(--accent);
@@ -1436,7 +1436,7 @@ onMounted(async () => {
 .dt.active .db {
   background: var(--accent-bg);
   color: var(--accent);
-  border-color: oklch(56% 0.16 210 / 30%);
+  border-color: var(--accent-line);
 }
 .dbody {
   padding: 16px;
@@ -1555,8 +1555,8 @@ onMounted(async () => {
   border-color: var(--accent) !important;
 }
 :deep(.dbody) .ant-btn-primary:hover {
-  background: oklch(50% 0.16 210) !important;
-  border-color: oklch(50% 0.16 210) !important;
+  background: var(--accent-hover) !important;
+  border-color: var(--accent-hover) !important;
 }
 :deep(.dbody) .ant-btn-dangerous {
   color: var(--danger) !important;
@@ -1565,7 +1565,7 @@ onMounted(async () => {
 :deep(.dbody) .ant-btn-dangerous:hover {
   color: var(--danger) !important;
   border-color: var(--danger) !important;
-  background: oklch(55% 0.18 28 / 8%) !important;
+  background: var(--danger-bg) !important;
 }
 :deep(.dbody) .ant-btn:disabled {
   opacity: 0.5 !important;
@@ -1633,10 +1633,10 @@ onMounted(async () => {
 }
 .mini-item:hover {
   color: var(--fg);
-  border-color: oklch(56% 0.16 210 / 40%);
+  border-color: var(--accent-strong);
 }
 .mini-item.active {
-  border-color: oklch(56% 0.16 210 / 30%);
+  border-color: var(--accent-line);
   background: var(--accent-bg);
   color: var(--accent);
   font-weight: 600;

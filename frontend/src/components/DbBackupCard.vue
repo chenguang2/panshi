@@ -1898,7 +1898,7 @@ defineExpose({ onHistoryExpand })
   gap: 4px;
   height: 30px;
   padding: 0 10px;
-  border: 1px solid oklch(55% 0.18 28 / 35%);
+  border: 1px solid var(--danger-line);
   background: transparent;
   color: var(--danger);
   border-radius: var(--radius-md);
@@ -1908,7 +1908,7 @@ defineExpose({ onHistoryExpand })
   white-space: nowrap;
 }
 .bk-danger-outline:hover {
-  background: oklch(55% 0.18 28 / 8%);
+  background: var(--danger-bg);
 }
 .bk-danger-outline:disabled {
   opacity: 0.45;
@@ -2015,7 +2015,7 @@ defineExpose({ onHistoryExpand })
   gap: 8px;
   margin-top: 10px;
   padding: 9px 14px;
-  border: 1px solid oklch(56% 0.16 210 / 25%);
+  border: 1px solid var(--accent-mid);
   background: var(--accent-bg);
   border-radius: var(--radius-md);
   font-size: 12.5px;
@@ -2106,11 +2106,11 @@ defineExpose({ onHistoryExpand })
   flex-shrink: 0;
 }
 .bk-hdot.ok {
-  background: oklch(55% 0.15 145);
+  background: var(--success);
 }
 .bk-hdot.bad,
 .bk-hdot.fail {
-  background: oklch(55% 0.18 28);
+  background: var(--danger);
 }
 .bk-hdot.idle,
 .bk-hdot.none {
@@ -2133,13 +2133,13 @@ defineExpose({ onHistoryExpand })
 }
 .dbb-target-testbar.ok {
   color: var(--success);
-  background: oklch(55% 0.15 145 / 8%);
-  border: 1px solid oklch(55% 0.15 145 / 25%);
+  background: var(--success-bg);
+  border: 1px solid var(--success-line);
 }
 .dbb-target-testbar.fail {
   color: var(--danger);
-  background: oklch(55% 0.18 28 / 8%);
-  border: 1px solid oklch(55% 0.18 28 / 25%);
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-line);
 }
 .bk-table-hint {
   margin-top: 10px;
@@ -2404,8 +2404,8 @@ defineExpose({ onHistoryExpand })
 .hist-error-detail {
   margin: 0;
   padding: 8px 12px;
-  background: oklch(55% 0.18 28 / 6%);
-  border: 1px solid oklch(55% 0.18 28 / 20%);
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-line);
   border-radius: var(--radius-md);
   font-size: 11.5px;
   font-family: var(--font-mono);
@@ -2553,9 +2553,9 @@ defineExpose({ onHistoryExpand })
 }
 .dbb-drawer-error {
   padding: 8px 12px;
-  border: 1px solid oklch(55% 0.18 28 / 35%);
+  border: 1px solid var(--danger-line);
   border-radius: var(--radius-md, 6px);
-  background: oklch(55% 0.18 28 / 6%);
+  background: var(--danger-bg);
   color: var(--danger);
   font-size: 12px;
 }
@@ -2566,13 +2566,13 @@ defineExpose({ onHistoryExpand })
   font-family: var(--font-mono);
 }
 .dbb-drawer-testbar.ok {
-  border: 1px solid oklch(55% 0.15 145 / 35%);
-  background: oklch(55% 0.15 145 / 6%);
+  border: 1px solid var(--success-line);
+  background: var(--success-bg);
   color: var(--success);
 }
 .dbb-drawer-testbar.fail {
-  border: 1px solid oklch(55% 0.18 28 / 35%);
-  background: oklch(55% 0.18 28 / 6%);
+  border: 1px solid var(--danger-line);
+  background: var(--danger-bg);
   color: var(--danger);
 }
 
@@ -2605,9 +2605,9 @@ defineExpose({ onHistoryExpand })
   flex: 1 1 100%;
   margin: 2px 0 0;
   padding: 8px 12px;
-  border: 1px solid oklch(55% 0.18 28 / 25%);
+  border: 1px solid var(--danger-line);
   border-radius: 6px;
-  background: oklch(55% 0.18 28 / 5%);
+  background: var(--danger-bg);
   font-size: 12px;
   color: var(--danger);
   white-space: pre-wrap;

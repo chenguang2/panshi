@@ -69,7 +69,7 @@ const dateText = computed(() => formatPublishDateTime(props.publishedAt ?? null)
 }
 .ps-published {
   color: var(--success);
-  background: oklch(55% 0.15 145 / 12%);
+  background: var(--success-bg);
 }
 .ps-unpublished {
   color: var(--muted);
@@ -82,7 +82,7 @@ const dateText = computed(() => formatPublishDateTime(props.publishedAt ?? null)
 }
 .ps-partial {
   color: var(--danger);
-  background: oklch(55% 0.18 28 / 12%);
+  background: var(--danger-bg);
   font-family: var(--font-body);
 }
 .ps-date {

@@ -1267,7 +1267,7 @@ async function pasteFromClipboard(setter: (text: string) => void, evt?: Event): 
 }
 
 .tb-tool:hover {
-  background: oklch(56% 0.16 210 / 8%);
+  background: var(--accent-faint);
   color: var(--accent);
 }
 
@@ -1355,7 +1355,7 @@ async function pasteFromClipboard(setter: (text: string) => void, evt?: Event): 
   flex-shrink: 0;
 }
 .tb-btn-help:hover {
-  background: oklch(56% 0.16 210 / 18%);
+  background: var(--accent-mid);
 }
 
 .tb-btn-ghost {
@@ -1375,7 +1375,7 @@ async function pasteFromClipboard(setter: (text: string) => void, evt?: Event): 
 }
 .tb-btn-ghost:hover {
   color: var(--accent);
-  border-color: oklch(56% 0.16 210 / 45%);
+  border-color: var(--accent-strong);
   background: var(--accent-bg);
 }
 
@@ -1396,8 +1396,8 @@ async function pasteFromClipboard(setter: (text: string) => void, evt?: Event): 
 }
 .tb-btn-clear:hover {
   color: var(--danger);
-  border-color: oklch(55% 0.18 28 / 45%);
-  background: oklch(55% 0.18 28 / 8%);
+  border-color: var(--danger-line);
+  background: var(--danger-bg);
 }
 
 /* 双栏对转 */
@@ -1493,7 +1493,7 @@ async function pasteFromClipboard(setter: (text: string) => void, evt?: Event): 
 }
 .tb-mini:hover {
   color: var(--accent);
-  border-color: oklch(56% 0.16 210 / 45%);
+  border-color: var(--accent-strong);
   background: var(--accent-bg);
 }
 
@@ -1542,7 +1542,7 @@ async function pasteFromClipboard(setter: (text: string) => void, evt?: Event): 
 }
 
 .tb-rg.rg-hl {
-  background: oklch(56% 0.16 210 / 6%);
+  background: var(--accent-faint);
 }
 .tb-rg.rg-hl .rg-k {
   color: var(--accent);
@@ -1595,12 +1595,12 @@ async function pasteFromClipboard(setter: (text: string) => void, evt?: Event): 
 }
 
 .exp-tag.is-expired {
-  background: oklch(55% 0.18 28 / 12%);
+  background: var(--danger-bg);
   color: var(--danger);
 }
 
 .exp-tag.is-alive {
-  background: oklch(55% 0.15 145 / 12%);
+  background: var(--success-bg);
   color: var(--success);
 }
 
@@ -1793,8 +1793,8 @@ async function pasteFromClipboard(setter: (text: string) => void, evt?: Event): 
 .diff-error {
   margin-top: 12px;
   padding: 8px 12px;
-  background: oklch(55% 0.18 28 / 8%);
-  border: 1px solid oklch(55% 0.18 28 / 25%);
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-line);
   border-radius: 6px;
   color: var(--danger);
   font-size: 13px;
@@ -1827,7 +1827,7 @@ async function pasteFromClipboard(setter: (text: string) => void, evt?: Event): 
 }
 .diff-result-box .dl-added {
   color: var(--success);
-  background: oklch(55% 0.15 145 / 12%);
+  background: var(--success-bg);
 }
 .diff-result-box .dl-added::before {
   content: '+ ';
@@ -1835,7 +1835,7 @@ async function pasteFromClipboard(setter: (text: string) => void, evt?: Event): 
 }
 .diff-result-box .dl-removed {
   color: var(--danger);
-  background: oklch(55% 0.18 28 / 10%);
+  background: var(--danger-bg);
 }
 .diff-result-box .dl-removed::before {
   content: '- ';

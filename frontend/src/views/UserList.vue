@@ -1482,7 +1482,7 @@ onMounted(() => {
   color: var(--muted);
 }
 .perm-tag.active {
-  border-color: oklch(56% 0.16 210 / 25%);
+  border-color: var(--accent-mid);
   background: var(--accent-bg);
   color: var(--accent);
 }

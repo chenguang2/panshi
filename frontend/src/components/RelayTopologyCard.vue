@@ -811,7 +811,7 @@ function emitNodeBoxClick(e: MouseEvent) {
 }
 .node.editable:hover {
   border-color: var(--accent);
-  box-shadow: 0 2px 10px oklch(56% 0.16 210 / 18%);
+  box-shadow: 0 2px 10px var(--accent-mid);
 }
 .node.editable .pencil {
   position: absolute;
@@ -1002,7 +1002,7 @@ function emitNodeBoxClick(e: MouseEvent) {
 }
 .cluster-card:hover {
   border-color: var(--accent);
-  box-shadow: 0 2px 10px oklch(56% 0.16 210 / 18%);
+  box-shadow: 0 2px 10px var(--accent-mid);
 }
 .cc-head {
   display: flex;

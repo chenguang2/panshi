@@ -46,8 +46,8 @@
             style="
               margin-bottom: 12px;
               padding: 10px 14px;
-              background: oklch(55% 0.18 28 / 8%);
-              border: 1px solid oklch(55% 0.18 28 / 25%);
+              background: var(--danger-bg);
+              border: 1px solid var(--danger-line);
               border-radius: 6px;
               color: var(--danger);
               font-size: 13px;
@@ -86,7 +86,7 @@
                     <div v-else class="result-badge result-fail">❌ 安装失败 (rc: {{ result.rc }})</div>
                   </div>
                   <div v-else style="margin-bottom: 12px">
-                    <div class="result-badge" style="background: oklch(56% 0.16 210 / 10%); color: var(--accent)">
+                    <div class="result-badge" style="background: var(--accent-bg); color: var(--accent)">
                       ⏳ 安装中...
                     </div>
                   </div>
@@ -479,12 +479,12 @@ async function copyAll() {
   border: 1px solid;
 }
 .card-success {
-  background: oklch(55% 0.15 145 / 8%);
-  border-color: oklch(55% 0.15 145 / 25%);
+  background: var(--success-bg);
+  border-color: var(--success-line);
 }
 .card-fail {
-  background: oklch(55% 0.18 28 / 8%);
-  border-color: oklch(55% 0.18 28 / 25%);
+  background: var(--danger-bg);
+  border-color: var(--danger-line);
 }
 .card-warn {
   background: oklch(65% 0.15 85 / 8%);
@@ -537,9 +537,9 @@ async function copyAll() {
 .ner-empty-state {
   color: var(--danger);
   padding: 8px;
-  background: oklch(55% 0.18 28 / 8%);
+  background: var(--danger-bg);
   border-radius: 4px;
-  border: 1px solid oklch(55% 0.18 28 / 25%);
+  border: 1px solid var(--danger-line);
 }
 .ner-empty-title {
   font-weight: 500;
