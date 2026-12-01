@@ -81,9 +81,10 @@ limits:
   static_zip_max_mb: 32
 # 外观基线（modal-universal-redesign）：部署级视觉选项，每实例一值，mtime 热加载
 # （前端页面刷新生效）。modal_header：通用弹窗头部形态——tint = 淡 accent 底（默认），
-# solid = 品牌色实底。未配置整个命名空间或单个 key 时回落默认值。
+# solid = 品牌色实底，white = 白底深字（原「方案 B 现代标准升级」头部）。
+# 未配置整个命名空间或单个 key 时回落默认值。
 appearance:
-  modal_header: solid
+  modal_header: white
   # 品牌色相预设（accent-preset-theme）：cyan（标准青·默认）/ cyan-deep（深青）/
   # cyan-mist（浅蓝青）。前端经 /system/features 读取后同步切换自绘组件（CSS 变量）
   # 与 antd 原生组件主色；派生档（描边线/淡底等）自动跟随。

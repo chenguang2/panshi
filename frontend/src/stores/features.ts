@@ -24,8 +24,8 @@ export const BRANDING_DEFAULTS: BrandingConfig = {
 
 /** 外观基线（modal-universal-redesign）：features.yaml `appearance` 命名空间透出。 */
 export interface AppearanceConfig {
-  /** 通用弹窗头部形态：tint = 淡 accent 底（默认） / solid = 品牌色实底 */
-  modal_header: 'tint' | 'solid'
+  /** 通用弹窗头部形态：tint = 淡 accent 底（默认） / solid = 品牌色实底 / white = 白底深字 */
+  modal_header: 'tint' | 'solid' | 'white'
   /** 品牌色相预设（accent-preset-theme）：cyan（默认）/ cyan-deep / cyan-mist */
   accent: string
 }
@@ -69,19 +69,22 @@ export const useFeaturesStore = defineStore('features', () => {
 
   /**
    * 应用 appearance 载荷（modal-universal-redesign）：非法值回落默认 tint（合并语义，
-   * 对齐后端 _validate_appearance）；modal_header=solid 时给根元素挂 modal-header-solid
-   * 类，style.css 品牌实底头部形态由该类驱动（基座 = tint 淡底）。visibilitychange 触发
+   * 对齐后端 _validate_appearance）；根类驱动：solid → modal-header-solid、white →
+   * modal-header-white（白底），tint 无类（基座）。visibilitychange 触发
    * 的 reload 也经此单点切换（yaml 热改后切窗口回来即生效，与 branding 热加载同语义）。
    */
   function applyAppearance(raw: unknown): void {
     const a = (raw ?? {}) as Partial<AppearanceConfig>
+    const mh =
+      a.modal_header === 'solid' || a.modal_header === 'white' ? a.modal_header : APPEARANCE_DEFAULTS.modal_header
     appearance.value = {
-      modal_header: a.modal_header === 'solid' ? 'solid' : APPEARANCE_DEFAULTS.modal_header,
+      modal_header: mh,
       accent: a.accent && ACCENT_PRESETS[a.accent] ? a.accent : APPEARANCE_DEFAULTS.accent,
     }
-    document.documentElement.classList.toggle('modal-header-solid', appearance.value.modal_header === 'solid')
-    // 色相预设（accent-preset-theme）：默认 cyan 无类，非默认挂 accent-<name>（theme.css 预设块驱动 CSS 变量）
     const root = document.documentElement.classList
+    root.toggle('modal-header-solid', mh === 'solid')
+    root.toggle('modal-header-white', mh === 'white')
+    // 色相预设（accent-preset-theme）：默认 cyan 无类，非默认挂 accent-<name>（theme.css 预设块驱动 CSS 变量）
     root.toggle('accent-cyan-deep', appearance.value.accent === 'cyan-deep')
     root.toggle('accent-cyan-mist', appearance.value.accent === 'cyan-mist')
   }
