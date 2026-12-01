@@ -21,6 +21,16 @@ export const BRANDING_DEFAULTS: BrandingConfig = {
   version: 'v1.0',
 }
 
+/** 外观基线（modal-universal-redesign）：features.yaml `appearance` 命名空间透出。 */
+export interface AppearanceConfig {
+  /** 通用弹窗头部形态：solid = 品牌色实底（默认） / tint = 淡 accent 底 */
+  modal_header: 'solid' | 'tint'
+}
+
+export const APPEARANCE_DEFAULTS: AppearanceConfig = {
+  modal_header: 'tint',
+}
+
 export const useFeaturesStore = defineStore('features', () => {
   const features = ref<Record<string, boolean>>({})
   const enabledPlugins = ref<string[]>([])
@@ -33,6 +43,8 @@ export const useFeaturesStore = defineStore('features', () => {
   const limits = ref<Record<string, number>>({})
   /** 品牌信息（branding-configuration）：登录页主品牌/页脚、侧边栏文案与版本徽标消费 */
   const branding = ref<BrandingConfig>({ ...BRANDING_DEFAULTS })
+  /** 部署级外观基线（modal-universal-redesign）：modal 头部形态等 */
+  const appearance = ref<AppearanceConfig>({ ...APPEARANCE_DEFAULTS })
   const loaded = ref(false)
 
   /**
@@ -51,6 +63,20 @@ export const useFeaturesStore = defineStore('features', () => {
     document.title = branding.value.system_name
   }
 
+  /**
+   * 应用 appearance 载荷（modal-universal-redesign）：非法值回落默认 tint（合并语义，
+   * 对齐后端 _validate_appearance）；modal_header=solid 时给根元素挂 modal-header-solid
+   * 类，style.css 品牌实底头部形态由该类驱动（基座 = tint 淡底）。visibilitychange 触发
+   * 的 reload 也经此单点切换（yaml 热改后切窗口回来即生效，与 branding 热加载同语义）。
+   */
+  function applyAppearance(raw: unknown): void {
+    const a = (raw ?? {}) as Partial<AppearanceConfig>
+    appearance.value = {
+      modal_header: a.modal_header === 'solid' ? 'solid' : APPEARANCE_DEFAULTS.modal_header,
+    }
+    document.documentElement.classList.toggle('modal-header-solid', appearance.value.modal_header === 'solid')
+  }
+
   async function fetchAndApply(): Promise<void> {
     const res = await api.get('/system/features')
     features.value = res.data.features || {}
@@ -60,6 +86,7 @@ export const useFeaturesStore = defineStore('features', () => {
     concurrency.value = res.data.concurrency || {}
     limits.value = res.data.limits || {}
     applyBranding(res.data.branding)
+    applyAppearance(res.data.appearance)
     loaded.value = true
   }
 
@@ -108,6 +135,7 @@ export const useFeaturesStore = defineStore('features', () => {
     concurrency,
     limits,
     branding,
+    appearance,
     loaded,
     load,
     reload,

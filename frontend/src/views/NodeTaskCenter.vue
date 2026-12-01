@@ -504,7 +504,7 @@
       </div>
 
       <div class="modal-overlay" :style="{ display: createVisible ? 'flex' : 'none' }">
-        <div class="modal modal-wide" style="max-width: 640px">
+        <div class="modal m-lg">
           <div class="modal-header">
             <h2>创建节点任务</h2>
             <button class="modal-close" @click="createVisible = false">&times;</button>

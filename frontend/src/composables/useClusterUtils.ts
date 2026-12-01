@@ -170,6 +170,8 @@ export function showDeleteConfirm(opts: {
   subsetConsequence?: string
   /** 纯数据库资源删除（CA 根证书等仅存 DB 的资源）：隐藏「Edge 节点」勾选与节点清单，scope 只剩「数据库」（CA 根证书仅保存数据库，2026-11-20 用户裁决） */
   dbOnly?: boolean
+  /** 头部元信息 chips（modal-universal-redesign J 语言）：覆盖默认后果 chips（不可撤销/审计保留）；空数组=不渲染 */
+  metaChips?: { label: string; warn?: boolean }[]
 }) {
   let deleteDb = false
   let deleteEdge = false
@@ -410,6 +412,8 @@ export function showDeleteConfirm(opts: {
         okText: '确认删除',
         okDanger: true,
         okDisabled,
+        // 默认后果 chips（modal-universal-redesign J 语言）：调用方可用 metaChips 覆盖为域语义
+        metaChips: opts.metaChips || [{ label: '不可撤销', warn: true }, { label: '审计 · 保留' }],
         onOk: () => {
           opts.onOk(deleteDb, deleteEdge, Array.from(selectedNodeIds))
           close()
@@ -553,6 +557,8 @@ export function showNodeDeleteConfirm(opts: {
       width: 520,
       okText: '确认删除',
       okDanger: true,
+      // 默认后果 chips（modal-universal-redesign J 语言）
+      metaChips: [{ label: '不可恢复', warn: true }, { label: '白名单 · 下次发布移除' }],
       onOk: () => {
         opts.onOk(true, false, [])
         close()
@@ -1293,6 +1299,8 @@ export function showNameConfirm(opts: {
   title: string
   expectedName: string
   confirmText?: string
+  /** 头部元信息 chips（modal-universal-redesign）：调用方按语义声明（如「不可撤销」），不传不渲染 */
+  metaChips?: { label: string; warn?: boolean }[]
   onConfirm: () => void | Promise<void>
 }) {
   let confirmed = false
@@ -1312,6 +1320,7 @@ export function showNameConfirm(opts: {
         okText: opts.confirmText || '确认删除',
         okDanger: true,
         okDisabled: !confirmed,
+        metaChips: opts.metaChips,
         onOk: async () => {
           if (!confirmed) return
           closeModal()

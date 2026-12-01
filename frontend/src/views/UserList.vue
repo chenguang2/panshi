@@ -375,6 +375,11 @@
       <div class="modal" style="max-width: 420px">
         <div class="modal-header">
           <h2>删除用户</h2>
+          <!-- 元信息 chips（modal-universal-redesign）：危险确认头部承载后果语义 -->
+          <div class="modal-meta">
+            <span class="chip warn">登录态 · 立即失效</span>
+            <span class="chip">审计 · 保留</span>
+          </div>
           <button class="modal-close" @click="deleteConfirm.visible = false">&times;</button>
         </div>
         <div class="modal-body">
@@ -1136,9 +1141,6 @@ onMounted(() => {
   max-height: 80vh;
   display: flex;
   flex-direction: column;
-}
-.modal-wide {
-  max-width: 700px;
 }
 .picker-modal {
   max-width: 640px;

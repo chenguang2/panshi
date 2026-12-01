@@ -8,8 +8,8 @@
 <style>
 /* —— 本页专属解剖：通用 Modal 定稿形态预览 ——
    = 方案 B 底座（frosted 遮罩 / fade+scale 动效 / 分层软阴影 / 尺寸四档）
-   + 白头部加品牌色（左缘 3px accent 竖条签名）
-   + J 双栏元信息 chips（右侧竖排 mono，表单=作用对象 / 危险=后果）。
+   + 头部淡 accent 底（默认 tint；品牌色实底为部署可选 solid）
+   + J 双栏元信息 chips（右侧水平 mono，表单=作用对象 / 危险=后果）。
    定稿后这些覆盖即产品 style.css 共享壳的改造清单。 */
 
 /* ── 底座：遮罩 frosted ── */
@@ -31,9 +31,9 @@
   .modal-overlay .modal { transform: none; transition: opacity 0.15s ease; }
 }
 
-/* ── 头部：品牌色实底（accent）+ 白字标题/描述 + 右侧元信息 chips ── */
+/* ── 头部：淡 accent 底（默认 tint）+ 标题/描述 + 右侧元信息 chips ── */
 .modal-overlay .modal-header {
-  background: var(--accent);
+  background: var(--accent-bg);
   padding: 14px 20px;
   position: relative;
   align-items: flex-start;
@@ -43,8 +43,8 @@
 .modal-overlay .modal-header h2 { font-size: 15px; color: #fff; }
 .modal-header .modal-desc { margin: 3px 0 0; font-size: 12px; color: oklch(100% 0 0 / 72%); line-height: 1.5; }
 .modal-header .ht { flex: 1; min-width: 0; }
-/* 元信息 chips（J）：右侧竖排 mono；实底上用白描边半透明 */
-.modal-header .meta { display: flex; flex-direction: column; gap: 5px; align-items: flex-end; margin-left: auto; flex-shrink: 0; }
+/* 元信息 chips（J）：右侧水平 mono（与产品共享层同语言） */
+.modal-header .meta { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 5px 8px; margin-left: auto; flex-shrink: 0; }
 .modal-header .meta .chip {
   font-family: var(--font-mono); font-size: 10.5px; color: #fff;
   border: 1px solid oklch(100% 0 0 / 30%); background: oklch(100% 0 0 / 12%);
@@ -123,7 +123,7 @@ table.tok code { font-family: var(--font-mono); font-size: 11px; background: var
 
 <div class="spec-head"><h1>通用 Modal 规范</h1><span class="tagline">B 底座 + 品牌色头部 + 元信息 chips · 磐石 Gateway 方案 C 基线</span></div>
 <p class="spec-sub">
-  定稿组合：方案 B 底座（遮罩 45%+blur(2px) frosted · fade+scale 220ms 进场 · 分层软阴影 · 尺寸四档递增）+ <b>品牌色实底头部</b>（accent 白字标题/描述）+ J 双栏元信息 chips（右侧竖排 mono：表单弹窗放<b>作用对象</b>，危险确认放<b>后果</b>）。本页即定稿预览；下方附头部背景的两个备选小样（淡底 / 白底+竖条），可微调后落定。
+  定稿组合：方案 B 底座（遮罩 45%+blur(2px) frosted · fade+scale 220ms 进场 · 分层软阴影 · 尺寸四档递增）+ <b>淡 accent 底头部</b>（默认 tint；品牌色实底为部署可选）+ J 双栏元信息 chips（右侧水平 mono：表单弹窗放<b>作用对象</b>，危险确认放<b>后果</b>）。本页即定稿预览；下方附头部背景的三选一小样，可微调后落定。
 </p>
 
 <div class="spec-card">
@@ -134,32 +134,32 @@ table.tok code { font-family: var(--font-mono); font-size: 11px; background: var
       <tr><td>遮罩</td><td><code>oklch(0% 0 0 / 45%)</code> + <code>backdrop-filter: blur(2px)</code></td><td>压暗 + frosted；点遮罩可关（危险确认类 <code>data-static</code> 不关）</td></tr>
       <tr><td>动效</td><td>进场 <code>fade + translateY(8px) scale(.98)</code> · 220ms <code>cubic-bezier(0.16,1,0.3,1)</code>；退场 150ms 反向</td><td><code>prefers-reduced-motion: reduce</code> → 仅 150ms 淡入</td></tr>
       <tr><td>阴影</td><td><code>0 4px 10px -2px / 8%</code> + <code>0 24px 56px -12px / 30%</code></td><td>近影 + 远景两层软阴影</td></tr>
-      <tr><td>头部</td><td>品牌色实底（<code>var(--accent)</code>）· 白字标题 <code>15px/600</code> + 描述 <code>白 72%</code> · 右侧元信息 chips（mono 10.5px，白描边半透明）</td><td>头部即品牌位；chips 表单弹窗=作用对象、危险确认=后果（白描边加重底）；× 白 75%</td></tr>
+      <tr><td>头部</td><td>淡 accent 底（<code>var(--accent-bg)</code>，默认 tint）· 标题 <code>15px/600</code> + 描述 <code>12px muted</code> · 右侧元信息 chips（mono 10.5px，<b>水平排列</b>右对齐 + wrap 兜底，描边 muted）</td><td>头部淡蓝底精修回归；chips 表单弹窗=作用对象、危险确认=后果（warn 红描边）；× 28×28 muted</td></tr>
       <tr><td>身体</td><td><code>--bg</code> 灰底 · 20px 内距 · 内滚动</td><td>不变：白底输入框在灰底上自然分层（现状刻意设计，保留）</td></tr>
       <tr><td>尾部</td><td>白底 · 左说明位 + 右「取消 → 主钮」</td><td>无说明时纯右对齐；主钮文案说清动作</td></tr>
       <tr><td>尺寸档</td><td><code>sm 420</code> / <code>md 600</code> / <code>lg 800</code> / <code>xl 1000</code></td><td>递增按方案 B；消灭 640/700 内联漂移（3 处 scoped 覆盖退役）</td></tr>
-      <tr><td>危险变体</td><td>header 恒品牌色（不随语义变红）；后果由 <code>warn chips</code>（白描边重底）+ footer 红色说明 + 红实底主钮承载</td><td>红语义集中在动作与文字，避免品牌位变色</td></tr>
+      <tr><td>危险变体</td><td>后果由 <code>warn chips</code>（红描边）+ footer 红色说明 + 红实底主钮承载</td><td>头部形态不随语义变色；实底/淡底由部署配置选择</td></tr>
       <tr><td>可访问性</td><td><code>aria-labelledby/describedby</code> · 焦点陷阱 · Esc 关闭 · 静态遮罩选项</td><td>参照 WAI-APG dialog 模式</td></tr>
     </table>
   </div>
 </div>
 
 <div class="spec-card">
-  <h3>头部背景三选一 <span class="mini">已选「实底品牌色」；三个小样均含 chips 实际观感，可切换落定</span></h3>
+  <h3>头部背景三选一 <span class="mini">已选「淡 accent 底」（默认 tint）；三个小样均含 chips 实际观感，可切换落定</span></h3>
   <div class="bd">
     <div class="sig-row">
       <div class="sig-item on">
-        <div class="sig-tag">① 实底品牌色（本页演示采用）</div>
-        <div class="sig-head-demo" style="background:var(--accent)">
-          <div><div class="t" style="color:#fff">添加节点</div><div style="font-size:11px;color:oklch(100% 0 0 / 72%);margin-top:2px">登记 Edge 网关节点并纳入集群管理</div></div>
-          <span class="x" style="color:oklch(100% 0 0 / 75%)">×</span>
-        </div>
-      </div>
-      <div class="sig-item">
-        <div class="sig-tag">② 淡 accent 底（原淡蓝头精修版）</div>
+        <div class="sig-tag">① 淡 accent 底（本页演示采用 · 默认 tint）</div>
         <div class="sig-head-demo" style="background:var(--accent-bg)">
           <div><div class="t">添加节点</div><div style="font-size:11px;color:var(--muted);margin-top:2px">登记 Edge 网关节点并纳入集群管理</div></div>
           <span class="x">×</span>
+        </div>
+      </div>
+      <div class="sig-item">
+        <div class="sig-tag">② 实底品牌色（部署可选 solid）</div>
+        <div class="sig-head-demo" style="background:var(--accent)">
+          <div><div class="t" style="color:#fff">添加节点</div><div style="font-size:11px;color:oklch(100% 0 0 / 72%);margin-top:2px">登记 Edge 网关节点并纳入集群管理</div></div>
+          <span class="x" style="color:oklch(100% 0 0 / 75%)">×</span>
         </div>
       </div>
       <div class="sig-item">

@@ -205,29 +205,39 @@
         </p>
       </template>
     </a-drawer>
-    <!-- 归档清理弹窗（视图级内联，先存档后删除 + tombstone 审计） -->
+    <!-- 归档清理弹窗（modal-universal-redesign：标准四件套壳归一，旧 card 结构退役；
+         危险确认形态 = footer 左侧 danger 说明 + 红实底主钮） -->
     <div v-if="archiveOpen" class="modal-overlay" @click.self="archiveOpen = false">
-      <div class="modal-card">
-        <div class="modal-title">归档清理审计日志</div>
-        <p class="modal-desc">
-          先将截止日期之前的记录导出为 CSV 存档（服务端留存于 data/archives/ 并提供下载），随后从库中删除，
-          并自动写入一条归档审计记录。删除不可撤销，请谨慎选择截止日期。
-        </p>
-        <div class="modal-row">
-          <span class="k">截止日期</span>
-          <a-date-picker v-model:value="archiveDate" placeholder="选择日期" style="width: 160px" />
+      <div class="modal m-sm">
+        <div class="modal-header">
+          <div class="ht">
+            <h2>归档清理审计日志</h2>
+            <p class="modal-desc">删除不可撤销，请谨慎选择截止日期。</p>
+          </div>
+          <button class="modal-close" @click="archiveOpen = false">&times;</button>
         </div>
-        <p v-if="archivePreview" class="modal-preview">
-          <template v-if="archivePreview.count > 0">
-            将归档 <b>{{ archivePreview.count }}</b> 条
-            <template v-if="archivePreview.oldest">
-              （{{ formatDateTimeDash(archivePreview.oldest) }} ~
-              {{ formatDateTimeDash(archivePreview.newest || '') }}）
+        <div class="modal-body">
+          <p style="font-size: 12.5px; color: var(--muted); line-height: 1.65; margin: 0 0 12px">
+            先将截止日期之前的记录导出为 CSV 存档（服务端留存于 data/archives/ 并提供下载），随后从库中删除，
+            并自动写入一条归档审计记录。
+          </p>
+          <div class="modal-row">
+            <span class="k">截止日期</span>
+            <a-date-picker v-model:value="archiveDate" placeholder="选择日期" style="width: 160px" />
+          </div>
+          <p v-if="archivePreview" class="modal-preview">
+            <template v-if="archivePreview.count > 0">
+              将归档 <b>{{ archivePreview.count }}</b> 条
+              <template v-if="archivePreview.oldest">
+                （{{ formatDateTimeDash(archivePreview.oldest) }} ~
+                {{ formatDateTimeDash(archivePreview.newest || '') }}）
+              </template>
             </template>
-          </template>
-          <template v-else>该日期之前没有可归档的记录</template>
-        </p>
-        <div class="modal-actions">
+            <template v-else>该日期之前没有可归档的记录</template>
+          </p>
+        </div>
+        <div class="modal-footer">
+          <span class="foot-note danger">删除不可撤销</span>
           <button class="btn btn-ghost" @click="archiveOpen = false">取消</button>
           <button
             class="btn btn-primary"
@@ -779,28 +789,6 @@ onMounted(async () => {
   z-index: 1000;
 }
 
-.modal-card {
-  width: 440px;
-  max-width: calc(100vw - 48px);
-  background: var(--surface);
-  border-radius: var(--radius-lg);
-  padding: 20px 22px;
-  box-shadow: var(--shadow-lg, 0 8px 30px rgba(0, 0, 0, 0.2));
-}
-
-.modal-title {
-  font-size: 16px;
-  font-weight: 600;
-  margin-bottom: 10px;
-}
-
-.modal-desc {
-  font-size: 12.5px;
-  color: var(--muted);
-  line-height: 1.6;
-  margin-bottom: 14px;
-}
-
 .modal-row {
   display: flex;
   align-items: center;
@@ -817,12 +805,6 @@ onMounted(async () => {
 .modal-preview {
   font-size: 13px;
   margin-bottom: 14px;
-}
-
-.modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
 }
 
 .archive-hint {

@@ -282,7 +282,7 @@
     <!-- View Drawer -->
     <Teleport to="body">
       <div class="modal-overlay" :style="{ display: viewVisible ? 'flex' : 'none' }">
-        <div class="modal" style="max-width: 640px">
+        <div class="modal m-lg">
           <div class="modal-header">
             <h2>查看 DNS 代理路由 - {{ viewingRoute?.name }}</h2>
             <button class="modal-close" @click="viewVisible = false">&times;</button>

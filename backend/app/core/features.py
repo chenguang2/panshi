@@ -87,6 +87,23 @@ LIMIT_RANGES: dict[str, tuple[int, int]] = {
     "static_zip_max_mb": (1, 2048),
 }
 
+# 外观命名空间（modal-universal-redesign）：部署级外观基线，每实例一值。
+# 语义与 branding 同构：未知键 / 非映射 / 枚举外值 → 启动报错退出；
+# 未配置 → 校验阶段回写缺省值（GET /system/features 恒定透出完整键集）。
+# modal_header：通用弹窗头部形态——solid = 品牌色实底（默认），tint = 淡 accent 底。
+# 前端启动经 /system/features 读取后挂 html.modal-header-tint 根类（页面刷新生效）。
+KNOWN_APPEARANCE_KEYS: frozenset[str] = frozenset({
+    "modal_header",
+})
+
+APPEARANCE_DEFAULTS: dict[str, str] = {
+    "modal_header": "tint",
+}
+
+APPEARANCE_ENUMS: dict[str, frozenset[str]] = {
+    "modal_header": frozenset({"solid", "tint"}),
+}
+
 # ── Module-level cache with mtime-based invalidation ──────────────────
 _features: dict | None = None
 _features_mtime: float = 0.0
@@ -198,6 +215,7 @@ def load_features(path: str = "features.yaml") -> dict:
             "enabled_plugins": [],
             "branding": dict(BRANDING_DEFAULTS),
             "limits": dict(LIMIT_DEFAULTS),
+            "appearance": dict(APPEARANCE_DEFAULTS),
         }
         _features_mtime = 0.0
         return _features
@@ -212,6 +230,7 @@ def load_features(path: str = "features.yaml") -> dict:
     _validate_concurrency(raw)
     _validate_branding(raw)
     _validate_limits(raw)
+    _validate_appearance(raw)
     _features = raw  # type: ignore[assignment]
     try:
         _features_mtime = p.stat().st_mtime
@@ -389,3 +408,46 @@ def _validate_limits(config: dict) -> None:
     merged = dict(LIMIT_DEFAULTS)
     merged.update(limits)
     config["limits"] = merged
+
+
+def _validate_appearance(config: dict) -> None:
+    """Validate the ``appearance`` namespace; prints error and exits on failure.
+
+    modal-universal-redesign：部署级外观基线（与 branding 同构）。未配置 → 整组回落
+    默认值（solid）；部分配置 → 缺失键补默认；未知键 / 非映射 / 枚举外值 → 报错退出。
+    校验通过后将合并结果写回 config，GET /system/features 由此透出完整键集。
+    """
+    appearance = config.get("appearance")
+    if appearance is None:
+        config["appearance"] = dict(APPEARANCE_DEFAULTS)
+        return
+    if not isinstance(appearance, dict):
+        print(
+            "错误: features.yaml 中 'appearance' 必须是映射（字典），"
+            f" 当前值: {appearance} (类型: {type(appearance).__name__})",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
+    unknown = [k for k in appearance if k not in KNOWN_APPEARANCE_KEYS]
+    if unknown:
+        print(
+            f"错误: features.yaml 包含未知外观配置项 {unknown}。"
+            f" 允许的配置项: {sorted(KNOWN_APPEARANCE_KEYS)}",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
+    for key, val in appearance.items():
+        if not isinstance(val, str) or val not in APPEARANCE_ENUMS[key]:
+            allowed = "/".join(sorted(APPEARANCE_ENUMS[key]))
+            print(
+                f"错误: features.yaml 中 'appearance.{key}' 必须是 {allowed} 之一，"
+                f" 当前值: {val} (类型: {type(val).__name__})",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+
+    merged = dict(APPEARANCE_DEFAULTS)
+    merged.update(appearance)
+    config["appearance"] = merged
