@@ -715,6 +715,8 @@ select.form-input {
   padding: 14px 20px;
   background: var(--accent-bg);
   border-bottom: 1px solid var(--border);
+  /* 顶部圆角随弹窗轮廓：实底/淡底头部都填充顶端，方角会顶出圆角弹窗（solid 模式最明显） */
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 }
 /* 多行头部（描述/chips 存在）时元信息列与描述顶对齐 */
 .modal-overlay .modal-header:has(.modal-desc),
