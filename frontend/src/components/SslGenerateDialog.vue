@@ -2,7 +2,13 @@
   <div class="modal-overlay" :style="{ display: visible ? 'flex' : 'none' }">
     <div class="modal modal-wide" style="max-width: 680px">
       <div class="modal-header">
-        <h2>生成证书</h2>
+        <div class="ht">
+          <h2>生成证书</h2>
+          <p class="modal-desc">为集群生成服务器证书（自签或 CA 签发），发布后绑定 Edge 域名</p>
+        </div>
+        <div v-if="headerChips.length" class="modal-meta">
+          <span v-for="c in headerChips" :key="c.label" class="chip">{{ c.label }}</span>
+        </div>
         <button class="modal-close" @click="handleClose">&times;</button>
       </div>
 
@@ -401,6 +407,11 @@ const emit = defineEmits<{
 const dnsInputRef = ref<HTMLInputElement | null>(null)
 const ipInputRef = ref<HTMLInputElement | null>(null)
 
+// 头部元信息 chips（modal-universal-redesign J 语言）：作用对象=所选集群，选集群后显示
+const headerChips = computed(() => {
+  const c = props.clusters.find((x) => String(x.id) === String(form.cluster_id))
+  return c ? [{ label: `集群 · ${c.display_name || c.name}` }] : []
+})
 const form = reactive({
   algorithm: 'rsa' as 'sm2' | 'rsa' | 'ecc',
   cluster_id: '' as number | string,

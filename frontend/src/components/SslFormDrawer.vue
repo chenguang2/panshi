@@ -2,7 +2,13 @@
   <div class="modal-overlay" :style="{ display: visible ? 'flex' : 'none' }">
     <div class="modal modal-wide" style="max-width: 780px">
       <div class="modal-header">
-        <h2>{{ editingCert ? '编辑 SSL 证书' : '添加 SSL 证书' }}</h2>
+        <div class="ht">
+          <h2>{{ editingCert ? '编辑 SSL 证书' : '添加 SSL 证书' }}</h2>
+          <p class="modal-desc">为集群登记/生成服务器证书，发布后绑定 Edge 域名生效</p>
+        </div>
+        <div v-if="headerChips.length" class="modal-meta">
+          <span v-for="c in headerChips" :key="c.label" class="chip">{{ c.label }}</span>
+        </div>
         <button class="modal-close" @click="handleClose">&times;</button>
       </div>
 
@@ -501,6 +507,11 @@ function removeMtlsSkipTag(index: number) {
   mtlsSkipTags.value.splice(index, 1)
 }
 
+// 头部元信息 chips（modal-universal-redesign J 语言）：作用对象=所选集群，选集群后显示
+const headerChips = computed(() => {
+  const c = props.clusters.find((x) => String(x.id) === String(form.cluster_id))
+  return c ? [{ label: `集群 · ${c.display_name || c.name}` }] : []
+})
 const form = reactive({
   name: '',
   cluster_id: '' as number | string,

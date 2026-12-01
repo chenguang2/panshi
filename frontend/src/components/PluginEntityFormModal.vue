@@ -2,7 +2,19 @@
   <div class="modal-overlay" :style="{ display: visible ? 'flex' : 'none' }">
     <div class="modal modal-wide" style="max-width: 800px">
       <div class="modal-header">
-        <h2>{{ editingConfig ? '编辑' + displayName : '添加' + displayName }}</h2>
+        <div class="ht">
+          <h2>{{ editingConfig ? '编辑' + displayName : '添加' + displayName }}</h2>
+          <p class="modal-desc">
+            {{
+              isGlobalRule
+                ? '全局规则对集群内所有路由生效，发布后写入 Edge'
+                : '插件组将多个插件打包为可复用配置单元，路由通过 ID 引用'
+            }}
+          </p>
+        </div>
+        <div v-if="headerChips.length" class="modal-meta">
+          <span v-for="c in headerChips" :key="c.label" class="chip">{{ c.label }}</span>
+        </div>
         <button class="modal-close" @click="requestClose">&times;</button>
       </div>
 
@@ -101,6 +113,7 @@ const emit = defineEmits<{
 }>()
 
 const displayName = props.resourceType === 'plugin_config' ? '插件组' : '全局规则'
+const isGlobalRule = props.resourceType === 'global_rule'
 const apiEndpoint = props.resourceType === 'plugin_config' ? 'plugin_configs' : 'global_rules'
 
 const featuresStore = useFeaturesStore()
@@ -123,6 +136,11 @@ const catalogPlugins = computed(() => {
   return availablePlugins.value.filter((p) => allowed.includes(p.name))
 })
 
+// 头部元信息 chips（modal-universal-redesign J 语言）：作用对象=所选集群，选集群后显示
+const headerChips = computed(() => {
+  const c = props.clusters.find((x) => String(x.id) === String(form.cluster_id))
+  return c ? [{ label: `集群 · ${c.display_name || c.name}` }] : []
+})
 const form = reactive({
   name: '',
   cluster_id: '' as number | string,
