@@ -313,7 +313,7 @@
               <div class="selected-clusters">
                 <span v-for="cid in selectedClusterIds" :key="cid" class="selected-cluster-tag">
                   {{ getClusterName(cid) }}
-                  <span class="remove" @click="toggleCluster(cid)">&times;</span>
+                  <span class="remove" @click="removeSelectedCluster(cid)">&times;</span>
                 </span>
                 <span v-if="!selectedClusterIds.length" class="text-muted text-sm" style="padding: 4px 0"
                   >暂未选择集群</span
@@ -928,6 +928,20 @@ const filteredGroupedClusters = computed(() => {
     .map((g) => ({ ...g, clusters: g.clusters.filter((c) => (c.display_name || c.name).toLowerCase().includes(q)) }))
     .filter((g) => g.clusters.length > 0)
 })
+
+/**
+ * 表单已选集群标签的 ×（user-cluster-chip-remove）：直接改**已选集**。
+ *
+ * 不能复用 `toggleCluster`——它作用于选择弹窗的草稿 `pickerDraft`（弹窗关着时点 ×
+ * 会改草稿而不改已选集，表现为「点了没反应」；草稿缺该 id 时还会被翻进来）。
+ * 顺带清草稿，保证弹窗重开前两条列表一致。
+ */
+function removeSelectedCluster(id: number): void {
+  const idx = selectedClusterIds.value.indexOf(id)
+  if (idx >= 0) selectedClusterIds.value.splice(idx, 1)
+  const draftIdx = pickerDraft.value.indexOf(id)
+  if (draftIdx >= 0) pickerDraft.value.splice(draftIdx, 1)
+}
 
 function isClusterSelected(id: number) {
   return pickerDraft.value.includes(id)

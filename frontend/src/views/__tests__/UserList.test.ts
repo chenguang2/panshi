@@ -394,6 +394,29 @@ describe('UserList 批 3：状态语义', () => {
     expect(tags.length, '取消后已选标签仍为快照（1 个）').toBe(1)
   })
 
+  it('已选集群标签的 × 直接移除该集群（无需重开选择弹窗）', async () => {
+    // user-cluster-chip-remove：标签渲染 selectedClusterIds，× 原先误绑 toggleCluster（只改
+    // pickerDraft）→ 点了没反应，还可能在草稿里把该 id 翻回来。
+    const wrapper = await mountPage()
+    await editBtnOf(wrapper, 1)!.trigger('click') // qcg 行（已选集群A）
+    await flushPromises()
+    expect(wrapper.findAll('.selected-cluster-tag').length).toBe(1)
+
+    await wrapper.find('.selected-cluster-tag .remove').trigger('click')
+    await flushPromises()
+    expect(wrapper.findAll('.selected-cluster-tag').length, '× 后标签应立即消失').toBe(0)
+    expect(wrapper.text()).toContain('暂未选择集群')
+
+    // 重开选择弹窗：该集群应为未勾选、计数为 0（已选集是唯一事实源）
+    await wrapper.find('.select-clusters-btn').trigger('click')
+    await flushPromises()
+    const checked = wrapper
+      .findAll('.picker-cluster-item input[type=checkbox]')
+      .filter((c) => (c.element as HTMLInputElement).checked)
+    expect(checked.length, '重开弹窗不应再勾选已移除的集群').toBe(0)
+    expect(wrapper.text()).toContain('已选 0 个集群')
+  })
+
   it('重置密码：点重置先弹确认，确认后才调用接口', async () => {
     const wrapper = await mountPage()
     await editBtnOf(wrapper, 1)!.trigger('click') // qcg 行
