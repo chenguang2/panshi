@@ -12,7 +12,7 @@ class SslCertificate(Base):
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     edge_uuid = Column(String(36), nullable=False, default=lambda: str(uuid.uuid4()))
-    cluster_id = Column(Integer, ForeignKey("ps_cluster.id", ondelete="CASCADE"), nullable=False)
+    cluster_id = Column(Integer, ForeignKey("ps_cluster.id", ondelete="CASCADE"), nullable=False, index=True)
     name = Column(String(100), nullable=False)
     sni = Column(String(500), nullable=False)
     cert = Column(Text, nullable=False)

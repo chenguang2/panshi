@@ -315,6 +315,25 @@ def run_migrations(engine: Engine) -> None:
     # this fastest-growing table for latest publish time
     _ensure_index(engine, "ps_config_version", "idx_config_version_resource", ["cluster_id", "resource_type", "resource_id"])
 
+    # R2-03（fullstack-refactor-round2 批 C）：高频过滤列补索引。14 个 cluster_id 列此前全无
+    # 索引（SQLite/PG 都不为 FK 自动建索引），而全仓 67 处按 cluster_id 过滤；install_task 的
+    # 列表带 COUNT(*) + 状态/时间过滤 + ORDER BY id DESC；sys_audit_log 无界增长、导出上限 5 万行。
+    # 只补高收益项（小表全表扫描是亚毫秒级，索引只会增加写放大）。索引名与模型 `index=True`
+    # 生成的默认名（ix_<table>_<col>）一致 —— 新库由 create_all 建好后这里幂等跳过，不会双建。
+    for _table, _index, _cols in (
+        ("ps_route", "ix_ps_route_cluster_id", ["cluster_id"]),
+        ("ps_upstream", "ix_ps_upstream_cluster_id", ["cluster_id"]),
+        ("ps_node", "ix_ps_node_cluster_id", ["cluster_id"]),
+        ("ps_stream_proxy", "ix_ps_stream_proxy_cluster_id", ["cluster_id"]),
+        ("ps_ssl_certificate", "ix_ps_ssl_certificate_cluster_id", ["cluster_id"]),
+        ("ps_static_resource", "ix_ps_static_resource_cluster_id", ["cluster_id"]),
+        ("install_task", "ix_install_task_cluster_id", ["cluster_id"]),
+        ("install_task", "ix_install_task_status", ["status"]),
+        ("sys_audit_log", "ix_sys_audit_log_created_at", ["created_at"]),
+        ("sys_audit_log", "ix_sys_audit_log_action", ["action"]),
+    ):
+        _ensure_index(engine, _table, _index, _cols)
+
     # Unique (task_id, node_id) on install_task_node (dedup first)
     _ensure_unique_index(engine, "install_task_node", "uq_install_task_node_task_node", ["task_id", "node_id"])
 

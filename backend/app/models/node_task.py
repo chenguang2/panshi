@@ -21,9 +21,9 @@ class NodeTask(Base):
     __tablename__ = "install_task"
 
     id = Column(Integer, primary_key=True, index=True)
-    cluster_id = Column(Integer, nullable=False)  # no FK (V5)
+    cluster_id = Column(Integer, nullable=False, index=True)  # no FK (V5)
     task_type = Column(String(50), nullable=False)
-    status = Column(String(20), nullable=False, default="pending")
+    status = Column(String(20), nullable=False, default="pending", index=True)
     params = Column(Text, nullable=True)  # JSON snapshot
     total_nodes = Column(Integer, nullable=False, default=0)
     success_nodes = Column(Integer, nullable=False, default=0)
