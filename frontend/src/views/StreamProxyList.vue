@@ -332,6 +332,7 @@ import { useCardClusterGrouping } from '@/composables/useCardClusterGrouping'
 import { useBatchDelete } from '@/composables/useBatchDelete'
 import { clusterHueClass } from '@/utils/clusterHue'
 import type { StreamProxy } from '@/types'
+import { isDnsWanEnabled, parseDnsHosts } from '@/utils/dnsConfig'
 import api from '@/api'
 import PageHeader from '@/components/PageHeader.vue'
 import PageStatBadges from '@/components/PageStatBadges.vue'
@@ -592,24 +593,12 @@ function dnsLbLabel(algo: string | undefined): string {
   return map[algo || ''] || algo || '轮询'
 }
 
-function dnsHosts(
-  p: any,
-): Record<string, { nodes: Record<string, string[]>; type: string; ttl_valid?: number }> | null {
-  try {
-    const cfg = typeof p.dns_config === 'string' ? JSON.parse(p.dns_config) : p.dns_config
-    return cfg?.hosts || null
-  } catch {
-    return null
-  }
+function dnsHosts(p: unknown) {
+  return parseDnsHosts(p)
 }
 
-function isWanEnabled(p: any): boolean {
-  try {
-    const cfg = typeof p.dns_config === 'string' ? JSON.parse(p.dns_config) : p.dns_config
-    return !!(cfg && cfg.wan_enabled)
-  } catch {
-    return false
-  }
+function isWanEnabled(p: unknown): boolean {
+  return isDnsWanEnabled(p)
 }
 
 // 搜索防抖换共享实现（stream-proxy-ux-review-fixes D8，对齐 RouteList）

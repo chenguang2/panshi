@@ -299,6 +299,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { message } from 'ant-design-vue'
 import type { StreamProxy } from '@/types'
+import { isDnsWanEnabled as isWanEnabled } from '@/utils/dnsConfig'
 import ClusterSelect from '@/components/ClusterSelect.vue'
 import api from '@/api'
 import PageHeader from '@/components/PageHeader.vue'
@@ -425,26 +426,6 @@ function schemeLabel(scheme: string | undefined): string {
 function dnsLbLabel(algo: string | undefined): string {
   const map: Record<string, string> = { roundrobin: '轮询', chash: '一致性哈希', least_conn: '最少连接' }
   return map[algo || ''] || algo || '轮询'
-}
-
-function dnsHosts(
-  p: any,
-): Record<string, { nodes: Record<string, string[]>; type: string; ttl_valid?: number }> | null {
-  try {
-    const cfg = typeof p.dns_config === 'string' ? JSON.parse(p.dns_config) : p.dns_config
-    return cfg?.hosts || null
-  } catch {
-    return null
-  }
-}
-
-function isWanEnabled(p: any): boolean {
-  try {
-    const cfg = typeof p.dns_config === 'string' ? JSON.parse(p.dns_config) : p.dns_config
-    return !!(cfg && cfg.wan_enabled)
-  } catch {
-    return false
-  }
 }
 
 function dnsApiPath(clusterId: number, proxyId: number, action: string = ''): string {

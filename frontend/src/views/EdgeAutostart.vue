@@ -995,7 +995,7 @@ async function loadAutostartRecords() {
       n.autostart_record = r
       n.autostart_status = (r?.status as AutostartStatus) || null
       if (r) n.in_inventory = r.in_inventory !== false
-      else n.in_inventory = (n as any).in_inventory ?? false
+      else n.in_inventory = n.in_inventory ?? false
     }
   } catch {
     /* ignore */

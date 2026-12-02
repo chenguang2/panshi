@@ -762,8 +762,8 @@ function showImportResult(result: ImportResponse | null, error: string) {
           if (sc.routes) detail.push(`路由跳过 ${sc.routes} 条`)
           if (sc.plugin_configs) detail.push(`插件组跳过 ${sc.plugin_configs} 个`)
           if (sc.global_rules) detail.push(`全局规则跳过 ${sc.global_rules} 个`)
-          if ((sc as any).stream_proxies) detail.push(`四层代理跳过 ${(sc as any).stream_proxies} 个`)
-          if ((sc as any).ssl_certificates) detail.push(`SSL 证书跳过 ${(sc as any).ssl_certificates} 张`)
+          if (sc.stream_proxies) detail.push(`四层代理跳过 ${sc.stream_proxies} 个`)
+          if (sc.ssl_certificates) detail.push(`SSL 证书跳过 ${sc.ssl_certificates} 张`)
           lines.push(...detail)
         }
       }

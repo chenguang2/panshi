@@ -156,6 +156,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { StreamProxy } from '@/types'
+import { isDnsWanEnabled, parseDnsHosts, type DnsDomainConfig } from '@/utils/dnsConfig'
 import { formatDateTime as formatDate } from '@/utils/format'
 import PublishStatusTag from '@/components/PublishStatusTag.vue'
 
@@ -193,26 +194,18 @@ function safeParse(v: string): unknown {
     return null
   }
 }
-const dnsHosts = computed<Record<string, { nodes: Record<string, string[]>; type: string; ttl_valid?: number }> | null>(
-  () => {
-    if (!isDnsProxy.value || !props.proxy?.dns_config) return null
-    const cfg =
-      typeof props.proxy.dns_config === 'string' ? safeParse(props.proxy.dns_config as string) : props.proxy.dns_config
-    const domains = (cfg as any)?.hosts // 真实结构 hosts 键（DnsUdpProxyList.vue 同源；dns-udp-proxy-ux-parity D5）
-    if (!domains || typeof domains !== 'object') return null
-    const out: Record<string, { nodes: Record<string, string[]>; type: string; ttl_valid?: number }> = {}
-    for (const [domain, dc] of Object.entries(domains as Record<string, any>)) {
-      out[domain] = { nodes: dc?.nodes || {}, type: dc?.type || 'roundrobin', ttl_valid: dc?.ttl_valid }
-    }
-    return out
-  },
-)
-
-const isWanEnabled = computed(() => {
-  if (!props.proxy?.dns_config) return false
-  const cfg = typeof props.proxy.dns_config === 'string' ? JSON.parse(props.proxy.dns_config) : props.proxy.dns_config
-  return !!(cfg && cfg.wan_enabled)
+const dnsHosts = computed<Record<string, DnsDomainConfig> | null>(() => {
+  if (!isDnsProxy.value || !props.proxy?.dns_config) return null
+  const domains = parseDnsHosts(props.proxy) // 真实结构 hosts 键（dns-udp-proxy-ux-parity D5；解析单点 utils/dnsConfig）
+  if (!domains) return null
+  const out: Record<string, DnsDomainConfig> = {}
+  for (const [domain, dc] of Object.entries(domains)) {
+    out[domain] = { nodes: dc?.nodes || {}, type: dc?.type || 'roundrobin', ttl_valid: dc?.ttl_valid }
+  }
+  return out
 })
+
+const isWanEnabled = computed(() => isDnsWanEnabled(props.proxy))
 
 const lbLabel = computed(() => {
   if (!props.proxy) return '-'

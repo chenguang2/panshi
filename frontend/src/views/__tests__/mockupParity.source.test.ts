@@ -503,11 +503,12 @@ describe('mockup-parity r9（filter-architecture 方案甲：状态 chips / 方�
   it('r9-④ 页头只留总数徽标：状态分布不再出现在页头（避免与 chips 重复 + 500 抽样失真）', () => {
     for (const f of ['NodeList.vue', 'RouteList.vue', 'UpstreamList.vue']) {
       const s = page(f)
-      // headerStatItems 只构造一个 label 项
+      // headerStatItems 只构造一个 label 项（RouteList 自 XL-07 起带空权限过滤：
+      // upstream_count 缺失时返回 []，意图不变——至多 1 项）
       const start = s.indexOf('const headerStatItems')
       expect(start, f).toBeGreaterThan(-1)
-      const block = s.slice(start, s.indexOf('\n', s.indexOf('])', start)))
-      expect(block.match(/label:/g)?.length ?? 0, `${f} 页头徽标应只有 1 项`).toBe(1)
+      const block = s.slice(start, s.indexOf('\nconst statusCounts', start))
+      expect(block.match(/label:/g)?.length ?? 0, `${f} 页头徽标应至多 1 项`).toBeLessThanOrEqual(1)
     }
   })
 

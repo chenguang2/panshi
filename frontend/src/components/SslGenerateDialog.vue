@@ -674,7 +674,7 @@ watch(
     if (v) {
       form.algorithm = 'rsa'
       // ssl-ux-review-fixes 6.6：预选列表当前集群筛选
-      form.cluster_id = props.initialClusterId ? (Number(props.initialClusterId) as any) : ''
+      form.cluster_id = props.initialClusterId ? Number(props.initialClusterId) : ''
       form.name = ''
       form.common_name = ''
       form.validity_days = 365

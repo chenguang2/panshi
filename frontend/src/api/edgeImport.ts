@@ -1,4 +1,5 @@
 import api from '@/api/index'
+import type { RelayRouteMeta } from '@/types/relay'
 
 // ---- Request Types ----
 
@@ -27,7 +28,7 @@ interface ImportSelections {
 
 // ---- Response Types ----
 
-export interface TestConnectionResponse {
+export type TestConnectionResponse = {
   success: boolean
   version?: string
   plugin_count?: number
@@ -42,15 +43,7 @@ export interface TestConnectionResponse {
   cluster_name?: string
   response_time_ms?: number
   message?: string
-  /** 本次连接的实际执行路径（后端提供；缺失时不显示标签） */
-  route?: 'relay' | 'direct'
-  /** 经中继时的网关基址 */
-  relay_via?: string
-  /** 直连原因状态（仅区域禁用/IP 歧义时提供） */
-  route_state?: string
-  /** 直连原因明细 */
-  route_detail?: string
-}
+} & RelayRouteMeta
 
 export interface PluginSummary {
   known_count: number

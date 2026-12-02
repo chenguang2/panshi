@@ -19,8 +19,10 @@ interface ColumnConfigOptions {
 }
 
 /** 列定义的最小访问面（兼容 antd ColumnType 等任意列类型） */
-interface OrderedColumnLike {
+export interface OrderedColumnLike {
   key?: unknown
+  /** applyColumnWidths 的写入目标（EdgeClient EC_TABLE_DEFS 联合类型收敛用） */
+  width?: unknown
 }
 
 /**
