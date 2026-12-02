@@ -4,11 +4,12 @@ from datetime import datetime, timezone
 from typing import Optional, Any
 from enum import Enum
 
-from fastapi import APIRouter, Body, Depends, HTTPException, status, Request
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, status, Request
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, or_
 
+from app.config import MAX_PAGE_SIZE
 from app.core.database import get_db
 from app.models.cluster import Cluster, Upstream, UpstreamTarget, Route, RoutePlugin, Node, ConfigVersion, PluginConfig, GlobalRule, PluginMetadata, StreamProxy
 from app.models.ssl import SslCertificate
@@ -24,7 +25,7 @@ from app.services import config_diff
 from app.services import edge_sync
 from app.services import relay_registry
 from app.services.ansible_service import (
-    AnsibleRunnerService,
+    get_ansible_runner_service,
     AnsibleExecutionError,
     ALLOWED_TAGS,
     NGINX_CMD_MAP,
@@ -69,7 +70,7 @@ class AnsibleRunRequest(BaseModel):
 
 # ── shared helpers ───────────────────────────────────────────
 
-_ansible_service = AnsibleRunnerService()
+_ansible_service = get_ansible_runner_service()
 
 
 async def _update_status_detail(db: AsyncSession, node: Node, detail: dict[str, Any]) -> None:
@@ -172,7 +173,7 @@ async def list_nodes(
     cluster_id: int,
     db: AsyncSession = Depends(get_db),
     page: int = 1,
-    page_size: int = 20,
+    page_size: int = Query(20, ge=1, le=MAX_PAGE_SIZE),
     sort_by: Optional[str] = None,
     sort_order: Optional[str] = "asc",
     search: Optional[str] = None,

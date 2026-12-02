@@ -141,7 +141,7 @@ async def build_backup(
     return {
         "format": BACKUP_FORMAT,
         "version": BACKUP_VERSION,
-        "created_at": datetime.now().isoformat(),
+        "created_at": datetime.utcnow().isoformat(),
         "source_cluster": {"id": cluster.id, "name": cluster.name},
         "options": options.model_dump(),
         "warnings": warnings,

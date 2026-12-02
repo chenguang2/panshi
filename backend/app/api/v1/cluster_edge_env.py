@@ -23,7 +23,7 @@ from app.services.edge_env_limits import (
     parse_http_body_limit_mb,
 )
 from app.schemas.cluster import ConfigVersionResponse, ConfigVersionListResponse
-from app.services.ansible_service import AnsibleRunnerService, _run_ansible_stream, translate_ansible_error
+from app.services.ansible_service import _run_ansible_stream, get_ansible_runner_service, translate_ansible_error
 from app.services import relay_registry
 from app.services.edge_sync import create_config_version
 from app.utils.yaml_validator import validate_yaml, validate_edge_env
@@ -37,7 +37,7 @@ _RELOAD_WARNING_TEXT = "配置已写入且 init 通过，reload 异常——变�
 from app.core.deps import require_permission
 
 router = APIRouter(tags=["edge-env"], dependencies=[Depends(require_permission('edge_env'))])
-_ansible_service = AnsibleRunnerService()
+_ansible_service = get_ansible_runner_service()
 
 
 def _node_route_fields(ip: str) -> dict:

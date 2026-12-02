@@ -1302,11 +1302,9 @@ class AnsibleRunnerService:
     ):
         self._private_data_dir = private_data_dir
         self._job_timeout = job_timeout
-        # This singleton is constructed at import time (module-level in
-        # cluster_nodes.py, during main.py's api_router import), so the first
-        # get_concurrency() call loads features.yaml here, before main.py:27's
-        # explicit load_features(). Both share the module-level cache, making
-        # this equivalent to a single read at startup.
+        # 单例经 get_ansible_runner_service() 首次调用时构建，首个 get_concurrency()
+        # 调用在此处加载 features.yaml，早于 main.py 的显式 load_features()。
+        # 两者共享模块级缓存，等价于启动期单次读取。
         self._semaphore = asyncio.Semaphore(get_concurrency("max_playbooks", MAX_CONCURRENT_PLAYBOOKS))
         # Ensure SSH ControlPath directory exists for ControlMaster sockets
         _ensure_control_path_dir()
@@ -1825,6 +1823,21 @@ _ANSI_RE = re.compile(r"\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])")
 def _strip_ansi(text: str) -> str:
     """Remove ANSI escape sequences from a string."""
     return _ANSI_RE.sub("", text)
+
+
+# ── 进程级单例（fullstack-refactor BE-02）────────────────────────────
+# 曾有 5 个 api 模块各自实例化，信号量随实例分裂 → 全局并发上限 = N×max_playbooks。
+# 全部调用方统一经 get_ansible_runner_service() 取同一实例；测试仍按模块属性
+# monkeypatch 各 api 模块的 _ansible_service（语义同前，patch 仅影响该模块）。
+_runner_service: AnsibleRunnerService | None = None
+
+
+def get_ansible_runner_service() -> AnsibleRunnerService:
+    """进程级唯一实例：max_playbooks 信号量恢复真实的进程级并发上限。"""
+    global _runner_service
+    if _runner_service is None:
+        _runner_service = AnsibleRunnerService()
+    return _runner_service
 
 
 def _sanitize_for_log(extravars: dict[str, Any]) -> dict[str, Any]:

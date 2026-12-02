@@ -1,5 +1,6 @@
 """System-level endpoints (no auth required)."""
 
+import asyncio
 import csv
 import io
 import os
@@ -389,7 +390,11 @@ async def operations_export(
     rows = (await db.execute(stmt.order_by(AuditLog.id.desc()).limit(50000))).scalars().all()
 
     task_id = uuid.uuid4().hex
-    content: str | bytes = _audit_csv(rows) if fmt == "csv" else _audit_xlsx(rows)
+    if fmt == "csv":
+        content: str | bytes = _audit_csv(rows)
+    else:
+        # BE-05：xlsx 构建（上限 5 万行）卸载线程，避免阻塞事件循环
+        content = await asyncio.to_thread(_audit_xlsx, rows)
     _remember_export_task(task_id, {"status": "ready", "format": fmt, "content": content})
     return {"task_id": task_id, "status": "ready", "rows": len(rows)}
 
@@ -436,13 +441,18 @@ async def archive_operations(
         return {"archived": 0}
 
     oldest, newest = rows[0].created_at, rows[-1].created_at
-    content = _audit_csv(rows)
+    # BE-05：CSV 构建与落盘卸载线程（行数可达归档上限）
+    content = await asyncio.to_thread(_audit_csv, rows)
 
     os.makedirs(_ARCHIVE_DIR, exist_ok=True)
     # 文件名时间戳用本地时间（2026-10-30 用户裁决）：与界面「归档于」、用户墙上时钟一致，不再是 UTC
     filename = f"audit_archive_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
-    with open(os.path.join(_ARCHIVE_DIR, filename), "w", encoding="utf-8-sig", newline="") as f:
-        f.write(content)
+
+    def _write_archive() -> None:
+        with open(os.path.join(_ARCHIVE_DIR, filename), "w", encoding="utf-8-sig", newline="") as f:
+            f.write(content)
+
+    await asyncio.to_thread(_write_archive)
 
     task_id = uuid.uuid4().hex
     _remember_export_task(task_id, {"status": "ready", "format": "csv", "content": content})

@@ -1170,10 +1170,10 @@ def parse_cmd_exec_output(raw: str, rc: int = 0) -> dict:
         return {"status": "failed", "stdout": raw, "error": "命令执行失败（ansible rc=%s）" % rc}
     return {"status": "ok", "stdout": raw, "error": None}
 
-# ── module-level singleton (V1/V6) ────────────────────────────────────
-# Reuses the shared AnsibleRunnerService instance so the max_playbooks
-# semaphore remains a process-wide limit across tasks and sync operations.
-# Lazily initialized to avoid import cycles with api/v1 modules.
+# ── module-level singleton (V1/V6；BE-02 起直连 services 层单例) ──────
+# AnsibleRunnerService 全进程唯一实例由 ansible_service.get_ansible_runner_service()
+# 提供，max_playbooks 信号量是真实进程级上限。惰性初始化仅为首次调用时机，
+# 不再经 api/v1 反向取实例（BE-14 一半随此消除）。
 _ansible_service: Any = None
 _service_instance: NodeTaskService | None = None
 
@@ -1181,8 +1181,9 @@ _service_instance: NodeTaskService | None = None
 def _get_shared_ansible():
     global _ansible_service
     if _ansible_service is None:
-        from app.api.v1.cluster_install import _ansible_service as shared
-        _ansible_service = shared
+        from app.services.ansible_service import get_ansible_runner_service
+
+        _ansible_service = get_ansible_runner_service()
     return _ansible_service
 
 

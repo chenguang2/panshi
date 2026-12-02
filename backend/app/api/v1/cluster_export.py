@@ -368,7 +368,10 @@ async def export_cluster_data(
     current_user=Depends(require_permission('clusters')),
 ):
     data = await _query_all_data(cluster_id, db)
-    buf = _build_workbook(data)
+    import asyncio
+
+    # BE-04：openpyxl workbook 构建卸载线程，避免阻塞事件循环
+    buf = await asyncio.to_thread(_build_workbook, data)
 
     cluster_name = data["cluster"].name
     filename = f"{sanitize_filename(cluster_name, extra_unsafe='#')}_配置导出.xlsx"

@@ -19,7 +19,7 @@ from app.core.database import get_db
 from app.models.cluster import Node
 from app.models.autostart import NodeAutostart
 from app.services.ansible_service import (
-    AnsibleRunnerService,
+    get_ansible_runner_service,
     build_edge_service_content,
     describe_inventory_membership,
     get_default_run_user,
@@ -33,7 +33,7 @@ from app.core.deps import require_permission
 router = APIRouter(prefix="/nodes", tags=["nodes-autostart"], dependencies=[Depends(require_permission('edge_autostart'))])
 logger = logging.getLogger(__name__)
 
-_ansible_service = AnsibleRunnerService()
+_ansible_service = get_ansible_runner_service()
 
 
 class NodeAutostartRequest(BaseModel):

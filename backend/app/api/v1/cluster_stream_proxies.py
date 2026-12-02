@@ -21,7 +21,7 @@ from app.schemas.cluster import (
 from app.services import edge_sync
 from app.services import publish_preview
 from app.services.edge_client import EdgeClient
-from app.services.ansible_service import AnsibleRunnerService
+from app.services.ansible_service import get_ansible_runner_service
 
 from app.core.deps import require_permission, require_any_permission
 
@@ -32,7 +32,7 @@ global_router = APIRouter(prefix="/stream-proxies", tags=["stream-proxies"], dep
 
 # Module-level singleton (V1/V6): all callers share the same instance so the
 # max_playbooks semaphore is a true process-wide limit.
-_ansible_service = AnsibleRunnerService()
+_ansible_service = get_ansible_runner_service()
 
 
 ALLOWED_SEARCH_FIELDS = {"name", "description"}

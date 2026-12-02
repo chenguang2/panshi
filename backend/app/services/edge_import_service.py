@@ -648,7 +648,35 @@ class EdgeImportService:
             "raw_plugins": raw_data,
         }
 
-    def convert_ssl_certificate(self, edge_ssl: dict) -> dict:
+    async def _batch_detect_ssl_algorithms(self, edge_ssls: list) -> dict:
+        """BE-03：convert 前对全部非 gm 证书单次 to_thread 批量探测算法。
+
+        返回 {ssl_id: algorithm}；探测失败的条目缺省（与旧 except-pass 同语义）。
+        """
+
+        def _detect() -> dict:
+            from app.services.cert_generator import detect_cert_algorithm
+
+            out: dict = {}
+            for esc in edge_ssls:
+                value = esc.get("value", esc) if isinstance(esc, dict) else esc
+                raw = value if isinstance(value, dict) else {}
+                key = esc.get("key", "") if isinstance(esc, dict) else ""
+                ssl_id = key.rsplit("/", 1)[-1] if key else raw.get("id", "")
+                if raw.get("gm", False):
+                    continue
+                cert_pem = raw.get("cert", "")
+                if not cert_pem:
+                    continue
+                try:
+                    out[ssl_id] = detect_cert_algorithm(cert_pem)
+                except Exception:
+                    continue
+            return out
+
+        return await asyncio.to_thread(_detect)
+
+    def convert_ssl_certificate(self, edge_ssl: dict, detected_algorithms: dict | None = None) -> dict:
         value = edge_ssl.get("value", edge_ssl) if isinstance(edge_ssl, dict) else edge_ssl
         raw_data = value if isinstance(value, dict) else {}
         key = edge_ssl.get("key", "") if isinstance(edge_ssl, dict) else ""
@@ -669,11 +697,16 @@ class EdgeImportService:
             algorithm = None
             cert_pem = raw_data.get("cert", "")
             if cert_pem:
-                try:
-                    from app.services.cert_generator import detect_cert_algorithm
-                    algorithm = detect_cert_algorithm(cert_pem)
-                except Exception:
-                    pass
+                if detected_algorithms is not None:
+                    # BE-03：批量预探测结果（convert 前单次 to_thread，循环内零 openssl）
+                    algorithm = detected_algorithms.get(ssl_id)
+                else:
+                    # 兼容直调（既有单测）：保留同步探测路径
+                    try:
+                        from app.services.cert_generator import detect_cert_algorithm
+                        algorithm = detect_cert_algorithm(cert_pem)
+                    except Exception:
+                        pass
 
         return {
             "ssl_certificate": {
@@ -898,8 +931,9 @@ class EdgeImportService:
             for esp in edge_data.get("stream_proxies", [])
         ]
 
+        detected_algorithms = await self._batch_detect_ssl_algorithms(edge_data.get("ssl_certificates", []))
         converted_ssl_certificates = [
-            self.convert_ssl_certificate(esc)
+            self.convert_ssl_certificate(esc, detected_algorithms)
             for esc in edge_data.get("ssl_certificates", [])
         ]
 
@@ -1108,8 +1142,9 @@ class EdgeImportService:
                 for esp in edge_data.get("stream_proxies", [])
             ]
 
+            detected_algorithms = await self._batch_detect_ssl_algorithms(edge_data.get("ssl_certificates", []))
             converted_ssl_certificates = [
-                self.convert_ssl_certificate(esc)
+                self.convert_ssl_certificate(esc, detected_algorithms)
                 for esc in edge_data.get("ssl_certificates", [])
             ]
 

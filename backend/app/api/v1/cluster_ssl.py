@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import logging
 import uuid
 from typing import Optional
 from datetime import date
@@ -306,6 +307,14 @@ async def create_ssl_certificate(
     if data.cluster_id is not None and data.cluster_id != cluster_id:
         raise HTTPException(status_code=422, detail="cluster_id 与 URL 中的集群不一致")
     cert_data = data.model_dump()
+    if not cert_data.get("algorithm") and cert_data.get("cert"):
+        # BE-03：算法探测移出 schema 校验期，卸载到线程（结果同源，行为等价）
+        try:
+            from app.services.cert_generator import detect_cert_algorithm
+
+            cert_data["algorithm"] = await asyncio.to_thread(detect_cert_algorithm, cert_data["cert"])
+        except Exception:
+            logging.getLogger(__name__).warning("证书算法探测失败", exc_info=True)
     cert_data["edge_uuid"] = str(uuid.uuid4())
     cert_data["cluster_id"] = cluster_id
     cert = SslCertificate(**cert_data)
