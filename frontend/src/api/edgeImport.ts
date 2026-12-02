@@ -45,25 +45,25 @@ export type TestConnectionResponse = {
   message?: string
 } & RelayRouteMeta
 
-export interface PluginSummary {
+interface PluginSummary {
   known_count: number
   unknown_count: number
   unknown_plugin_names: string[]
 }
 
-export interface Conflict {
+interface Conflict {
   type: string
   resource: string
   reason: string
   resolution: string
 }
 
-export interface PluginMetadataPreview {
+interface PluginMetadataPreview {
   plugin_name: string
   config_data: Record<string, unknown>
 }
 
-export interface SslCertificatePreview {
+interface SslCertificatePreview {
   name: string
   sni?: string
   cert_type?: string
@@ -87,7 +87,7 @@ export interface PreviewResponse {
   relay_via?: string
 }
 
-export interface ImportedCounts {
+interface ImportedCounts {
   upstreams: number
   routes: number
   plugin_configs: number

@@ -76,13 +76,13 @@ async function runWithConcurrency<T>(
   await Promise.all(workers)
 }
 
-export interface BatchActionSummary {
+interface BatchActionSummary {
   total: number
   success: number
   failed: number
 }
 
-export type BatchCoreAction = 'start' | 'stop' | 'reload'
+type BatchCoreAction = 'start' | 'stop' | 'reload'
 
 /** 逐节点动作引擎（与 Tab batchNodeAction 语义逐行对齐；URL 以节点自带 cluster_id 表达） */
 export async function runBatchNodeAction(
@@ -134,7 +134,7 @@ export async function runBatchNodeAction(
   return { total: nodes.length, success, failed }
 }
 
-export interface BatchStatusRow {
+interface BatchStatusRow {
   ip: string
   status: string
   version: string
@@ -206,7 +206,7 @@ export async function runBatchNodeStatus(
   return rows
 }
 
-export interface ClusterBatchGroup {
+interface ClusterBatchGroup {
   clusterId: number
   clusterName: string
   nodes: Array<{ id: number; ip: string }>

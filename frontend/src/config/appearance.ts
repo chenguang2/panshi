@@ -11,7 +11,7 @@
  * 从预设画廊入选）；暗色模式仍不做（用户裁决）。
  * 双消费面必须同源于本表——CSS 变量与 antd hex 分家会导致换肤后组件双色。
  */
-export interface AccentPreset {
+interface AccentPreset {
   label: string
   /** 基座变量（theme.css 预设根类块与此逐字对齐） */
   vars: { accent: string; accentHover: string; accentActive: string }

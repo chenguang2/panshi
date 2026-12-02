@@ -7,7 +7,7 @@
 
 // ── 计数文案 ─────────────────────────────────────────────────────────
 
-export interface TaskCountsInput {
+interface TaskCountsInput {
   total_nodes?: number | null
   success_nodes?: number | null
   failed_nodes?: number | null
@@ -29,7 +29,7 @@ export function countsLine(t: TaskCountsInput): string {
 // 不新增后端字段：按 failure_summary / 子项 failure_reason 的关键词给「一条」可执行建议。
 // 规则顺序即优先级（越具体越靠前），命中即返回；未命中的失败给通用建议。
 
-export interface SuggestionInput {
+interface SuggestionInput {
   status: string
   failed_nodes?: number | null
   cancelled_nodes?: number | null
@@ -89,7 +89,7 @@ export function buildSuggestion(input: SuggestionInput): string {
 
 // ── 参数摘要 ─────────────────────────────────────────────────────────
 
-export interface ParamEntry {
+interface ParamEntry {
   label: string
   value: string
 }

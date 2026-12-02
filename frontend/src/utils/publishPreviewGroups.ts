@@ -8,14 +8,14 @@ import type { PublishPreviewResult, PublishPreviewRow } from '@/api/clusters'
 /** 矩阵呈现阈值：活跃节点数不超过该值保持逐节点矩阵，超过则切换差异形态分组 */
 export const NODE_MATRIX_THRESHOLD = 5
 
-export interface PublishPreviewGroupRow {
+interface PublishPreviewGroupRow {
   path: string
   candidate: unknown
   /** 组内实况值（同组节点经指纹保证全同，取代表值） */
   value: unknown
 }
 
-export interface PublishPreviewGroup {
+interface PublishPreviewGroup {
   kind: 'diff' | 'missing' | 'unreachable' | 'same'
   /** 组头描述（成员 behind_reason/状态文案去重并集，一行摘要） */
   title: string

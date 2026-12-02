@@ -1,4 +1,4 @@
-import { computed, ref, type Ref } from 'vue'
+import { computed, ref } from 'vue'
 import { clusterHueClass } from '@/utils/clusterHue'
 
 /**
@@ -16,9 +16,9 @@ import { clusterHueClass } from '@/utils/clusterHue'
  * - 分页：≤60 条单页（卡片页当前量级），故本组合式不涉及分页。
  */
 
-export type CardViewMode = 'group' | 'flat'
+type CardViewMode = 'group' | 'flat'
 
-export interface CardClusterGroup<T> {
+interface CardClusterGroup<T> {
   /** 集群 id（用于色相与稳定排序） */
   clusterId: number
   clusterName: string
@@ -28,7 +28,7 @@ export interface CardClusterGroup<T> {
   count: number
 }
 
-export interface UseCardClusterGroupingOptions<T> {
+interface UseCardClusterGroupingOptions<T> {
   /** 当前页全部（已筛选）卡片数据 */
   rows: () => T[]
   /** 单位名词：「个四层代理」「个插件组」… */
@@ -131,4 +131,3 @@ export function useCardClusterGrouping<T>(options: UseCardClusterGroupingOptions
 }
 
 /** 供 `computed` 内复用的类型导出（组件侧 props 用） */
-export type CardRowsRef<T> = Ref<T[]>

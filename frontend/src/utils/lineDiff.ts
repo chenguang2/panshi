@@ -6,7 +6,7 @@
  * 不引第三方依赖。渲染侧另提供 unified 视图（变更块 ±context 上下文 + 折叠条）。
  */
 
-export interface DiffRow {
+interface DiffRow {
   type: 'same' | 'add' | 'del' | 'fold'
   text: string
   /** del/same 行在旧文本中的 1-based 行号 */

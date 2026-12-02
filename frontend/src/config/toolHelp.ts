@@ -9,7 +9,7 @@
  * 修正时只改本文件单点，抽屉展示随之更新。
  */
 
-export interface ToolHelpExample {
+interface ToolHelpExample {
   /** 示例输入 */
   input: string
   /** 示例输出 */

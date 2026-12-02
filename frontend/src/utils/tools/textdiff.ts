@@ -3,7 +3,7 @@
  * 与 JSON 对比共用 dl-line/dl-removed/dl-added 行样式（dl-wrap 容器）。
  */
 
-export interface TextLineDiffResult {
+interface TextLineDiffResult {
   added: number
   removed: number
   html: string

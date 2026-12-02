@@ -21,13 +21,13 @@ export function updateClusterRegion(clusterId: number, regionCode: string) {
 
 /* ── 配置漂移检测（config-drift-detection）── */
 
-export interface DriftChangedEntry {
+interface DriftChangedEntry {
   path: string
   baseline: unknown
   edge: unknown
 }
 
-export interface DriftDiff {
+interface DriftDiff {
   removed: Record<string, unknown>
   changed: DriftChangedEntry[]
 }
@@ -40,7 +40,7 @@ export interface DriftItem {
   diff?: DriftDiff | null
 }
 
-export interface DriftTypeGroup {
+interface DriftTypeGroup {
   label: string
   items: DriftItem[]
 }
@@ -77,13 +77,13 @@ export interface PublishPreviewRow {
   values: Record<string, unknown>
 }
 
-export interface PublishPreviewMatrix {
+interface PublishPreviewMatrix {
   node_labels: string[]
   diff_rows: PublishPreviewRow[]
   same_rows: PublishPreviewRow[]
 }
 
-export interface PublishPreviewChange {
+interface PublishPreviewChange {
   changed: { path: string; baseline: unknown; candidate: unknown }[]
   removed: Record<string, unknown>
   added: Record<string, unknown>

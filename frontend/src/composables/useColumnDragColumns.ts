@@ -20,7 +20,7 @@ interface ColumnLike {
 
 const asColumnLike = (c: unknown): ColumnLike => c as ColumnLike
 
-export interface ColumnDragColumnsOptions {
+interface ColumnDragColumnsOptions {
   /** 全量列定义（含 title 用于表头文字→键映射；顺序 = 默认序） */
   columns: () => unknown[]
   /** 有效列键序（排序后、显隐过滤前的键序列表） */

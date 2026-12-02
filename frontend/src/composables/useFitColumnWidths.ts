@@ -28,7 +28,7 @@ const MIN_COLUMN_WIDTH = 32
 /** antd 内建选择列宽度（实测 40px；本应用 `size="middle"` 下稳定，改动由守卫测试兜住） */
 export const SELECTION_COLUMN_WIDTH = 40
 
-export interface FitColumnWidthsOptions {
+interface FitColumnWidthsOptions {
   /** 设计基准列宽（key → px）；其总和即设计总宽（不含选择列等保留列） */
   designWidths: () => Record<string, number>
   /** 容器元素（宽度来源，通常是表格卡 `.l5-card`） */

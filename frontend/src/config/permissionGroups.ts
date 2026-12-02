@@ -15,7 +15,7 @@
  *   - feature = features.yaml 特性键（与侧边栏一致），关闭时勾选区隐藏该条目
  */
 
-export interface PermissionItemDef {
+interface PermissionItemDef {
   /** 后端权限键（sys_user_permission.resource_type） */
   key: string
   /** 展示文案（照菜单 label） */
@@ -24,7 +24,7 @@ export interface PermissionItemDef {
   feature?: string
 }
 
-export interface PermissionGroupDef {
+interface PermissionGroupDef {
   title: string
   items: PermissionItemDef[]
 }

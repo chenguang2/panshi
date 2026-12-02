@@ -95,7 +95,7 @@ export function md5(str: string): string {
 
 // ── SHA 系列（Web Crypto）──────────────────────────────────────────────
 
-export type ShaAlgorithm = 'SHA-1' | 'SHA-256' | 'SHA-512'
+type ShaAlgorithm = 'SHA-1' | 'SHA-256' | 'SHA-512'
 
 export async function shaHex(str: string, algorithm: ShaAlgorithm): Promise<string> {
   const bytes = utf8Bytes(str)

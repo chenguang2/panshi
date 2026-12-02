@@ -38,7 +38,7 @@ export interface ClusterUpstreamBatchGroup {
   nodeIds: number[]
 }
 
-export interface UpstreamBatchDeletePayload {
+interface UpstreamBatchDeletePayload {
   deleteDb: boolean
   deleteEdge: boolean
   /** 确认弹窗里勾选的节点（跨集群并集；逐集群裁剪后下发） */

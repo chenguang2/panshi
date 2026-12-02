@@ -22,7 +22,7 @@ import { getPublishPreview } from '@/api/clusters'
 import type { PublishPreviewNode } from '@/api/clusters'
 import { fetchAllClusterNodes } from '@/composables/useClusterUtils'
 
-export interface RepublishFailedNode {
+interface RepublishFailedNode {
   /** 映射到的节点 id；label 无法映射（兜底 `node-{id}`）时为 null */
   id: number | null
   /** 预览节点标识（IP；兜底 `node-{id}`） */
@@ -30,9 +30,9 @@ export interface RepublishFailedNode {
   reason: string | null
 }
 
-export type RepublishFallback = 'baseline_missing' | 'cluster_error' | 'request_failed' | 'empty' | null
+type RepublishFallback = 'baseline_missing' | 'cluster_error' | 'request_failed' | 'empty' | null
 
-export interface RepublishOutcome {
+interface RepublishOutcome {
   ok: boolean
   fallback: RepublishFallback
   failedNodes: RepublishFailedNode[]

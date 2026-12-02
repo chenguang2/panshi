@@ -1,4 +1,4 @@
-export interface CommandLogEntry {
+interface CommandLogEntry {
   step: string
   command: string
   exit_code: number
@@ -59,7 +59,7 @@ export interface SslPrivateKeyResponse {
 }
 
 /** ssl-ux-review-fixes 10.1：POST /clusters/{id}/ssl/preview 响应（非法/缺失按字段 null） */
-export interface SslPemCertPreview {
+interface SslPemCertPreview {
   ok: boolean
   subject_cn?: string | null
   san: string[]

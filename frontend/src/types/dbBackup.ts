@@ -1,7 +1,7 @@
 // SQLite 备份与容灾类型 — 对齐后端 app/api/v1/db_backup.py 与 app/schemas/db_backup.py
 // 多目标两层模型（openspec db-backup-multi-target D1/D9）：全局单行 + 备份位置表
 
-export type DbBackupAuthType = 'password' | 'key'
+type DbBackupAuthType = 'password' | 'key'
 
 /** 备份位置（GET /db-backup/config 的 config.targets 元素；密码不回显） */
 export interface DbBackupTarget {
@@ -221,13 +221,13 @@ export interface RestoreVerifyPayload {
 }
 
 /** 校验明细中的单库报告 */
-export interface RestoreVerifyDbReport {
+interface RestoreVerifyDbReport {
   integrity: string
   missing_key_tables?: string[]
 }
 
 /** verify 响应的 meta（verify_and_stage 返回的校验摘要） */
-export interface RestoreVerifyMeta {
+interface RestoreVerifyMeta {
   verify_id?: string
   package_name?: string
   created_at?: string | null

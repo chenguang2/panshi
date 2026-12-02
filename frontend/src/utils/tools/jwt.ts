@@ -3,7 +3,7 @@
  * base64url 字符集（-/ 与无填充）兼容处理。
  */
 
-export interface JwtDecodeResult {
+interface JwtDecodeResult {
   error?: string
   header?: Record<string, unknown>
   payload?: Record<string, unknown>

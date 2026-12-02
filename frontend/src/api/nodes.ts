@@ -39,7 +39,7 @@ interface NodeDeletePayload {
   delete_edge: boolean
 }
 
-export interface NodeListResponse {
+interface NodeListResponse {
   total: number
   page: number
   page_size: number

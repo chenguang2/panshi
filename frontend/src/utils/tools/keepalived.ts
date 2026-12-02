@@ -12,7 +12,7 @@
  */
 import { ipToInt } from './ip'
 
-export interface KeepalivedNode {
+interface KeepalivedNode {
   ip: string
   /** 本节点网卡名（各节点可不同），决定 conf 的 interface 与 VIP dev/label */
   iface: string
@@ -40,7 +40,7 @@ export const KEEPALIVED_DEFAULTS: Omit<KeepalivedGenInput, 'vip' | 'nodes'> = {
   checkPort: 53,
 }
 
-export interface KeepalivedGenFile {
+interface KeepalivedGenFile {
   /** 稳定 key（列表渲染） */
   key: string
   title: string
@@ -50,7 +50,7 @@ export interface KeepalivedGenFile {
   content: string
 }
 
-export interface KeepalivedGenResult {
+interface KeepalivedGenResult {
   files: KeepalivedGenFile[]
   handbook: string
 }
@@ -59,7 +59,7 @@ const IPV4_RE = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1
 /** 网卡名：字母/数字/点/下划线/连字符（覆盖 ens7 / bond0.100 / ifcfg-vlan 形态） */
 const IFACE_RE = /^[A-Za-z0-9._-]+$/
 
-export interface KeepalivedValidation {
+interface KeepalivedValidation {
   errors: string[]
   warnings: string[]
 }

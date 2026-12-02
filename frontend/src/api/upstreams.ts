@@ -23,7 +23,7 @@ export function getUpstreamStatusCounts(params: Record<string, unknown> = {}) {
 }
 
 /** 引用查询响应：只含**存在引用**的上游（无引用的上游不出现在 items 里） */
-export interface UpstreamReferenceItem {
+interface UpstreamReferenceItem {
   upstream_id: number
   upstream_name: string
   routes: Array<{ route_id: number; route_name: string }>

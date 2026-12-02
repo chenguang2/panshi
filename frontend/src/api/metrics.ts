@@ -92,7 +92,7 @@ export async function getStatusAnalysis(since: string, filter?: string): Promise
 }
 
 // ── Time Comparison ──
-export interface DayOverDayData {
+interface DayOverDayData {
   today_requests: number
   yesterday_requests: number
   change_rate: number
@@ -142,7 +142,7 @@ export async function getNodeHealth(
 
 /** 平均请求处理耗时（metrics-avg-latency-card）：histogram 窗口增量 ΔSum/ΔCount，单位 ms。
  *  D13：windowAvgMs = 全窗口聚合均值（头部口径，与快速响应占比卡同约定）；null = 窗口无增量。 */
-export interface AvgLatencySeries {
+interface AvgLatencySeries {
   points: MetricDataPoint[]
   windowAvgMs: number | null
 }
@@ -171,7 +171,7 @@ export interface FastRatioBucketStats {
 
 /** 快速响应占比（metrics-fast-ratio-card）：histogram 桶计数增量精确占比，单位 %。
  *  阈值只能取桶边界（bounds），由后端校验；bounds 同时是下拉选项来源。 */
-export interface FastRatioSeries {
+interface FastRatioSeries {
   points: MetricDataPoint[]
   /** 生效阈值（ms），后端按桶边界解析后的权威值 */
   thresholdMs: number

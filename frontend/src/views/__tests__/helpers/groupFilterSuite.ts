@@ -8,7 +8,7 @@ import type { VueWrapper } from '@vue/test-utils'
  * 与 group_name 参数断言方式，故收敛为参数化工厂。在宿主文件的 describe 内调用，
  * 用例注册进该 describe（沿用原用例名，失败信息可直接定位）。
  */
-export interface GroupFilterSuiteOptions {
+interface GroupFilterSuiteOptions {
   /** 挂载被测列表页（宿主 beforeEach 的 mock 数据已就绪），内部完成异步刷新 */
   mountPage: () => Promise<VueWrapper>
   /** 分组下拉应包含的分组名（逐项 toContain） */

@@ -9,20 +9,20 @@
 /** 挂载静态资源所需的插件名（与后端 static_resource 插件定义一致） */
 export const STATIC_RESOURCE_PLUGIN_NAME = 'static_resource'
 
-export interface StaticResourceRouteLike {
+interface StaticResourceRouteLike {
   uri?: string | null
   current_version?: number | null
   plugins?: { plugin_name?: string | null }[] | null
 }
 
-export interface StaticResourceRouteEligibility {
+interface StaticResourceRouteEligibility {
   eligible: boolean
   /** 不合格原因（不含括号），全部满足时为空数组 */
   reasons: string[]
 }
 
 /** 单条资格检查（表单三条勾叉提示与下拉标注同源消费） */
-export interface StaticResourceRouteCheck {
+interface StaticResourceRouteCheck {
   key: 'uri' | 'published' | 'plugin'
   /** 表单提示文案（完整句，供勾叉行渲染） */
   label: string
@@ -65,9 +65,9 @@ export function routeEligibilitySuffix(route: StaticResourceRouteLike): string {
  * 徽章组件（StaticResourceStateTag）与两入口按钮禁用逻辑同源消费，勿复制判定。
  */
 
-export type StaticResourceState = 'broken' | 'pending_upload' | 'pending_dispatch' | 'dispatched' | 'failed'
+type StaticResourceState = 'broken' | 'pending_upload' | 'pending_dispatch' | 'dispatched' | 'failed'
 
-export interface StaticResourceStateLike {
+interface StaticResourceStateLike {
   current_version?: number | null
   last_publish_ok?: boolean | null
   route_exists?: boolean | null

@@ -79,7 +79,7 @@ export async function listNodeTasks(params: NodeTaskListParams = {}): Promise<Ta
 }
 
 /** 状态计数聚合（node-task-list-console-restyle：chips 权威计数 + 页头徽标；同口径、不含 status） */
-export interface NodeTaskStatusCounts {
+interface NodeTaskStatusCounts {
   total: number
   pending: number
   running: number
@@ -157,7 +157,7 @@ export async function batchDeleteNodeTasks(taskIds: number[]): Promise<{ deleted
   return res.data
 }
 
-export interface TaskItemLogOptions {
+interface TaskItemLogOptions {
   /** 只取末尾 N 行（0/未传 = 全文） */
   tail?: number
   /** 读某次历史尝试的留档日志（第 N 次执行），不传 = 本次 */

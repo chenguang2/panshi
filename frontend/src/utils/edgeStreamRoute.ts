@@ -9,12 +9,12 @@
  *   校验必须在这里与后端各做一层。
  */
 
-export interface StreamRouteNodeForm {
+interface StreamRouteNodeForm {
   host: string
   weight: number
 }
 
-export interface StreamRouteUpstreamForm {
+interface StreamRouteUpstreamForm {
   type: string
   scheme: string
   hash_on: string
@@ -32,7 +32,7 @@ export interface StreamRouteForm {
 }
 
 /** 列表项（Edge 列表返回 `{ value, key, modifiedIndex, createdIndex }`） */
-export interface EdgeStreamRouteRow {
+interface EdgeStreamRouteRow {
   value?: unknown
 }
 

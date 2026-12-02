@@ -3,7 +3,7 @@
  */
 import { parse, stringify } from 'yaml'
 
-export interface ConvertResult {
+interface ConvertResult {
   error?: string
   text?: string
 }

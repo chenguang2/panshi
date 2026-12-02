@@ -3,14 +3,14 @@ import { useRoute, useRouter } from 'vue-router'
 import { listClusters } from '@/api/clusters'
 import { fetchAllClusterNodes } from '@/composables/useClusterUtils'
 
-export interface SelectOption {
+interface SelectOption {
   value: number | string
   label: string
   disabled?: boolean
 }
 
 /** 两级筛选宿主适配器：页面 store 提供筛选状态读写与变更后的重载行为（共享态机，禁止复制实现） */
-export interface MetricsFilterAdapter {
+interface MetricsFilterAdapter {
   getClusterId(): number | -1 | null
   getNodeIp(): string | null
   /** 写入集群筛选（0=全部→null，-1=未纳管，>0=具体集群；具体语义由 store 实现两级联动重置） */
