@@ -33,10 +33,10 @@ router = APIRouter(prefix="/clusters/{cluster_id}/static-resources", tags=["stat
 ALLOWED_SORT_FIELDS = {"name", "created_at"}
 ALLOWED_SEARCH_FIELDS = {"name", "description"}
 
-BASE_STORAGE_DIR = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(__file__)))),
-    "data", "static"
-)
+# 存储根单一事实源在服务层（BE-14：消除 services → api 反向依赖）。本模块按模块属性
+# 动态读取（static_storage.BASE_STORAGE_DIR），保持测试 monkeypatch 单点即可同时影响
+# 路由与服务两条删除路径。
+from app.services import static_storage
 
 # 静态资源 zip 上传大小上限：由 features.yaml 的 limits.static_zip_max_mb 决定
 # （static-zip-limit-config，缺省 32MB，mtime 热加载）。经中继发布是把整个 zip 作为
@@ -49,7 +49,7 @@ def _zip_limit_bytes() -> int:
 
 def _get_storage_path(edge_uuid: str, version: int) -> str:
     """Generate storage path: {BASE}/static/{edge_uuid}/{version}.zip"""
-    return os.path.join(BASE_STORAGE_DIR, edge_uuid, f"{version}.zip")
+    return os.path.join(static_storage.BASE_STORAGE_DIR, edge_uuid, f"{version}.zip")
 
 
 def _parse_publish_detail(raw: Optional[str]) -> Optional[dict]:
@@ -415,11 +415,11 @@ async def delete_static_resource(
         if resource.storage_path and os.path.exists(resource.storage_path):
             os.remove(resource.storage_path)
         del_dir_name = resource.edge_uuid or str(resource.route_id)
-        route_dir = os.path.join(BASE_STORAGE_DIR, del_dir_name)
+        route_dir = os.path.join(static_storage.BASE_STORAGE_DIR, del_dir_name)
         # 越界防护（2026-09 安全缺陷修复）：edge_uuid 可能是历史脏数据
         # （如经恶意备份导入的 ../..），rmtree 前必须确认拼接结果解析后
         # 仍落在存储根目录内；越界即 400 拒绝，绝不执行 rmtree
-        real_base = os.path.realpath(BASE_STORAGE_DIR)
+        real_base = os.path.realpath(static_storage.BASE_STORAGE_DIR)
         real_dir = os.path.realpath(route_dir)
         if real_dir == real_base or not real_dir.startswith(real_base + os.sep):
             raise HTTPException(

@@ -1,6 +1,6 @@
 import asyncio
 import json
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Optional, Any
 from enum import Enum
 
@@ -123,7 +123,7 @@ async def _run_and_update(
         return result
     except AnsibleExecutionError as e:
         detail = {
-            "last_execution": datetime.now(timezone.utc).isoformat(),
+            "last_execution": datetime.utcnow().isoformat(),
             "last_status": "failed",
             "last_rc": e.rc,
             "last_tag": tag,

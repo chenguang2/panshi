@@ -1,6 +1,6 @@
 import asyncio
 import json
-from datetime import datetime, timezone
+from datetime import datetime
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, status, Request
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -451,7 +451,7 @@ async def test_connection(
 
         node.status = 1 if ok else 0
         node.status_detail = json.dumps({
-            "last_execution": datetime.now(timezone.utc).isoformat(),
+            "last_execution": datetime.utcnow().isoformat(),
             "last_tag": "tcp_test",
             "last_status": "ok" if ok else "failed",
             "last_error": None if ok else msg,

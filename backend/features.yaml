@@ -67,6 +67,9 @@ plugin_metadata_plugins:
   - log_process
 # 并发参数：batch_action 为前端批量节点操作并发，max_playbooks 为后端全局
 # ansible 并发上限。前端实际并发为 min(batch_action, max_playbooks)，建议两值联动。
+# ⚠ 生效时机不同（R2-04）：batch_action 前端调用时读取 → 改完即时生效；
+#   max_playbooks 在后端 AnsibleRunnerService 单例构造时读一次（信号量）→ **需重启后端生效**。
+#   不重启时前端会按新值放行、后端仍按旧值排队，属预期而非缺陷。
 concurrency:
   max_playbooks: 5
   batch_action: 5
