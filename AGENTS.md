@@ -276,6 +276,8 @@ openspec/        # 变更工件；openspec/specs/ = main specs
 
 98. **禁止用墙上时钟断言并行度/性能（2026-12-02，edge-import-parallel-test-determinism）** — 时延型断言（`elapsed < 1.2s`）把「机器负载」混进「实现是否并行」的判定，满载时在**代码完全正确**的情况下假红（实测：全量 pytest 与前端构建并发时 `test_edge_import_parallel` 失败、隔离连跑 3 次全绿），最坏后果是真实回归被淹没在假红里。判定并行度用**确定性栅栏探针**：所有被探测调用在 `threading.Barrier(participants)` 处会合，断言「全部在场（`peak == participants`）且栅栏未被破坏」，串行实现必然 `BrokenBarrierError`——与机器快慢无关，且比阈值断言更严格（能抓到 `max_workers` 不足）。范式：`backend/tests/test_edge_import_parallel.py` 的 `_ConcurrencyProbe`（含两条反向验证用例，证明探针能区分串行/并行）。绝对性能基准属另立事项（需受控环境与基线），不进单元回归。
 
+99. **已裁决「不做」的 9 项（2026-12-02 用户逐项裁决，勿当新缺陷重报）** — 五项**裁决不做**，遇到请直接跳过、不要重新立项：① `api/v1/edge_client.py` 的 N+1（每节点单查 Cluster）——≤18 集群×3 节点，毫秒级，改 `in_()` 预载只是换写法；② 两个巨测试文件（`RouteAdvancedMatch.test.ts` 992 行 / `NodeTaskCenter.test.ts` 813 行）内部大块重复——属测试自身工程化，另立；③ 构建 chunk 告警（Monaco `ts.worker` 6.6M 等）——懒加载 worker，首屏不拉，裁剪语言支持收益低；④ `useClusterUtils.ts` 1479 行——距 #11 的 ~1500 行触发线仅 21 行，**只观察**：再往里加逻辑才按该条判据复核，不预先拆分；⑤ 巨文件/巨组件拆分（`ansible_service` 1962 / `edge_import_service` 1543 / `RelayGateways.vue` 3190 等）——两条审计 lane 均判「不满足拆分判据」（单会话可读原子单位，拆开会复制胶水）。**另四项已裁决要改**（原裁决理由不成立或用户要求）：diff 镜像收编、63 个未用导出类型清点、表单校验双模式统一、内联弹窗 a11y——见各自 openspec 变更，勿按旧口径「冻结期不动」处理。
+
 ## 新增功能步骤
 
 1. 在 `backend/app/schemas/` 定义 Pydantic 模型
