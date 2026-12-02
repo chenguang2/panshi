@@ -720,3 +720,23 @@ async def async_authed_client(async_isolated_client):
     assert login.status_code == 200, f"登录失败: {login.text}"
     c.headers["Authorization"] = f"Bearer {login.json()['access_token']}"
     return c
+
+
+# ── BE-07（fullstack-refactor）：会话级 Edge 网络兜底（httpx 传输层缝隙）──
+# AGENTS #30 所称「_no_edge_http autouse」此前并不存在（仅
+# test_edge_client_api.py 局部 fixture 打在 EdgeClient._request/raw_put 上），
+# 新增测试漏 patch 即打真实内网 Edge。现提升为会话级 autouse，且缝隙选在
+# httpx 传输层（EdgeClient 全部网络出口：get/post/put/patch/delete）而非
+# _request 本身——否则 6 个 httpx 缝隙层单元测试（超时值/X-Edge-Target 头/
+# 403 转译映射，mock 的正是 httpx.*）会被短路。ConnectError 会走 _request
+# 既有映射 → EdgeConnectionError（与「节点不可达」完全等价）；用例自行
+# setattr httpx.* 时晚于本兜底生效，正常覆盖。
+@pytest.fixture(autouse=True)
+def _no_edge_http(monkeypatch):
+    import httpx
+
+    def _raise(url, *args, **kwargs):
+        raise httpx.ConnectError("mocked: edge HTTP disabled in unit tests")
+
+    for fn in ("get", "post", "put", "patch", "delete"):
+        monkeypatch.setattr(httpx, fn, _raise)

@@ -121,6 +121,30 @@ UNAUTHENTICATED_SAMPLES = [
     ("get", "/api/v1/clusters/1/publish-preview/route/1"),
     # 自助改密（default-password-guard-switch）：须鉴权（凭当前 token 定位用户）
     ("post", "/api/v1/auth/change-password"),
+    # ── fullstack-refactor BE-13：采样缺口补齐（rule #19，2026-12-02 审计清单）──
+    ("get", "/api/v1/admin/users"),
+    ("post", "/api/v1/admin/users"),
+    ("put", "/api/v1/admin/users/2"),
+    ("put", "/api/v1/admin/users/2/password"),
+    ("get", "/api/v1/admin/users/2/permissions"),
+    ("put", "/api/v1/admin/users/2/permissions"),
+    ("get", "/api/v1/clickhouse/connections"),
+    ("post", "/api/v1/clickhouse/connections"),
+    ("put", "/api/v1/clickhouse/connections/1"),
+    ("delete", "/api/v1/clickhouse/connections/1"),
+    ("post", "/api/v1/clickhouse/activate"),
+    # 节点自启动开关（可执行面，敏感）
+    ("post", "/api/v1/nodes/1/autostart"),
+    ("post", "/api/v1/clusters/1/edge-env/deploy"),
+    ("get", "/api/v1/clusters/1/export"),
+    ("get", "/api/v1/clusters/1/backup"),
+    ("post", "/api/v1/clusters/import"),
+    # 全局跨集群批量删除
+    ("delete", "/api/v1/routes"),
+    ("delete", "/api/v1/global_rules"),
+    ("get", "/api/v1/clusters/my"),
+    # SSL 私钥下载（最敏感只读面）
+    ("get", "/api/v1/clusters/1/ssl/1/key"),
 ]
 
 # 设计公开的端点（frontend bootstrap 需要）

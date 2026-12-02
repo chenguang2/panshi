@@ -49,8 +49,8 @@
 
 ## 4. 后续批次（本轮 BATCH_LIMIT 外，登记不实施）
 
-- [ ] 4.1 B2 单点收敛（下一轮）：FE-01~05（`as any` ×7 清理，纯类型层）+ XL-02/04/07/08（types 补登记、parseDnsConfig 单点、RelayRouteMeta、upstream_count 可选）
-- [ ] 4.2 B5 测试治理（下一轮）：BE-07（conftest `_no_edge_http` autouse + AGENTS #30 修正）、BE-13（安全采样补齐）、BE-21（publish_status 用例族比对）、FE-17（测试内部重复 parametrize）
+- [x] 4.1 B2 单点收敛（2026-12-02 第二轮实施，提交 0ed98bac）：FE-01~05（`as any` ×7 清零，纯类型层）+ XL-02/04/07/08（types Route+5/Node+4 补登记、utils/dnsConfig 单点收编三页、types/relay.ts RelayRouteMeta 单点收编五处、upstream_count 可选 + 页头容错）；补 2 条源码守卫；mockupParity r9-④ 切片随 XL-07 语义同步
+- [x] 4.2 B5 测试治理（2026-12-02 第二轮实施）：BE-07（conftest 会话级 autouse，缝隙=**httpx 传输层**——首版打在 `_request` 上短路了 6 个 httpx 缝隙单元测试，已修正；全量 3263 passed 定案）、BE-13（UNAUTHENTICATED_SAMPLES +20 条：admin/users、clickhouse、autostart POST、edge-env deploy、export/backup/import、全局批量删除、clusters/my、SSL 私钥下载）、BE-21（jscpd 实测 7 文件族内重复 363 行/16.18%，属每资源语义差异非复制克隆，判定不收敛、登记不动）、FE-17（两个巨测试文件内部参数化属独立测试语义工程，另行立项不动）
 - [ ] 4.3 BE-06：edge_read_env 双跑消除（先实测流事件形态再动，备选）
 - [ ] 4.4 B4 巨文件治理：**判据不满足，本批为空**——论证已记录于审计文档 §5.1 维度 7 / §5.2 维度 3，无需实施
 
