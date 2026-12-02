@@ -13,6 +13,8 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
+import app.services.static_storage as static_storage
+
 pytestmark = pytest.mark.asyncio
 
 
@@ -84,7 +86,7 @@ class TestBatchDeleteStaticResources:
         """脏 edge_uuid（越界）该条 failed 且不波及同批其余条目。"""
         import app.api.v1.cluster_static_resources as csr
 
-        monkeypatch.setattr(csr, "BASE_STORAGE_DIR", str(tmp_path))
+        monkeypatch.setattr(static_storage, "BASE_STORAGE_DIR", str(tmp_path))
         bad = await _seed_resource(isolated_session, suffix="bad", edge_uuid="../evil")
         good = await _seed_resource(isolated_session, suffix="good", edge_uuid="sr-uuid-good")
 
@@ -115,7 +117,7 @@ class TestBatchDeleteStaticResources:
         zip_file = res_dir / "1.zip"
         zip_file.write_text("zip")
         storage_path = str(zip_file)
-        monkeypatch.setattr(csr, "BASE_STORAGE_DIR", str(base))
+        monkeypatch.setattr(static_storage, "BASE_STORAGE_DIR", str(base))
 
         from app.models.static_resource import StaticResource
 

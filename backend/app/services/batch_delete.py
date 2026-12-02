@@ -26,6 +26,7 @@ from app.models.cluster import (
 from app.models.static_resource import StaticResource
 from app.models.user import User, UserCluster
 from app.services import edge_sync, plugin_config_refs
+from app.services import static_storage
 
 
 @dataclass
@@ -71,11 +72,8 @@ async def _static_resource_precheck(resource: Any, db: AsyncSession) -> Optional
     import os
 
     del_dir_name = resource.edge_uuid or str(resource.route_id)
-    # 函数级 import（api 层是 BASE_STORAGE_DIR 的单一事实源，避免服务层重复定义漂移）
-    from app.api.v1.cluster_static_resources import BASE_STORAGE_DIR
-
-    route_dir = os.path.realpath(os.path.join(BASE_STORAGE_DIR, del_dir_name))
-    real_base = os.path.realpath(BASE_STORAGE_DIR)
+    route_dir = os.path.realpath(os.path.join(static_storage.BASE_STORAGE_DIR, del_dir_name))
+    real_base = os.path.realpath(static_storage.BASE_STORAGE_DIR)
     if route_dir == real_base or not route_dir.startswith(real_base + os.sep):
         return "静态资源存储目录越界，已拒绝删除（目录不在数据存储根内）"
     return None
@@ -86,12 +84,10 @@ async def _purge_static_resource_files(resource: Any, db: AsyncSession) -> None:
     import os
     import shutil
 
-    from app.api.v1.cluster_static_resources import BASE_STORAGE_DIR
-
     if resource.storage_path and os.path.exists(resource.storage_path):
         os.remove(resource.storage_path)
     del_dir_name = resource.edge_uuid or str(resource.route_id)
-    route_dir = os.path.join(BASE_STORAGE_DIR, del_dir_name)
+    route_dir = os.path.join(static_storage.BASE_STORAGE_DIR, del_dir_name)
     if os.path.exists(route_dir):
         shutil.rmtree(route_dir)
 

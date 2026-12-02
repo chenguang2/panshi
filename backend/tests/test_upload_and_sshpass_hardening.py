@@ -20,6 +20,8 @@ from fastapi import UploadFile
 from app.services import ansible_service, relay_registry
 from app.main import app
 
+import app.services.static_storage as static_storage
+
 
 # ── 缺陷一 M3：静态资源 zip 上传大小上限 ──────────────────────────
 
@@ -49,7 +51,7 @@ def _patch_limit(monkeypatch, tmp_path, limit: int) -> None:
     from app.api.v1 import cluster_static_resources as csr
 
     # raising=False：字段未实现时（RED 阶段）也要让行为断言跑起来
-    monkeypatch.setattr(csr, "BASE_STORAGE_DIR", str(tmp_path), raising=False)
+    monkeypatch.setattr(static_storage, "BASE_STORAGE_DIR", str(tmp_path))
     # static-zip-limit-config：上限单点 = _zip_limit_bytes()（读 features.yaml），
     # 文案展示值单点 = static_zip_max_mb()；两者同 patch 保持一致性
     monkeypatch.setattr(csr, "_zip_limit_bytes", lambda: limit)
@@ -146,7 +148,7 @@ class TestStaticZipUploadLimit:
         cfg = tmp_path / "features.yaml"
         cfg.write_text("limits:\n  static_zip_max_mb: 1\n", encoding="utf-8")
         storage = tmp_path / "storage"
-        monkeypatch.setattr(csr, "BASE_STORAGE_DIR", str(storage), raising=False)
+        monkeypatch.setattr(static_storage, "BASE_STORAGE_DIR", str(storage))
         fmod._features = None
         fmod._features_mtime = 0.0
         monkeypatch.setattr(fmod, "_FEATURES_PATH", cfg)
