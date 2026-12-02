@@ -24,7 +24,7 @@ from sqlalchemy import select
 from app.core.database import get_db
 from app.services import edge_sync
 from app.services.ansible_service import (
-    AnsibleRunnerService,
+    get_ansible_runner_service,
     _run_ansible_stream,
     _build_ssh_cmd,
     _sshpass_available,
@@ -37,7 +37,7 @@ from app.services.ansible_service import (
 
 # ── shared module-level helpers ────────────────────────────────────────
 
-_ansible_service = AnsibleRunnerService()
+_ansible_service = get_ansible_runner_service()
 
 # Edge version names look like "3.1.1.26072208" (dotted numbers); anything
 # else is SSH login banner / motd noise from the shell.
@@ -368,6 +368,7 @@ async def cancel_install(
     steps: list[dict] = []
     ssh_user = get_ssh_user(node.ip)
     ssh_port = resolve_ssh_port(node)
+    await db.commit()  # 落审计骨架 + 释放写锁（#29：SSH 清理期间不再持事务）
 
     proc = _install_proc_registry.get(node_id)
 
@@ -467,6 +468,7 @@ async def associate_new_openresty_stream(
     if not prefix:
         raise HTTPException(status_code=422, detail="节点 Nginx安装路径为空，请先编辑节点")
     extravars = {"prefix": prefix, "edge_target": node.edge_path}
+    await db.commit()  # 落审计骨架 + 释放写锁（#29：流内 ansible 期间不再持事务）
     return StreamingResponse(
         _run_ansible_stream(_ansible_service, ip=node.ip, tag="upgrade_openresty", extravars=extravars, ssh_port=resolve_ssh_port(node)),
         media_type="text/event-stream",
@@ -521,6 +523,7 @@ async def edge_pack_add_stream(
         "srcpath": srcpath, "destpath": destpath,
         "pack_file": body.pack_file, "prefix": prefix,
     }
+    await db.commit()  # 落审计骨架 + 释放写锁（#29：流内 ansible 期间不再持事务）
     return StreamingResponse(
         _run_ansible_stream(_ansible_service, ip=node.ip, tag="edge_pack_add", extravars=extravars, ssh_port=resolve_ssh_port(node)),
         media_type="text/event-stream",
@@ -536,6 +539,7 @@ async def edge_pack_rebase_stream(
     """Switch edge version: pack-rebase + init + reload."""
     node = await edge_sync.verify_node(db, cluster_id, node_id)
     extravars = {"edge_target": node.edge_path, "version": body.version}
+    await db.commit()  # 落审计骨架 + 释放写锁（#29：流内 ansible 期间不再持事务）
     return StreamingResponse(
         _run_ansible_stream(_ansible_service, ip=node.ip, tag="edge_pack_rebase", extravars=extravars, ssh_port=resolve_ssh_port(node)),
         media_type="text/event-stream",
@@ -552,6 +556,7 @@ async def install_edge_stream(
     node = await edge_sync.verify_node(db, cluster_id, node_id)
     prefix = node.openresty_path or body.prefix
     extravars = {"prefix": prefix, "edge_target": node.edge_path}
+    await db.commit()  # 落审计骨架 + 释放写锁（#29：流内 ansible 期间不再持事务）
     return StreamingResponse(
         _run_ansible_stream(_ansible_service, ip=node.ip, tag="install_edge", extravars=extravars, ssh_port=resolve_ssh_port(node)),
         media_type="text/event-stream",

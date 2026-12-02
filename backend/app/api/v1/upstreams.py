@@ -5,6 +5,7 @@ from sqlalchemy import select, func, or_, and_
 from fastapi import Query
 import uuid
 
+from app.config import MAX_PAGE_SIZE
 from app.core.database import get_db
 from app.models.cluster import Cluster, Upstream, UpstreamTarget
 from app.models.user import User, UserCluster
@@ -63,7 +64,7 @@ async def _allowed_cluster_ids(db: AsyncSession, current_user: User) -> Optional
 async def list_all_upstreams(
     db: AsyncSession = Depends(get_db),
     page: int = 1,
-    page_size: int = 20,
+    page_size: int = Query(20, ge=1, le=MAX_PAGE_SIZE),
     group_name: str = "__all__",
     search: Optional[str] = None,
     cluster_id: Optional[int] = None,

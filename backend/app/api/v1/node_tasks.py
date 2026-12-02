@@ -161,7 +161,9 @@ async def list_uploaded_scripts():
             "size": p.stat().st_size,
             # 存储形态区分类型：脚本 = {id}.sh，分发文件 = {id}（无后缀）
             "kind": "script" if p.suffix == ".sh" else "distribute",
-            "uploaded_at": datetime.fromtimestamp(p.stat().st_mtime).isoformat(timespec="seconds"),
+            "uploaded_at": datetime.fromtimestamp(p.stat().st_mtime, tz=timezone.utc)
+            .replace(tzinfo=None)
+            .isoformat(timespec="seconds"),
         })
     return results
 

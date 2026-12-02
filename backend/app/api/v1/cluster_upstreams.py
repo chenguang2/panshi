@@ -60,7 +60,7 @@ async def list_upstreams(
     cluster_id: int,
     db: AsyncSession = Depends(get_db),
     page: int = 1,
-    page_size: int = 20,
+    page_size: int = Query(20, ge=1, le=MAX_PAGE_SIZE),
     sort_by: Optional[str] = None,
     sort_order: Optional[str] = "asc",
     search: Optional[str] = None,

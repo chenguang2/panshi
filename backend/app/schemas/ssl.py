@@ -59,18 +59,6 @@ class SslCertificateCreate(SslCertificateBase):
             raise ValueError("国密模式下签名证书和签名私钥为必填")
         return v or ""
 
-    @model_validator(mode="after")
-    def auto_detect_algorithm(self):
-        if not self.algorithm and self.cert:
-            try:
-                from app.services.cert_generator import detect_cert_algorithm
-                algo = detect_cert_algorithm(self.cert)
-                if algo:
-                    self.algorithm = algo
-            except Exception:
-                pass
-        return self
-
 
 class SslCertificateUpdate(BaseModel):
     name: Optional[str] = None

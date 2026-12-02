@@ -1403,3 +1403,34 @@ def test_stream_ansible_events_empty_match_guard_is_opt_in():
     final = guarded_events[-1]
     assert final["status"] == "failed"
     assert "no hosts matched" in (final.get("error") or "")
+
+
+class TestAnsibleServiceSingleton:
+    """fullstack-refactor BE-02：AnsibleRunnerService 曾在 5 个 api 模块各自实例化，
+    信号量随实例分裂（全局并发上限 = N×max_playbooks，与代码注释意图相悖）。
+    钉死：进程级单例 + 全部消费方共享。"""
+
+    def test_get_ansible_runner_service_returns_same_instance(self):
+        from app.services.ansible_service import get_ansible_runner_service
+
+        assert get_ansible_runner_service() is get_ansible_runner_service()
+
+    def test_api_modules_share_the_singleton(self):
+        from app.api.v1 import (
+            cluster_edge_env,
+            cluster_install,
+            cluster_nodes,
+            cluster_stream_proxies,
+            edge_autostart,
+        )
+        from app.services.ansible_service import get_ansible_runner_service
+
+        shared = get_ansible_runner_service()
+        for mod in (cluster_install, cluster_edge_env, cluster_nodes, edge_autostart, cluster_stream_proxies):
+            assert mod._ansible_service is shared, f"{mod.__name__} 未共享进程级单例（BE-02）"
+
+    def test_node_task_service_shares_the_singleton(self):
+        from app.services import node_task_service
+        from app.services.ansible_service import get_ansible_runner_service
+
+        assert node_task_service._get_shared_ansible() is get_ansible_runner_service()

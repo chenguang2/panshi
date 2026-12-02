@@ -17,16 +17,16 @@
 > 回滚方式：revert B1 单一提交
 > 预计行数：删 ≈260 / 增 ≈20
 
-- [ ] 2.1 BE-11：删 ROUTE_MAP 重复键（audit_hook.py:127）与被 SKIP 遮蔽的 migrate-stream 死条目（:149）
-- [ ] 2.2 BE-17：main.py lifespan 4 处 `except Exception: pass` 改 `logger.warning(..., exc_info=True)`
-- [ ] 2.3 BE-20：删除 `test_code_review_p2.py:73-75` 零价值用例（行为已由同文件翻转测试覆盖）
-- [ ] 2.4 FE-19：SslGenerateDialog `headerChips` 改 `props.clusters?.find` + 11.1 批测试挂载补 `clusters: []`（RED=基线 3 失败，GREEN=回绿；定向跑该测试文件）
-- [ ] 2.5 FE-07：删除 `src/utils/export.ts` 整文件
-- [ ] 2.6 FE-08：删 api/ssl.ts:20-32（deleteSslCertificate、publishSslCertificate）与 api/streamProxy.ts:12-31（delete/publish/rollback/deleteHistory 4 个）
-- [ ] 2.7 FE-09/10/11/12：删 needsCardPaging、RELAY_CODE_PATTERN/RELAY_CODE_ERROR_MSG、StreamProxyTarget、e2e interceptBatchDelete；UpstreamTarget 去 export；knip「仅内部使用」组（ACCENT_DEFAULT/clusterDisplayLabel/showNameConfirm/BRANDING_DEFAULTS）去 export 关键字
-- [ ] 2.8 DOC-3：AGENTS #45 改记「已收敛（2026-12-02 复核）」
-- [ ] 2.9 DOC-4：AGENTS #91「16 张」→「31 页」
-- [ ] 2.10 B1 收口：vue-tsc + vitest 全量（预期 3628 passed / 0 failed）+ eslint 0 新增告警 + build 绿 + 后端定向绿；提交
+- [x] 2.1 BE-11：删 ROUTE_MAP 重复键（audit_hook.py:127）与被 SKIP 遮蔽的 migrate-stream 死条目（:149）
+- [x] 2.2 BE-17：main.py lifespan 4 处 `except Exception: pass` 改 `logger.warning(..., exc_info=True)`
+- [x] 2.3 BE-20：删除 `test_code_review_p2.py:73-75` 零价值用例（行为已由同文件翻转测试覆盖）
+- [x] 2.4 FE-19：SslGenerateDialog `headerChips` 改 `props.clusters?.find` + 11.1 批测试挂载补 `clusters: []`（RED=基线 3 失败，GREEN=回绿；定向跑该测试文件）
+- [x] 2.5 FE-07：删除 `src/utils/export.ts` 整文件
+- [x] 2.6 FE-08：删 api/ssl.ts:20-32（deleteSslCertificate、publishSslCertificate）与 api/streamProxy.ts:12-31（delete/publish/rollback/deleteHistory 4 个）
+- [x] 2.7 FE-09/10/11/12：删 needsCardPaging、RELAY_CODE_PATTERN/RELAY_CODE_ERROR_MSG、StreamProxyTarget、e2e interceptBatchDelete；UpstreamTarget 去 export；knip「仅内部使用」组（ACCENT_DEFAULT/clusterDisplayLabel/showNameConfirm/BRANDING_DEFAULTS）去 export 关键字
+- [x] 2.8 DOC-3：AGENTS #45 改记「已收敛（2026-12-02 复核）」
+- [x] 2.9 DOC-4：AGENTS #91「16 张」→「31 页」
+- [x] 2.10 B1 收口：vue-tsc + vitest 全量（预期 3628 passed / 0 failed）+ eslint 0 新增告警 + build 绿 + 后端定向绿；提交
 
 ## 3. 批次 B3 · 正确性缺陷（后端为主，TDD）
 
@@ -36,16 +36,16 @@
 > 回滚方式：revert B3 提交（B1 不受影响）
 > 预计行数：增 ≈280（含测试）/ 删 ≈25
 
-- [ ] 3.1 BE-01 RED：写 5 条失败用例——流启动/SSH 执行瞬间 `db.in_transaction() is False`（patch `_run_ansible_stream`，#248；审计行落库断言）
-- [ ] 3.2 BE-01 GREEN：cluster_install 4 条流 `return StreamingResponse` 前 + cancel_install SSH 前补 `await db.commit()`（对齐 :354 先例），验证 5 用例转绿
-- [ ] 3.3 BE-02 RED：失败用例断言 `get_ansible_runner_service()` 单实例（信号量进程级）
-- [ ] 3.4 BE-02 GREEN：ansible_service 增模块级单例；5 个 api 模块 `_ansible_service` 改绑单例（保留变量名兼容 monkeypatch）；node_task_service 直连单例（消 :1184 反向 import）；回归 test_ansible_service + test_cluster_install + 节点任务定向
-- [ ] 3.5 BE-03：grep `detect_cert_algorithm` 列全调用面 → 校验器去 openssl、端点 to_thread 探测、edge 导入批量探测（含 RED 用例：探测期间不阻塞 loop 的断言）
-- [ ] 3.6 BE-04/05：cluster_export `_build_workbook`、system `_audit_xlsx` + 归档落盘改 to_thread（RED 用例断言 to_thread 调用）
-- [ ] 3.7 BE-08：5 端点 `page_size` 补 `Query(ge=1, le=MAX_PAGE_SIZE)` + 501→422 用例
-- [ ] 3.8 BE-09：cluster_backup `created_at` 改 naive utcnow（回归 test_cluster_backup_import_datetime）；【冻结开关】如判备份文件内容属契约面，此项改走组 5
-- [ ] 3.9 BE-10：node_tasks `uploaded_at` mtime 转 UTC（回归断言无 +8h 偏移）
-- [ ] 3.10 B3 收口：后端全量 `uv run pytest -q`（对基线 3221 只增不减、0 failed）+ PG 冒烟 12 passed + 前端三件套（vue-tsc/vitest 全量/build，预期 0 failed）+ 定向 e2e（`bash scripts/e2e-isolated.sh --spec 'install|backup'` 如命中受影响 spec）；提交
+- [x] 3.1 BE-01 RED：写 5 条失败用例——流启动/SSH 执行瞬间 `db.in_transaction() is False`（patch `_run_ansible_stream`，#248；审计行落库断言）
+- [x] 3.2 BE-01 GREEN：cluster_install 4 条流 `return StreamingResponse` 前 + cancel_install SSH 前补 `await db.commit()`（对齐 :354 先例），5 用例转绿 + 既有 test_cluster_install 33 passed
+- [x] 3.3 BE-02 RED：失败用例断言 `get_ansible_runner_service()` 单实例（3 条失败）
+- [x] 3.4 BE-02 GREEN：ansible_service 增模块级单例；5 个 api 模块 `_ansible_service` 改绑单例（保留变量名兼容 monkeypatch）；node_task_service 直连 services 层单例（消 :1184 反向 import）；test_ansible_service 91 passed + 五模块定向 403 passed
+- [x] 3.5 BE-03：校验器去 openssl、create 端点 to_thread 探测、edge 导入 `_batch_detect_ssl_algorithms` 批量预探测（RED 4 failed → GREEN；ssl/edge_import/create_contract 回归 147 passed）
+- [x] 3.6 BE-04/05：cluster_export `_build_workbook`、system `_audit_xlsx` + 归档 CSV 构建/写盘改 to_thread（RED 3 failed → GREEN；excel/audit 回归 49 passed）
+- [x] 3.7 BE-08：5 端点 `page_size` 补 `Query(ge=1, le=MAX_PAGE_SIZE)`（RED 5 failed → GREEN 6 passed；clusters/upstreams sweep 175 + node sweep 184 passed）
+- [x] 3.8 BE-09：cluster_backup `created_at` 改 naive utcnow（FakeDatetime 钉死口径；backup export/import/import_datetime 回归 47 passed）
+- [x] 3.9 BE-10：node_tasks `uploaded_at` mtime 转 UTC 墙上时间（真实 mtime + TZ=+0800 钉死；node_task sweep 254 passed）
+- [x] 3.10 B3 收口：后端全量 `uv run pytest -q`（对基线 3221 只增不减、0 failed）+ PG 冒烟 12 passed + 前端三件套（vue-tsc/vitest 全量/build，预期 0 failed）+ 定向 e2e（`bash scripts/e2e-isolated.sh --spec 'install|backup'` 如命中受影响 spec）；提交
 
 ## 4. 后续批次（本轮 BATCH_LIMIT 外，登记不实施）
 
