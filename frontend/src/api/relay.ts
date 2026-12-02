@@ -45,7 +45,7 @@ export interface RelayHealthResult {
   error?: string
 }
 
-export interface RelayConfigFile {
+interface RelayConfigFile {
   path: string
   content: string
   purpose: string
@@ -108,11 +108,6 @@ export const relayPushStreamUrl = (id: number) => `/relay/gateways/${id}/push-co
 /** sshd 跳板转发配置的 SSE 流地址（以 root 在网关机配置，凭据仅本次使用、不保存）。 */
 export const relaySshdSetupStreamUrl = (id: number) => `/relay/gateways/${id}/sshd-setup`
 
-export interface RelaySshdSetupRequest {
-  root_user: string
-  root_password: string
-}
-
 export function relayHealthCheck(region?: string) {
   const query = region ? `?region=${encodeURIComponent(region)}` : ''
   return api.get<RelayHealthResult | { regions: RelayHealthResult[] }>(`/relay/health-check${query}`, {
@@ -136,7 +131,7 @@ export function getRelayConfigPreview(id: number) {
 // ── 拓扑视图（relay-region-topology-view design D4：类型逐字段对齐 backend/app/schemas/relay.py） ──
 
 /** 节点白名单同步态（服务端单点派生，design D3——前端不重复推导） */
-export type RelayWhitelistState = 'synced' | 'pending_add' | 'pending_remove' | 'off'
+type RelayWhitelistState = 'synced' | 'pending_add' | 'pending_remove' | 'off'
 
 export interface RelayTopologyNode {
   ip: string
@@ -168,7 +163,7 @@ export interface RelayTopologyRegion {
 }
 
 /** 可挂接候选轻量引用（detachable）：全部集群，前端按区域自行过滤 */
-export interface RelayTopologyClusterRef {
+interface RelayTopologyClusterRef {
   id: number
   name: string
   display_name: string | null

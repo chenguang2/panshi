@@ -78,7 +78,7 @@ export function parseAdminBodyLimitMb(content: string): number | null {
   return null
 }
 
-export interface EdgeLimitHint {
+interface EdgeLimitHint {
   platformMb: number
   adminMb: number | null
   effectiveMb: number

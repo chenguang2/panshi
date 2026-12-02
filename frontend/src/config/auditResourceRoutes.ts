@@ -162,7 +162,7 @@ export function auditActionResource(action: string | null | undefined): string |
 const DANGER_VERBS = new Set(['delete', 'batch_delete', 'history_delete', 'cleanup', 'archive'])
 const SUCCESS_VERBS = new Set(['create', 'batch_create', 'import', 'generate', 'generate_ca', 'upload'])
 
-export type AuditActionTone = 'danger' | 'success' | 'neutral'
+type AuditActionTone = 'danger' | 'success' | 'neutral'
 
 /**
  * 动作 → 标签色调。提取 verb 的策略与 auditActionLabel 一致（新命名 resource_verb 后缀最长匹配），

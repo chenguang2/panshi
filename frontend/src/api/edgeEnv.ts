@@ -16,7 +16,7 @@ interface NodeResultItem {
 }
 
 /** Edge 生效上传上限诊断（edge-upload-limit-alignment，后端 `_limits_diagnosis` 同构） */
-export interface EdgeEnvLimitsInfo {
+interface EdgeEnvLimitsInfo {
   platform_mb: number
   admin_mb?: number | null
   effective_mb: number

@@ -4,7 +4,7 @@
  * value 语义：优先 edge_uuid（Edge 侧标识，发布载荷里的 upstream_id 引用它），
  * 回退平台 id 字符串。与 ClusterRoutes 侧既有映射同语义，单一实现。
  */
-export interface UpstreamSelectOption {
+interface UpstreamSelectOption {
   label: string
   value: string
 }

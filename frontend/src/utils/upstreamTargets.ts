@@ -12,12 +12,12 @@
  * 消费方（UpstreamList）无需再改。
  */
 
-export interface UpstreamTargetLike {
+interface UpstreamTargetLike {
   target: string
   weight: number
 }
 
-export interface UpstreamHealthLike {
+interface UpstreamHealthLike {
   published_at?: string | null
   pending_publish?: boolean | null
   last_publish_status?: string | null

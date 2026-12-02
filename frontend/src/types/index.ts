@@ -23,7 +23,7 @@ export interface ChangePasswordResponse {
   permissions?: string[]
 }
 
-export interface NodePagination {
+interface NodePagination {
   total: number
   page: number
   pageSize: number
@@ -163,7 +163,7 @@ export interface Route {
   plugins?: RoutePlugin[]
 }
 
-export type MatchRuleType = 'header' | 'query' | 'postarg' | 'cookie' | 'builtin'
+type MatchRuleType = 'header' | 'query' | 'postarg' | 'cookie' | 'builtin'
 
 export type MatchOperator =
   | '=='

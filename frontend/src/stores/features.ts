@@ -4,7 +4,7 @@ import api from '@/api'
 import { ACCENT_PRESETS } from '@/config/appearance'
 
 /** 品牌配置（branding-configuration）：features.yaml `branding` 命名空间透出。 */
-export interface BrandingConfig {
+interface BrandingConfig {
   system_name: string
   brand_name: string
   product_name: string
@@ -23,7 +23,7 @@ const BRANDING_DEFAULTS: BrandingConfig = {
 }
 
 /** 外观基线（modal-universal-redesign）：features.yaml `appearance` 命名空间透出。 */
-export interface AppearanceConfig {
+interface AppearanceConfig {
   /** 通用弹窗头部形态：tint = 淡 accent 底（默认） / solid = 品牌色实底 / white = 白底深字 */
   modal_header: 'tint' | 'solid' | 'white'
   /** 品牌色相预设（accent-preset-theme）：cyan（默认）/ cyan-deep / cyan-mist */

@@ -20,7 +20,7 @@ import { getClusterNodes } from '@/api/clusters'
 import { PAGE_SIZE_DROPDOWN } from '@/constants'
 import { executeDeleteWithProgress, showDeleteConfirm } from '@/composables/useClusterUtils'
 
-export interface BatchDeleteNode {
+interface BatchDeleteNode {
   id: number
   ip: string
   management_port: number
@@ -28,7 +28,7 @@ export interface BatchDeleteNode {
   clusterName?: string
 }
 
-export interface BatchDeleteOptions<T> {
+interface BatchDeleteOptions<T> {
   /** 资源中文名（单数），用于标题/按钮文案：「删除选中的 N 个{label}」 */
   label: string
   /** 全局 ids 批量端点，如 '/plugin_configs' */

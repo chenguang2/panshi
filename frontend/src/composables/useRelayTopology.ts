@@ -8,7 +8,7 @@
  */
 import type { RelayGateway, RelayTopologyRegion } from '@/api/relay'
 
-export type RelayStage = 'steady' | 'ready-init' | 'init-blocked' | 'legs-partial' | 'fresh'
+type RelayStage = 'steady' | 'ready-init' | 'init-blocked' | 'legs-partial' | 'fresh'
 
 /** 阶段机输入字段：RelayTopologyRegion 与列表行 RelayGateway 均满足该形状 */
 export interface RelayStageSource {
@@ -62,7 +62,7 @@ export function nextStepOf(
   return '已完成'
 }
 
-export interface RelayChecklistStep {
+interface RelayChecklistStep {
   label: string
   done: boolean
 }

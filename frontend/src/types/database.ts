@@ -1,6 +1,6 @@
 // Database management types — mirror backend app/schemas/database.py + ConnectionConfig.public_dict()
 
-export type DbType = 'sqlite' | 'postgres'
+type DbType = 'sqlite' | 'postgres'
 
 export interface DbConnection {
   id: string
@@ -128,7 +128,7 @@ export interface MigrationBackupProgressEvent extends SSEEventBase {
   total: number
 }
 
-export interface MigrationBackupCompleteEvent extends SSEEventBase {
+interface MigrationBackupCompleteEvent extends SSEEventBase {
   type: 'backup_complete'
   path: string
 }
@@ -141,7 +141,7 @@ export interface MigrationCompleteEvent extends SSEEventBase {
   backup_path?: string
 }
 
-export interface MigrationErrorEvent extends SSEEventBase {
+interface MigrationErrorEvent extends SSEEventBase {
   type: 'error'
   message: string
 }
@@ -175,7 +175,7 @@ export interface MigrationState {
   progress: MigrationProgress | null
 }
 
-export interface RunningTask {
+interface RunningTask {
   id: number
   cluster_id: number
   cluster_name: string

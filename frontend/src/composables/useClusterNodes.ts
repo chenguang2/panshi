@@ -7,7 +7,7 @@ import { showDangerConfirm } from './useOverlayModal'
 import type { BatchResultItem } from './useClusterUtils'
 import { useClusterListCore } from './useClusterResource'
 
-export interface NodeActionButton {
+interface NodeActionButton {
   key: string
   /** 菜单/列配置勾选项文案（设计稿勾选项写全称「状态查询」） */
   title: string
@@ -38,7 +38,7 @@ export const allNodeActionButtons: NodeActionButton[] = [
  *  status_detail.nginx.nginx_running === true → running；=== false → stopped；
  *  缺失（含节点无 status_detail / 解析占位 null）→ unchecked。
  *  禁止回退 status===1 假绿——「启用」的管理开关语义与「检测到 nginx 运行」的运行态语义互不替代。 */
-export type NginxRunState = 'running' | 'stopped' | 'unchecked'
+type NginxRunState = 'running' | 'stopped' | 'unchecked'
 
 export function nginxState(node: Pick<Node, 'status_detail' | 'status'> | null | undefined): NginxRunState {
   const running = node?.status_detail?.nginx?.nginx_running
@@ -62,7 +62,7 @@ export function nodeCellExecText(node: Pick<Node, 'status_detail'> | null | unde
 }
 
 /** 取消安装共享工厂的视图态依赖（node-management-ux-batch3 1.2 / design D2） */
-export interface CancelNodeInstallDeps {
+interface CancelNodeInstallDeps {
   execTargetNode: Ref<{ id: number; cluster_id: number; ip: string } | null>
   cancelling: Ref<boolean>
   execLogs: Ref<string[]>
@@ -164,7 +164,7 @@ export interface NodeImportRow {
 }
 
 /** 批量创建请求结果（纯 IO 产物，无提示/弹窗副作用） */
-export interface NodeBatchCreateOutcome {
+interface NodeBatchCreateOutcome {
   ok: boolean
   /** 无有效行（提示用 warning，与请求失败区分） */
   empty?: boolean

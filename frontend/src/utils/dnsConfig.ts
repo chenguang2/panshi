@@ -13,7 +13,7 @@ export interface DnsDomainConfig {
   ttl_valid?: number
 }
 
-export interface DnsConfigParsed {
+interface DnsConfigParsed {
   hosts?: Record<string, DnsDomainConfig>
   wan_enabled?: boolean
 }

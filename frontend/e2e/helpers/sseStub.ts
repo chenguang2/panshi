@@ -31,13 +31,13 @@ import { expect, type Locator, type Page, type Request } from '@playwright/test'
 // 类型（逐字段对齐 backend/app/schemas/relay.py 与真实响应）
 // ══════════════════════════════════════════════════════════════════════════
 
-export interface RelayPushDrift {
+interface RelayPushDrift {
   added: string[]
   removed: string[]
 }
 
 /** `GET /relay/gateways` 列表行（RelayGatewayOut + 列表注入的三个聚合字段） */
-export interface RelayRegionRow {
+interface RelayRegionRow {
   id: number
   code: string
   name: string
@@ -61,21 +61,21 @@ export interface RelayRegionRow {
   updated_at: string
 }
 
-export interface RelayTopologyNodeRow {
+interface RelayTopologyNodeRow {
   ip: string
   management_port: number
   status: number
   whitelist_state: 'synced' | 'pending_add' | 'pending_remove' | 'off'
 }
 
-export interface RelayTopologyClusterRow {
+interface RelayTopologyClusterRow {
   id: number
   name: string
   display_name: string | null
   nodes: RelayTopologyNodeRow[]
 }
 
-export interface RelayTopologyRegionRow {
+interface RelayTopologyRegionRow {
   id: number
   code: string
   name: string
@@ -89,26 +89,26 @@ export interface RelayTopologyRegionRow {
   clusters: RelayTopologyClusterRow[]
 }
 
-export interface RelayTopologyClusterRefRow {
+interface RelayTopologyClusterRefRow {
   id: number
   name: string
   display_name: string | null
   region_code: string | null
 }
 
-export interface RelayTopologyRow {
+interface RelayTopologyRow {
   regions: RelayTopologyRegionRow[]
   detachable: RelayTopologyClusterRefRow[]
   unregistered_bound_codes: string[]
 }
 
-export interface RelayPreviewFileRow {
+interface RelayPreviewFileRow {
   path: string
   content: string
   purpose: string
 }
 
-export interface RelayPreviewRow {
+interface RelayPreviewRow {
   region_code: string
   openresty_prefix: string
   listen_port: number
@@ -116,7 +116,7 @@ export interface RelayPreviewRow {
   notes: string[]
 }
 
-export interface RelayHealthSegmentRow {
+interface RelayHealthSegmentRow {
   name: string
   ok: boolean
   elapsed_ms?: number
@@ -124,7 +124,7 @@ export interface RelayHealthSegmentRow {
   nodes?: { node: string; ok: boolean; error?: string; ssh_skipped?: boolean; note?: string }[]
 }
 
-export interface RelayHealthRow {
+interface RelayHealthRow {
   region: string
   ok: boolean
   segments: RelayHealthSegmentRow[]
@@ -132,7 +132,7 @@ export interface RelayHealthRow {
 }
 
 /** SSE 单帧（`data: {...}` 的 JSON 载荷；与后端 event 字典同形） */
-export interface SseEvent {
+interface SseEvent {
   line?: string
   type?: string
   percent?: number
@@ -144,7 +144,7 @@ export interface SseEvent {
 }
 
 /** 被拦截的请求（断言载荷 / 汇报拦截清单用） */
-export interface StubRequest {
+interface StubRequest {
   method: string
   /** relay 相对路径 + 查询串，如 `/relay/gateways/1/push-config` */
   path: string
@@ -152,7 +152,7 @@ export interface StubRequest {
 }
 
 /** SSE 桩形态：先延迟（可断言「流开始前」的 0% 态）再发整段事件流 */
-export interface SseStubOptions {
+interface SseStubOptions {
   events: SseEvent[]
   /** 响应前延迟（ms）：Playwright 无法分段推送，延迟窗口用于断言流式开始前的 UI 态 */
   delayMs?: number
@@ -162,9 +162,9 @@ export interface SseStubOptions {
   errorDetail?: string
 }
 
-export type UrlMatcher = string | RegExp
+type UrlMatcher = string | RegExp
 
-export interface RelayStubOverrides {
+interface RelayStubOverrides {
   regions?: RelayRegionRow[]
   /** 拓扑：缺省由 regions 派生（每区域无挂接集群、无悬空码） */
   topology?: Partial<RelayTopologyRow>
@@ -188,7 +188,7 @@ export interface RelayStub {
   regions: () => RelayRegionRow[]
 }
 
-export interface SseStubHandle {
+interface SseStubHandle {
   /** 该 SSE 桩命中的请求（断言 allow_empty / root 凭据等载荷） */
   readonly requests: StubRequest[]
 }

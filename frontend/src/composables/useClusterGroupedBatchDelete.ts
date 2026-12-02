@@ -41,7 +41,7 @@ export function formatClusterBatchSummary(summaries: ClusterBatchSummary[]): str
 }
 
 /** 批量删除的逐条子作用域结果（services/batch_delete.py 与 cluster_nodes.py 同形） */
-export interface ClusterBatchDeleteSubResult {
+interface ClusterBatchDeleteSubResult {
   scope?: string
   status?: string
   node?: string
@@ -65,7 +65,7 @@ export interface ClusterBatchDeleteEntry {
  * 通用分组：`items` 已归一为「id + 进度身份标签」。
  * label 同时用作逐条日志里的资源名（节点 = IP、上游/路由 = 名称），故适配层只需一次 map。
  */
-export interface ClusterBatchDeleteGroup {
+interface ClusterBatchDeleteGroup {
   clusterId: number
   clusterName: string
   items: Array<{ id: number; label: string }>
@@ -74,7 +74,7 @@ export interface ClusterBatchDeleteGroup {
 }
 
 /** 域差异全在此（端点 / 字段名 / 删除语义 / 日志文案） */
-export interface ClusterBatchDeleteOptions {
+interface ClusterBatchDeleteOptions {
   /** 进度弹窗标题，如「批量删除上游」 */
   title: string
   /** 实体中文名（逐条日志用）：节点 / 上游 / 路由 */

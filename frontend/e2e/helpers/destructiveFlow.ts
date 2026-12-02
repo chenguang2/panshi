@@ -209,22 +209,9 @@ export async function expectOverlayModal(page: Page, titleRe: RegExp, label: str
 
 // ── route 拦截器（fulfill 形状逐一对照后端真实 handler） ────────────────
 
-export interface CapturedRequest {
+interface CapturedRequest {
   url: string
   body: Record<string, unknown>
-}
-
-export interface BatchDeleteContract {
-  /** 请求体 id 字段：route_ids / upstream_ids / node_ids */
-  idField: string
-  /** 响应条目 id 字段：route_id / upstream_id / node_id */
-  resultIdField: string
-  /** 响应条目名称字段：route_name / upstream_name / node_ip */
-  resultNameField: string
-  /** 文案资源名：路由 / 上游 / 节点 */
-  label: string
-  /** 造数 id → 名称（按捕获的载荷动态拼 fulfill 响应） */
-  names: Map<number, string>
 }
 
 /**

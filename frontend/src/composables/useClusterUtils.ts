@@ -11,7 +11,7 @@ import { formatClock } from '@/utils/format'
 
 /** 节点路由结果的最小形状（发布/删除/安装/导入等逐节点结果共有的路由字段）。
  * 单点 = @/types/relay 的 RelayRouteMeta（fullstack-refactor XL-08）；此别名保留既有导入路径。 */
-export type NodeRouteInfo = RelayRouteMeta
+type NodeRouteInfo = RelayRouteMeta
 
 /** 节点执行路径：经中继（经区域网关跳板/HTTP 腿）或直连；直连且后端给出原因
  * （route_state/route_detail，2026-11-13 C②）时内联原因，字段缺失时向后兼容只显示「直连」。 */
@@ -47,7 +47,7 @@ export async function exportClusterExcel(clusterId: number, clusterName: string)
 const NODES_FETCH_PAGE_SIZE = PAGE_SIZE_DROPDOWN
 
 /** 全量拉取返回的节点行最小结构；消费方可用泛型收窄为自己需要的形状。 */
-export interface ClusterNodePageItem {
+interface ClusterNodePageItem {
   id: number
   ip: string
   management_port: number
@@ -1346,7 +1346,7 @@ function showNameConfirm(opts: {
 }
 
 /** deleteClusterWithConfirm 的集群入参（结构性类型，两页直接传 Cluster 对象） */
-export interface DeleteClusterTarget {
+interface DeleteClusterTarget {
   id: number
   name: string
   display_name?: string | null
@@ -1445,7 +1445,7 @@ function showReferencedDeleteBlock(refs: PluginConfigReferences): void {
   })
 }
 
-export interface PluginConfigRefCheckOptions {
+interface PluginConfigRefCheckOptions {
   /** 删除端点 /clusters/{cluster_id}/plugin_configs/{config_id}（引用查询端点由它派生） */
   apiEndpoint: string
   /** 无引用（或引用查询失败走兜底）：既有共享删除确认全流程，行为与现状一致 */

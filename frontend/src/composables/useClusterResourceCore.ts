@@ -4,7 +4,7 @@ import type { Cluster } from '@/types'
 import { executePublish, executeDeleteWithProgress } from './useClusterUtils'
 
 /** 版本管理弹窗可用的资源类型 */
-export type VersionResourceType = 'upstream' | 'route' | 'plugin_config' | 'global_rule' | 'static_resource'
+type VersionResourceType = 'upstream' | 'route' | 'plugin_config' | 'global_rule' | 'static_resource'
 
 /** 版本管理弹窗共享状态（各资源工厂与 useClusterPluginEntity 共用） */
 export interface VersionModalState {
@@ -17,7 +17,7 @@ export interface VersionModalState {
 }
 
 /** 发布确认弹窗可选附加说明（plugin-group-ux-close-loop M5：向后兼容的可选参数） */
-export interface PublishModalOptions {
+interface PublishModalOptions {
   /** 当前已发布版本号：非空时弹窗显示「本次发布将创建新版本 v(N+1)」；未发布不传 */
   currentVersion?: number | null
   /** static-resources-ux-close-loop 9.1：资源摘要行（静态资源域传；不复用 currentVersion 版本提示行） */
@@ -28,7 +28,7 @@ export interface PublishModalOptions {
   preselectedNodeIds?: number[]
 }
 
-export interface ResourceCoreDeps {
+interface ResourceCoreDeps {
   /** 第三参为可选发布说明（M5），既有实现按原签名注入仍兼容（少参函数可赋值） */
   openPublishModal: (title: string, clusterId: number, opts?: PublishModalOptions) => Promise<number[]>
   showDeleteConfirm: (opts: {

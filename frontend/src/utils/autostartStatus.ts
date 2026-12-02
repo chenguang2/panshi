@@ -8,7 +8,7 @@
 import type { AutostartStatus } from '@/api/edgeAutostart'
 import { formatDateTime } from '@/utils/format'
 
-export type AutostartTagKind = 'real' | 'failure' | 'unset'
+type AutostartTagKind = 'real' | 'failure' | 'unset'
 
 export interface AutostartTagInfo {
   label: string

@@ -3,7 +3,7 @@ import { useFeaturesStore } from '@/stores/features'
 import { listRelayGateways } from '@/api/relay'
 import type { Cluster } from '@/types'
 
-export interface RouteBadge {
+interface RouteBadge {
   label: string
   cls: string
 }

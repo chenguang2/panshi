@@ -24,7 +24,7 @@ export interface ResourceMenuGroup {
   items: ResourceActionItem[]
 }
 
-export interface BuildResourceActionMenuInput {
+interface BuildResourceActionMenuInput {
   crud?: ResourceActionItem[]
   danger?: ResourceActionItem[]
   actions?: ResourceActionItem[]

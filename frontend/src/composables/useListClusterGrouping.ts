@@ -42,18 +42,18 @@ export function isGroupHeaderRow(row: unknown): row is GroupHeaderRow {
   return !!row && typeof row === 'object' && (row as GroupHeaderRow).__groupHeader === true
 }
 
-export interface ClusterGroupRowLike {
+interface ClusterGroupRowLike {
   cluster_id?: number | string | null
   cluster_name?: string | null
 }
 
-export interface ClusterGroup<T> {
+interface ClusterGroup<T> {
   groupKey: string
   label: string
   rows: T[]
 }
 
-export interface ListClusterGroupingOptions<T extends ClusterGroupRowLike> {
+interface ListClusterGroupingOptions<T extends ClusterGroupRowLike> {
   /** 当前页已筛选数据（响应式来源） */
   rows: () => T[]
   /** 组内固定序比较器（仅分组模式生效）；缺省保持原序 */

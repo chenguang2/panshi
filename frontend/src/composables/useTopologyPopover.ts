@@ -24,7 +24,7 @@ export const RELAY_SSH_JUMP_ERROR_MSG = 'SSH 跳板格式错误: 须为 账号@�
 export const RELAY_OPENRESTY_PREFIX_ERROR_MSG =
   'OpenResty 前缀格式错误: 须为以 / 开头的绝对路径，如 /work/jboss/tunnel/openresty-1.21.4.1/nginx'
 
-export interface TopoPopoverFieldOption {
+interface TopoPopoverFieldOption {
   value: string
   label: string
 }
@@ -42,7 +42,7 @@ export interface TopoPopoverField {
   validate?: (v: string) => string | null
 }
 
-export interface TopoPopoverLink {
+interface TopoPopoverLink {
   label: string
   onClick: () => void
 }
@@ -235,5 +235,3 @@ export function useTopologyPopover() {
     apply,
   })
 }
-
-export type TopologyPopover = ReturnType<typeof useTopologyPopover>

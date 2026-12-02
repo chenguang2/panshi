@@ -14,7 +14,7 @@ export interface AuditLogItem {
   created_at: string | null
 }
 
-export interface AuditLogPage {
+interface AuditLogPage {
   total: number
   page: number
   page_size: number
@@ -33,7 +33,7 @@ export interface AuditLogMeta {
   oldest?: string | null
 }
 
-export interface AuditLogQuery {
+interface AuditLogQuery {
   page?: number
   page_size?: number
   user?: string
