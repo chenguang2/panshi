@@ -301,14 +301,19 @@ import { message } from 'ant-design-vue'
 import type { StreamProxy } from '@/types'
 import { isDnsWanEnabled as isWanEnabled } from '@/utils/dnsConfig'
 import ClusterSelect from '@/components/ClusterSelect.vue'
-import api from '@/api'
 import PageHeader from '@/components/PageHeader.vue'
 import PageStatBadges from '@/components/PageStatBadges.vue'
 import StreamProxyFormWizard from '@/components/StreamProxyFormWizard.vue'
 import StreamProxyViewDrawer from '@/components/StreamProxyViewDrawer.vue'
 import VersionManagementModal from '@/components/VersionManagementModal.vue'
 import PublishConfirmModal from '@/components/PublishConfirmModal.vue'
-import { executePublish, showDeleteConfirm, executeDeleteWithProgress, routeLabel } from '@/composables/useClusterUtils'
+import {
+  executePublish,
+  showDeleteConfirm,
+  executeDeleteWithProgress,
+  routeLabel,
+  fetchAllClusterNodes,
+} from '@/composables/useClusterUtils'
 import { getGroupColorStyle, getCardBorderStyle } from '@/composables/useGroupColors'
 import { formatDateTime as formatDate } from '@/utils/format'
 import { useStreamProxyList } from '@/composables/useStreamProxyList'
@@ -480,8 +485,10 @@ function viewProxy(p: StreamProxy) {
 async function deleteProxy(p: StreamProxy) {
   let nodes: { id: number; ip: string; management_port: number; status?: number }[] = []
   try {
-    const res = await api.get(`/clusters/${p.cluster_id}/nodes`)
-    nodes = (res.data?.items || []).map((n: any) => ({
+    const items = await fetchAllClusterNodes<{ id: number; ip: string; management_port: number; status?: number }>(
+      p.cluster_id,
+    )
+    nodes = items.map((n) => ({
       id: n.id,
       ip: n.ip,
       management_port: n.management_port,

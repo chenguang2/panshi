@@ -361,6 +361,7 @@ import ZipContentsModal from '@/components/ZipContentsModal.vue'
 import StaticResourceStateTag from '@/components/StaticResourceStateTag.vue'
 import type { StaticResource } from '@/types'
 import {
+  fetchAllClusterNodes,
   executePublish,
   showDeleteConfirm,
   executeDeleteWithProgress,
@@ -907,8 +908,7 @@ async function onPublishConfirm(nodeIds: number[]) {
 async function deleteResource(sr: any) {
   let nodes: { id: number; ip: string; management_port: number }[] = []
   try {
-    const res = await api.get(`/clusters/${sr.cluster_id}/nodes`)
-    nodes = res.data?.items || []
+    nodes = await fetchAllClusterNodes<{ id: number; ip: string; management_port: number }>(sr.cluster_id)
   } catch {
     /* ignore */
   }

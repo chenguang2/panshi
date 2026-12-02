@@ -370,7 +370,12 @@ import PageStatBadges from '@/components/PageStatBadges.vue'
 import DnsQueryFormModal from '@/components/DnsQueryFormModal.vue'
 import VersionManagementModal from '@/components/VersionManagementModal.vue'
 import PublishConfirmModal from '@/components/PublishConfirmModal.vue'
-import { executePublish, showDeleteConfirm, executeDeleteWithProgress } from '@/composables/useClusterUtils'
+import {
+  executePublish,
+  showDeleteConfirm,
+  executeDeleteWithProgress,
+  fetchAllClusterNodes,
+} from '@/composables/useClusterUtils'
 import { formatDate } from '@/utils/format'
 import { getGroupColorStyle, getCardBorderStyle } from '@/composables/useGroupColors'
 import PublishStatusTag from '@/components/PublishStatusTag.vue'
@@ -676,8 +681,7 @@ async function onPublishConfirm(nodeIds: number[]) {
 async function deleteRoute(r: any) {
   let nodes: { id: number; ip: string; management_port: number }[] = []
   try {
-    const res = await api.get(`/clusters/${r.cluster_id}/nodes`)
-    nodes = res.data?.items || []
+    nodes = await fetchAllClusterNodes<{ id: number; ip: string; management_port: number }>(r.cluster_id)
   } catch {
     /* ignore */
   }

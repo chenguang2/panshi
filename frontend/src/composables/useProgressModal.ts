@@ -1,6 +1,7 @@
 import { h } from 'vue'
 import { Progress } from 'ant-design-vue'
 import { showOverlayModal } from './useOverlayModal'
+import { formatClock } from '@/utils/format'
 
 interface ProgressState {
   percent: number
@@ -20,7 +21,7 @@ export function useProgressModal(title: string, progress: ProgressState) {
   const logs: string[] = []
 
   const addLog = (text: string) => {
-    logs.push(`[${new Date().toLocaleTimeString()}] ${text}`)
+    logs.push(`[${formatClock()}] ${text}`)
   }
 
   const buildContent = () => {

@@ -598,7 +598,7 @@ function buildPluginsPayload(): { plugin_name: string; config: string }[] {
   ]
 }
 
-function parseDnsConfig(config: string) {
+function hydrateDomainsFromConfig(config: string) {
   try {
     const parsed = JSON.parse(config)
     const hosts = parsed.hosts || {}
@@ -769,7 +769,7 @@ watch(
           if (dnsPlugin) {
             const configStr =
               typeof dnsPlugin.config === 'string' ? dnsPlugin.config : JSON.stringify(dnsPlugin.config || {})
-            parseDnsConfig(configStr)
+            hydrateDomainsFromConfig(configStr)
           }
         } catch {
           form.domains = []

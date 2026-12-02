@@ -135,7 +135,7 @@
 <script setup lang="ts">
 import { ref, watch, computed } from 'vue'
 import api from '@/api'
-import { routeLabel } from '@/composables/useClusterUtils'
+import { fetchAllClusterNodes, routeLabel } from '@/composables/useClusterUtils'
 
 /** GET /clusters/{cluster_id}/nodes/{node_id}/diff 的响应（仅声明本页新增所需字段） */
 interface NodeDiffResponse {
@@ -248,16 +248,16 @@ const loadDiff = async () => {
   loading.value = true
   errorMsg.value = ''
   try {
-    const [diffRes, nodesRes] = await Promise.all([
+    const [diffRes, nodeItems] = await Promise.all([
       api.get(`/clusters/${cid}/nodes/${nid}/diff`),
-      api.get(`/clusters/${cid}/nodes`),
+      fetchAllClusterNodes(cid),
     ])
     const data: NodeDiffResponse = diffRes.data
     nodeAddr.value = data.node || ''
     diffRoute.value = data.route
     summary.value = data.summary
     groups.value = data.groups || []
-    nodes.value = nodesRes.data.items || []
+    nodes.value = nodeItems
     expandedMode.value = {}
   } catch (e: any) {
     errorMsg.value = e.response?.data?.detail || e.message || '加载对比数据失败，请检查 Edge 节点连接'

@@ -538,7 +538,7 @@ import { clusterHueClass } from '@/utils/clusterHue'
 import NodeExecutionResultDrawer from '@/components/NodeExecutionResultDrawer.vue'
 import { useInstallStream } from '@/composables/useInstallStream'
 import { routeLabel } from '@/composables/useClusterUtils'
-import { formatDateTime } from '@/utils/format'
+import { formatClock, formatDateTime } from '@/utils/format'
 import { useAuthStore } from '@/stores/auth'
 import TableToolbar from '@/components/TableToolbar.vue'
 import ClusterGroupRow from '@/components/ClusterGroupRow.vue'
@@ -1073,7 +1073,7 @@ async function confirmAction() {
   execVisible.value = true
 
   const addLog = (text: string) => {
-    execLogs.value.push(`[${new Date().toLocaleTimeString()}] ${text}`)
+    execLogs.value.push(`[${formatClock()}] ${text}`)
   }
 
   await start(
@@ -1137,7 +1137,7 @@ async function queryStatus(node: any, useRoot = false) {
   execVisible.value = true
 
   const addLog = (text: string) => {
-    execLogs.value.push(`[${new Date().toLocaleTimeString()}] ${text}`)
+    execLogs.value.push(`[${formatClock()}] ${text}`)
   }
 
   await start(
