@@ -224,7 +224,7 @@
 | R2-07 勾选语义 | ✅ 约定化 | AGENTS #53 补「`[-]` = 决定不做」 |
 | DOC-1 AGENTS #30 旧基线 | ✅ 已标注 | 1622/3:19 标为 2026-09-17 历史基线，现值 3280/10:19 |
 | 新增约定 | ✅ | AGENTS #96（节点清单必须走 `fetchAllClusterNodes`）、#26 补 `formatClock()` |
-| XL-10 `in_inventory` | ⏸ 未动 | 需行为裁决（未知当「不在清单」vs 乐观放行），用户未表态前不改 |
-| XL-09 SSE 词表单点 | ⏸ 另立 | 需设计（结构化 type 流 ×3 + 裸 line 流 ×5 的登记形态） |
+| XL-10 `in_inventory` | ✅ 已修（`refactor-hygiene-two`） | 兜底 `?? false` → `?? true`（未知不禁用；真不在清单由后端 POST 返回中文 400），新增 `EdgeAutostartInventoryPrecheck.test.ts` 两用例 |
+| XL-09 SSE 词表单点 | ✅ 已登记（只登记不改运行代码） | `docs/design/sse-event-catalog.md` 逐流登记 14 条（端点/形状/词表/消费方/终态）+ 守卫 `tests/test_sse_catalog_guard.py`（AST 双向比对）；形状统一明确不做，见 AGENTS #97 |
 
 真机冒烟（`localhost:12345`，只开弹窗不提交）：静态资源 / DNS 代理路由 / 四层代理 / DNS UDP 代理 / SSL 服务器证书 5 个删除确认弹窗均正常渲染节点清单，实际请求为 `/clusters/{id}/nodes?page=1&page_size=500`（新分页路径），全程未触发写操作。
