@@ -995,7 +995,9 @@ async function loadAutostartRecords() {
       n.autostart_record = r
       n.autostart_status = (r?.status as AutostartStatus) || null
       if (r) n.in_inventory = r.in_inventory !== false
-      else n.in_inventory = n.in_inventory ?? false
+      // 未知（缺记录=响应竞态/被裁）按「在清单」处理并放行：后端 POST 自带准确中文 400
+      // （「节点不在 ansible 主机清单…」），误禁用的灰按钮反而让用户查一条本就在的记录。
+      else n.in_inventory = n.in_inventory ?? true
     }
   } catch {
     /* ignore */
