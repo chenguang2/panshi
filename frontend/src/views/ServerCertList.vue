@@ -228,7 +228,12 @@ import VersionManagementModal from '@/components/VersionManagementModal.vue'
 import PublishConfirmModal from '@/components/PublishConfirmModal.vue'
 import PublishDiffButton from '@/components/PublishDiffButton.vue'
 import PublishPreviewModal from '@/components/PublishPreviewModal.vue'
-import { executePublish, showDeleteConfirm, executeDeleteWithProgress } from '@/composables/useClusterUtils'
+import {
+  executePublish,
+  showDeleteConfirm,
+  executeDeleteWithProgress,
+  fetchAllClusterNodes,
+} from '@/composables/useClusterUtils'
 import { downloadCertFile, buildCertFileName } from '@/utils/download'
 import SearchInput from '@/components/SearchInput.vue'
 
@@ -513,8 +518,7 @@ function viewCert(cert: any) {
 async function deleteCert(cert: any) {
   let nodes: { id: number; ip: string; management_port: number }[] = []
   try {
-    const res = await api.get(`/clusters/${cert.cluster_id}/nodes`)
-    nodes = res.data?.items || []
+    nodes = await fetchAllClusterNodes<{ id: number; ip: string; management_port: number }>(cert.cluster_id)
   } catch {
     /* ignore */
   }

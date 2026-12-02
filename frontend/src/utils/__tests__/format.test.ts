@@ -10,6 +10,7 @@ import {
   formatEpochDateTime,
   formatDurationCompact,
   durationSeconds,
+  formatClock,
 } from '../format'
 
 describe('utils/format', () => {
@@ -188,6 +189,27 @@ describe('utils/format', () => {
       expect(formatEpochDateTime(null)).toBe('-')
       expect(formatEpochDateTime(undefined)).toBe('-')
       expect(formatEpochDateTime(Number.NaN)).toBe('-')
+    })
+  })
+
+  describe('formatClock（R2-05：执行日志统一时钟串）', () => {
+    it('固定 HH:mm:ss 24 小时制，逐位补零', () => {
+      expect(formatClock(new Date(2026, 11, 2, 9, 5, 7))).toBe('09:05:07')
+      expect(formatClock(new Date(2026, 11, 2, 0, 0, 0))).toBe('00:00:00')
+      expect(formatClock(new Date(2026, 11, 2, 23, 59, 59))).toBe('23:59:59')
+    })
+
+    it('不随 locale 变化（12 小时制环境仍是 24 小时制）', () => {
+      const spy = vi.spyOn(Date.prototype, 'toLocaleTimeString')
+      // 传参不传参都不应依赖 locale 输出
+      expect(formatClock(new Date(2026, 11, 2, 13, 4, 5))).toBe('13:04:05')
+      expect(spy).not.toHaveBeenCalled()
+      spy.mockRestore()
+    })
+
+    it('缺省参数取当前时刻（长度 8、两位分隔）', () => {
+      const s = formatClock()
+      expect(s).toMatch(/^\d{2}:\d{2}:\d{2}$/)
     })
   })
 })

@@ -633,9 +633,8 @@ import ClusterSelect from '@/components/ClusterSelect.vue'
 import { message } from 'ant-design-vue'
 import type { Cluster, PortItem, StreamProxy } from '@/types'
 import * as streamProxyApi from '@/api/streamProxy'
-import api from '@/api'
 import { showOverlayModal } from '@/composables/useOverlayModal'
-import { PAGE_SIZE_DROPDOWN } from '@/constants'
+import { fetchAllClusterNodes } from '@/composables/useClusterUtils'
 
 const props = defineProps<{
   visible: boolean
@@ -946,8 +945,7 @@ async function onClusterChange() {
   logLines.value = []
   if (!form.cluster_id) return
   try {
-    const res = await api.get(`/clusters/${form.cluster_id}/nodes`, { params: { page_size: PAGE_SIZE_DROPDOWN } })
-    nodes.value = res.data.items || res.data || []
+    nodes.value = await fetchAllClusterNodes(Number(form.cluster_id))
   } catch {
     nodes.value = []
   }
@@ -1476,8 +1474,7 @@ watch(
       advancedWasOnAtEdit.value = advancedEnabled.value
 
       try {
-        const res = await api.get(`/clusters/${p.cluster_id}/nodes`, { params: { page_size: PAGE_SIZE_DROPDOWN } })
-        nodes.value = res.data.items || res.data || []
+        nodes.value = await fetchAllClusterNodes(p.cluster_id)
         // 恢复保存的参考节点；无记录时保持空让用户手动选择
         if (p.ref_node_id) {
           form.node_id = p.ref_node_id

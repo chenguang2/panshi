@@ -1110,7 +1110,7 @@ import {
   type TaskFile,
 } from '@/api/scriptUpload'
 import { showOverlayModal } from '@/composables/useOverlayModal'
-import { routeLabel } from '@/composables/useClusterUtils'
+import { fetchAllClusterNodes, routeLabel } from '@/composables/useClusterUtils'
 import api from '@/api'
 import SearchInput from '@/components/SearchInput.vue'
 
@@ -2420,8 +2420,7 @@ async function loadCreateNodes() {
   createNodeIds.value = []
   createNodes.value = []
   if (!createClusterId.value) return
-  const res = await api.get(`/clusters/${createClusterId.value}/nodes`, { params: { page_size: 100 } })
-  createNodes.value = res.data.items || []
+  createNodes.value = await fetchAllClusterNodes(createClusterId.value)
 }
 
 watch(createNodeIds, () => {

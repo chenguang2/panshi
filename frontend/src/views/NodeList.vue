@@ -488,7 +488,7 @@
 import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import type { Node } from '@/types'
 import { useDebouncedSearch } from '@/composables/useDebouncedSearch'
-import { formatDateTime as formatDate, formatRelativeTime } from '@/utils/format'
+import { formatClock, formatDateTime as formatDate, formatRelativeTime } from '@/utils/format'
 import ClusterSelect from '@/components/ClusterSelect.vue'
 import ColumnConfigPopover from '@/components/ColumnConfigPopover.vue'
 import StrokeIcon from '@/components/StrokeIcon.vue'
@@ -1333,7 +1333,7 @@ async function executeAction(record: any, action: string, actionLabel: string) {
   const pendingCommand = `ansible-playbook -i inventory -e @env/extravars -e '${ev}' --tags ${tag} edge.yml`
 
   const addLog = (text: string) => {
-    execLogs.value.push(`[${new Date().toLocaleTimeString()}] ${text}`)
+    execLogs.value.push(`[${formatClock()}] ${text}`)
   }
 
   // Set command immediately so command tab shows it from the start

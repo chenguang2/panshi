@@ -2,7 +2,7 @@ import { type Ref } from 'vue'
 import api from '@/api'
 import type { Node } from '@/types'
 import { getApiErrorMessage } from '@/utils/error'
-import { formatRelativeTime } from '@/utils/format'
+import { formatClock, formatRelativeTime } from '@/utils/format'
 import { showDangerConfirm } from './useOverlayModal'
 import type { BatchResultItem } from './useClusterUtils'
 import { useClusterListCore } from './useClusterResource'
@@ -90,7 +90,7 @@ export function createCancelNodeInstallHandler(deps: CancelNodeInstallDeps): () 
       async () => {
         cancelling.value = true
         try {
-          execLogs.value.push(`[${new Date().toLocaleTimeString()}] 正在取消安装...`)
+          execLogs.value.push(`[${formatClock()}] 正在取消安装...`)
           // batch2 5.2 / D8：取消过程为不确定态
           execProgress.percent = 0
           execProgress.status = 'active'

@@ -7,6 +7,7 @@ import { PAGE_SIZE_DROPDOWN } from '@/constants'
 import { showOverlayModal } from './useOverlayModal'
 import { getPluginConfigReferences, type PluginConfigReferences } from '@/api/pluginConfigs'
 import type { RelayRouteMeta } from '@/types/relay'
+import { formatClock } from '@/utils/format'
 
 /** 节点路由结果的最小形状（发布/删除/安装/导入等逐节点结果共有的路由字段）。
  * 单点 = @/types/relay 的 RelayRouteMeta（fullstack-refactor XL-08）；此别名保留既有导入路径。 */
@@ -902,7 +903,7 @@ export async function executePublish(opts: PublishOptions): Promise<void> {
   try {
     const logs: string[] = []
     const addLog = (text: string) => {
-      logs.push(`[${new Date().toLocaleTimeString()}] ${text}`)
+      logs.push(`[${formatClock()}] ${text}`)
     }
     const progress: { percent: number; status: 'active' | 'success' | 'exception' } = {
       percent: 0,
@@ -1071,7 +1072,7 @@ export async function executeDeleteWithProgress(opts: DeleteProgressOptions): Pr
     const logs: string[] = []
     const addLog = (text: string) => {
       if (!text) return // 空行不产生孤立时间戳行（stream-proxy-ux-review-fixes 4.4）
-      logs.push(`[${new Date().toLocaleTimeString()}] ${text}`)
+      logs.push(`[${formatClock()}] ${text}`)
     }
     const progress: { percent: number; status: 'active' | 'success' | 'exception' } = {
       percent: 0,

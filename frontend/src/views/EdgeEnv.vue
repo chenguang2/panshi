@@ -319,7 +319,7 @@ import VersionManagementModal from '@/components/VersionManagementModal.vue'
 import api from '@/api'
 import * as edgeEnvApi from '@/api/edgeEnv'
 import { useInstallStream } from '@/composables/useInstallStream'
-import { routeLabel } from '@/composables/useClusterUtils'
+import { fetchAllClusterNodes, routeLabel } from '@/composables/useClusterUtils'
 import { renderUnifiedDiff, type UnifiedDiffView } from '@/utils/lineDiff'
 import type { Cluster } from '@/types'
 import { PAGE_SIZE_DROPDOWN } from '@/constants'
@@ -544,10 +544,7 @@ async function loadClusters() {
 async function loadNodes() {
   if (!activeClusterId.value) return
   try {
-    const res = await api.get(`/clusters/${activeClusterId.value}/nodes`, {
-      params: { page: 1, page_size: PAGE_SIZE_DROPDOWN },
-    })
-    allNodes.value = res.data.items || []
+    allNodes.value = await fetchAllClusterNodes(activeClusterId.value)
     nodes.value = allNodes.value
   } catch {
     nodes.value = []

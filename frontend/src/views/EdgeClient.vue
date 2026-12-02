@@ -1518,7 +1518,7 @@ import api from '@/api'
 import PageHeader from '@/components/PageHeader.vue'
 import RouteAdvancedMatch from '@/components/RouteAdvancedMatch.vue'
 import { useProgressModal } from '@/composables/useProgressModal'
-import { routeLabel } from '@/composables/useClusterUtils'
+import { fetchAllClusterNodes, routeLabel } from '@/composables/useClusterUtils'
 import type { RelayRouteMeta } from '@/types/relay'
 import {
   buildStreamRoutePayload,
@@ -1782,8 +1782,7 @@ const onClusterChange = async () => {
   if (!selectedClusterId.value) return
 
   try {
-    const res = await api.get(`/clusters/${selectedClusterId.value}/nodes`)
-    clusterNodes.value = res.data?.items || []
+    clusterNodes.value = await fetchAllClusterNodes(Number(selectedClusterId.value))
   } catch (error: any) {
     message.error('加载节点列表失败: ' + (error.response?.data?.detail || error.message))
   }
@@ -2883,8 +2882,7 @@ onMounted(async () => {
   if (clusters.value.length > 0) {
     selectedClusterId.value = clusters.value[0].id
     try {
-      const res = await api.get(`/clusters/${clusters.value[0].id}/nodes`)
-      clusterNodes.value = res.data?.items || []
+      clusterNodes.value = await fetchAllClusterNodes(clusters.value[0].id)
       if (clusterNodes.value.length > 0) {
         selectedNode.value = clusterNodes.value[0].ip + ':' + clusterNodes.value[0].management_port
       }
@@ -2903,8 +2901,7 @@ watch(selectedClusterId, async (newClusterId, oldClusterId) => {
   selectedNode.value = ''
   clusterNodes.value = []
   try {
-    const res = await api.get(`/clusters/${newClusterId}/nodes`)
-    clusterNodes.value = res.data?.items || []
+    clusterNodes.value = await fetchAllClusterNodes(Number(newClusterId))
     // Auto-select first node on user cluster change
     if (clusterNodes.value.length > 0) {
       selectedNode.value = clusterNodes.value[0].ip + ':' + clusterNodes.value[0].management_port

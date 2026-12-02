@@ -174,6 +174,17 @@ export function durationSeconds(from: string | null | undefined, to: string | nu
 }
 
 /** 人类可读文件大小（B / KB / MB / GB）。历史 useClusterStaticResources.formatFileSize 同语义。 */
+/**
+ * 本地「当前时刻」时钟串（HH:mm:ss，固定 24 小时制）。
+ *
+ * 执行日志前缀统一走这里（R2-05）：`toLocaleTimeString()` 随浏览器 locale 变体
+ * （en-US 为 `1:23:45 PM`），同一平台换台机器就是另一种格式；本函数不依赖 locale。
+ */
+export function formatClock(date: Date = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${p(date.getHours())}:${p(date.getMinutes())}:${p(date.getSeconds())}`
+}
+
 export function formatFileSize(bytes: number): string {
   if (bytes < 1024) return bytes + ' B'
   if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB'
