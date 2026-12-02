@@ -246,9 +246,11 @@ const navSections = computed<NavSection[]>(() => {
     },
     {
       // 批 9：统一管理=集群域聚合运维台，与集群管理（单集群）同域双视图，归核心功能
+      // XL-01（fullstack-refactor）：权限并入 clusters——统一管理是集群域数据的聚合视图，
+      // 无独立后端能力；central_management 键后端零门控（授予即「能用」的假象），已删除
       label: '统一管理',
       route: '/central-management',
-      permission: 'central_management',
+      permission: 'clusters',
       icon: '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h14v3H2V4zm0 7h14v3H2v-3z"/><circle cx="9" cy="5.5" r="1.5" fill="currentColor"/><circle cx="9" cy="12.5" r="1.5" fill="currentColor"/></svg>',
     },
     {

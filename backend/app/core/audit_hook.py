@@ -43,6 +43,7 @@ SKIP_PATHS = {
     "/api/v1/clusters/{cluster_id}/test",
     "/api/v1/clusters/{cluster_id}/stream-proxies/detect-ports",
     "/api/v1/clusters/{cluster_id}/nodes/{node_id}/statistic",
+    "/api/v1/clusters/{cluster_id}/ssl/preview",  # SSL PEM 预览（只读，勿按词汇推断记 create 审计）
     "/api/v1/system/operations/export",  # 审计导出（建下载任务，读语义）
     "/api/v1/system/operations/archive/preview",  # 归档预览（只读计算）
 }

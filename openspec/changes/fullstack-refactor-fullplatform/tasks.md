@@ -54,12 +54,12 @@
 - [ ] 4.3 BE-06：edge_read_env 双跑消除（先实测流事件形态再动，备选）
 - [ ] 4.4 B4 巨文件治理：**判据不满足，本批为空**——论证已记录于审计文档 §5.1 维度 7 / §5.2 维度 3，无需实施
 
-## 5. 契约变更候选（逐项等批，未批不动）
+## 5. 契约变更候选（2026-12-02 用户批准按推荐落地三项；XL-06/XL-10 维持登记）
 
-（非任务项，登记于 proposal「What Changes」末条；格式按主控提示词第 8 节）
+1. XL-01 `central_management` 权限键：**已落地（采前端方案）**——删除 permissionGroups 键、AppSidebar/router 权限并入 `clusters`。理由：统一管理是集群域数据的聚合视图、无独立后端能力，central_management 后端零门控（授予即「能用」的假象）；后端补闸方案会把非 admin 可见数据面放大（403→200），冻结期风险更大。前端权限组守卫/侧栏/路由测试同步通过
+2. BE-12 ssl preview 审计跳过：**已落地**——SKIP_PATHS 增补 `("/api/v1/clusters/{cluster_id}/ssl/preview")`（只读预览不再按词汇推断记 `ssl_cert_create`，对齐 statistic/detect-ports 既有 SKIP 先例）；audit 套件 44 passed
+3. XL-06 28 处 `detail=str(e)` 中文转译：**维持登记**——文案面变更，按主控提示词第 8 节另行立项逐点转译
+4. XL-10 EdgeAutostart inventory 兜底语义：**维持登记**——触发概率极低（两请求间建节点的竞态窗口），行为冻结不动
+5. FE-06 ClickHouseConfig `.link-btn` 回落：**已落地**——删 scoped 重复定义（含 hover），回落 style.css 全站单点（#88⑨ 漏网第三处清零）
 
-1. XL-01 `central_management` 权限键：现状=前端可授予后端 0 门控 | 目标=后端统一管理面端点挂 `require_any_permission('clusters','central_management')` 或前端删键并入 clusters | 影响=非 admin 权限语义（403→200 或菜单项消失）
-2. BE-12 ssl preview 审计跳过：现状=只读预览写 `ssl_cert_create` 审计 | 目标=SKIP_PATHS 增补 | 影响=审计轨迹少一类噪音行
-3. XL-06 28 处 `detail=str(e)` 中文转译 | 影响=错误文案变化（英文裸异常→中文可行动）
-4. XL-10 EdgeAutostart inventory 兜底 `?? false` → 「未知不禁用」 | 影响=竞态窗口内操作可用性
-5. FE-06 ClickHouseConfig `.link-btn` 删 scoped 回落 style.css 单点 | 影响=该页文本按钮 padding/hover 向全站基准对齐（视觉微调）
+附：BE-06（edge_read_env 双跑消除）经 spike 实测**不动**——流事件行 = 控制台行 + 任务 stdout + debug 重复的混合，`shell_stdout` 只存在于 runner result（仅 generic_run/run_playbook 返回值可取），离线等价重建不可靠；消除双跑需改 playbook 事件形态，属另立变更

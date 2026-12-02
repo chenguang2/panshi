@@ -190,7 +190,7 @@ const coreRoutes: RouteRecordRaw[] = [
         path: 'central-management',
         name: 'CentralManagement',
         component: () => import('@/views/CentralList.vue'),
-        meta: { permission: 'central_management' },
+        meta: { permission: 'clusters' },
       },
       {
         path: 'clusters',
