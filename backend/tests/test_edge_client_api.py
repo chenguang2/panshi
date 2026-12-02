@@ -1,22 +1,7 @@
 import pytest
 
 
-@pytest.fixture(autouse=True)
-def _no_edge_http(monkeypatch):
-    """禁用真实 Edge HTTP（EdgeClient._request/raw_put 内 httpx timeout=5.0）。
-
-    2026-09-12 治理：本文件 20 个错误路径用例原先各自真实等待 5s 连接超时
-    （合计 ~100s），且目标 IP 来自真实库节点，节点可达时会变成真实请求。
-    立即抛 EdgeConnectionError 与"节点不可达"处理路径完全等价（503）。
-    """
-    from app.services.edge_client import EdgeClient, EdgeConnectionError
-
-    def _raise(self, *args, **kwargs):
-        raise EdgeConnectionError("mocked: edge HTTP disabled in unit tests")
-
-    monkeypatch.setattr(EdgeClient, "_request", _raise)
-    monkeypatch.setattr(EdgeClient, "raw_put", _raise)
-
+# BE-07：_no_edge_http 已提升为 conftest 会话级 autouse（原局部 fixture 删除）。
 
 class TestClustersAPI:
     async def test_list_clusters_empty(self, async_authed_client):
