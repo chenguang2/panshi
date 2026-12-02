@@ -87,7 +87,7 @@ export interface Node {
   created_at?: string
 }
 
-export interface UpstreamTarget {
+interface UpstreamTarget {
   id?: number
   upstream_id?: number
   target: string
@@ -271,7 +271,7 @@ export interface StaticResource {
   updated_at?: string | null
 }
 
-export interface StreamProxyTarget {
+interface StreamProxyTarget {
   target: string
   weight: number
 }

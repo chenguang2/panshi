@@ -1295,7 +1295,7 @@ function logSingleDeleteResults(
   return { failedLabels, dbSuccess }
 }
 
-export function showNameConfirm(opts: {
+function showNameConfirm(opts: {
   title: string
   expectedName: string
   confirmText?: string

@@ -130,12 +130,5 @@ export function useCardClusterGrouping<T>(options: UseCardClusterGroupingOptions
   }
 }
 
-/** 卡片页是否需要分页（≤60 条单页；>60 走「按组分页」，>1000 虚拟滚动 —— 见 BRIEF §7.3） */
-export const CARD_SINGLE_PAGE_MAX = 60
-
-export function needsCardPaging(total: number): boolean {
-  return total > CARD_SINGLE_PAGE_MAX
-}
-
 /** 供 `computed` 内复用的类型导出（组件侧 props 用） */
 export type CardRowsRef<T> = Ref<T[]>

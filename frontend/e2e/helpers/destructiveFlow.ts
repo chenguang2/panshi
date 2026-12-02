@@ -228,44 +228,6 @@ export interface BatchDeleteContract {
 }
 
 /**
- * 拦截批量删除端点（DELETE，路径须精确匹配集合端点）：
- * 记录载荷并按后端真实成功形状 fulfill——
- * cluster_routes.py:311 / cluster_upstreams.py:223 / cluster_nodes.py:337 均返回
- * `{message, results: [{<resultIdField>, <resultNameField>, status, results: [{scope:'database',...}]}]}`。
- */
-export async function interceptBatchDelete(
-  page: Page,
-  clusterId: number,
-  resource: 'routes' | 'upstreams' | 'nodes',
-  contract: BatchDeleteContract,
-): Promise<CapturedRequest[]> {
-  const captured: CapturedRequest[] = []
-  await page.route(`**/api/v1/clusters/${clusterId}/${resource}**`, async (route) => {
-    const req = route.request()
-    const pathname = new URL(req.url()).pathname
-    // 仅拦截集合端点本身；GET/单条 DELETE 等其余请求放行
-    if (req.method() !== 'DELETE' || !pathname.endsWith(`/${resource}`)) return route.fallback()
-    const body = (req.postDataJSON() || {}) as Record<string, unknown>
-    captured.push({ url: req.url(), body })
-    const ids = (body[contract.idField] as number[]) || []
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        message: `批量删除完成: ${ids.length} 条${contract.label}`,
-        results: ids.map((id) => ({
-          [contract.resultIdField]: id,
-          [contract.resultNameField]: contract.names.get(id) ?? '',
-          status: 'success',
-          results: [{ scope: 'database', status: 'success', message: '数据库记录已删除' }],
-        })),
-      }),
-    })
-  })
-  return captured
-}
-
-/**
  * 拦截节点批量动作端点 POST /clusters/{cid}/nodes/action（NodeList 批量条 →
  * runClusterGroupedBatchAction 的请求，服务端逐节点执行）：
  * 记录 node_ids 并按 cluster_nodes.py 批量结果形状 fulfill

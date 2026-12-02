@@ -326,7 +326,7 @@ describe('SslGenerateDialog 信息架构重排（ssl-ux-review-fixes 11.1）', (
   async function mountOpened(): Promise<any> {
     const SslGenerateDialog = (await import('../SslGenerateDialog.vue')).default
     const w = mount(SslGenerateDialog, {
-      props: { visible: false, clusterId: 1, clusterName: 'c1' },
+      props: { visible: false, clusters: [], clusterId: 1, clusterName: 'c1' },
       global: {
         stubs: {
           'a-tooltip': { template: '<span><slot /></span>' },

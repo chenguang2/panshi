@@ -15,7 +15,7 @@ export interface BrandingConfig {
  * 内置默认值（与后端 app/core/features.py BRANDING_DEFAULTS 逐字对齐）：
  * 未配置 / 加载失败时展示现状文案，登录页与侧边栏 fail-open。
  */
-export const BRANDING_DEFAULTS: BrandingConfig = {
+const BRANDING_DEFAULTS: BrandingConfig = {
   system_name: '磐石',
   brand_name: '磐石 Gateway',
   product_name: 'Panshi Gateway Admin',

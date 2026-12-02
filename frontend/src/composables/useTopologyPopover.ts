@@ -16,8 +16,6 @@ import { nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { getApiErrorMessage } from '@/utils/error'
 
 // ── 与 backend/app/schemas/relay.py 逐字一致的校验规则 ──
-export const RELAY_CODE_PATTERN = /^[a-z][a-z0-9-]{1,31}$/
-export const RELAY_CODE_ERROR_MSG = '区域code格式错误: 以小写字母开头，仅含小写字母/数字/中划线，长度2-32'
 export const RELAY_HTTP_BASE_URL_PATTERN = /^https?:\/\/[A-Za-z0-9.-]+(:\d{1,5})?$/
 export const RELAY_HTTP_BASE_URL_ERROR_MSG =
   '网关 HTTP 腿格式错误: 须以 http:// 或 https:// 开头且不含路径，如 http://10.10.1.1:8443'

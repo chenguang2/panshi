@@ -9,26 +9,6 @@ export function updateStreamProxy(clusterId: number, proxyId: number, data: Part
   return api.put<StreamProxy>(`/clusters/${clusterId}/stream-proxies/${proxyId}`, data)
 }
 
-export function deleteStreamProxy(
-  clusterId: number,
-  proxyId: number,
-  data: { delete_db: boolean; delete_edge?: boolean; node_ids?: number[] },
-) {
-  return api.request({ method: 'DELETE', url: `/clusters/${clusterId}/stream-proxies/${proxyId}`, data })
-}
-
-export function publishStreamProxy(clusterId: number, proxyId: number, nodeIds?: number[]) {
-  return api.post(`/clusters/${clusterId}/stream-proxies/${proxyId}/publish`, { node_ids: nodeIds })
-}
-
-export function rollbackStreamProxy(clusterId: number, proxyId: number, version: number) {
-  return api.post(`/clusters/${clusterId}/stream-proxies/${proxyId}/rollback/${version}`)
-}
-
-export function deleteStreamProxyHistory(clusterId: number, proxyId: number, historyId: number) {
-  return api.delete(`/clusters/${clusterId}/stream-proxies/${proxyId}/history/${historyId}`)
-}
-
 export function detectPorts(clusterId: number, nodeId: number, excludeProxyId?: number, excludePort?: number) {
   return api.post<{ ports: PortItem[] }>(`/clusters/${clusterId}/stream-proxies/detect-ports`, {
     node_id: nodeId,

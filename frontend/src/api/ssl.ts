@@ -17,18 +17,6 @@ export function updateSslCertificate(clusterId: number, certId: number, data: Ss
   return api.put<SslCertificate>(`/clusters/${clusterId}/ssl/${certId}`, data)
 }
 
-export function deleteSslCertificate(
-  clusterId: number,
-  certId: number,
-  data?: { delete_db?: boolean; delete_edge?: boolean; node_ids?: number[] },
-) {
-  return api.request({ method: 'DELETE', url: `/clusters/${clusterId}/ssl/${certId}`, data })
-}
-
-export function publishSslCertificate(clusterId: number, certId: number, nodeIds?: number[]) {
-  return api.post(`/clusters/${clusterId}/ssl/${certId}/publish`, { node_ids: nodeIds })
-}
-
 export function generateSslCertificate(clusterId: number, data: SslCertificateGenerateRequest) {
   return api.post<SslCertificateGenerateResponse>(`/clusters/${clusterId}/ssl/generate`, data)
 }

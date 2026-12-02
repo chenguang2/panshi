@@ -409,7 +409,7 @@ const ipInputRef = ref<HTMLInputElement | null>(null)
 
 // 头部元信息 chips（modal-universal-redesign J 语言）：作用对象=所选集群，选集群后显示
 const headerChips = computed(() => {
-  const c = props.clusters.find((x) => String(x.id) === String(form.cluster_id))
+  const c = props.clusters?.find((x) => String(x.id) === String(form.cluster_id))
   return c ? [{ label: `集群 · ${c.display_name || c.name}` }] : []
 })
 const form = reactive({
