@@ -232,6 +232,88 @@ def diff_edge_payload(
     return {"removed": removed, "changed": changed}
 
 
+def collect_leaf_values(
+    obj,
+    whitelist: set | None = None,
+    mask_fields: set | None = None,
+    prefix: str = "",
+) -> dict:
+    """把载荷展平成 ``{路径: 值}``（只枚举、不比较），供「一致字段行」与 ``same_count``。
+
+    规则与 :func:`diff_edge_payload` 同源：白名单字段跳过（除非同时进 mask）、
+    mask 字段输出脱敏、列表按 ``[i]`` 建路径、空容器不产叶子。
+
+    注意：**调用方自行合并** ``BASE_WHITELIST``（本函数不做归一，保持与既有调用一致）。
+    类型不匹配不影响本函数（它不比较两侧）。原实现为 ``publish_preview._leaf_values``，
+    2026-12-02 收编至此（publish-preview-diff-primitives）。
+    """
+    wl = whitelist or set()
+    mask = mask_fields or set()
+    leaves: dict = {}
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if k in wl and k not in mask:
+                continue
+            path = f"{prefix}.{k}" if prefix else k
+            if isinstance(v, (dict, list)):
+                leaves.update(collect_leaf_values(v, wl, mask, path))
+            else:
+                leaves[path] = _masked(path, v, mask)
+        return leaves
+    if isinstance(obj, list):
+        for i, v in enumerate(obj):
+            path = f"{prefix}[{i}]"
+            if isinstance(v, (dict, list)):
+                leaves.update(collect_leaf_values(v, wl, mask, path))
+            else:
+                leaves[path] = _masked(path, v, mask)
+        return leaves
+    return {prefix: _masked(prefix, obj, mask)}
+
+
+def collect_added_paths(
+    new_side,
+    old_side,
+    whitelist: set | None = None,
+    mask_fields: set | None = None,
+    prefix: str = "",
+) -> dict:
+    """收集「new_side 有、old_side 没有」的子树（方向：候选相对基线新增）。
+
+    与 :func:`diff_edge_payload` 的**唯一划分差异**：类型不匹配的节点在这里记为
+    「新增」（整棵子树），而 diff 把它记进 ``changed``。
+    其余规则同源（白名单跳过、mask 脱敏、列表越界按 ``[i]`` 补记）。
+
+    调用方自行合并 ``BASE_WHITELIST``。原实现为 ``publish_preview._diff_added``，
+    2026-12-02 收编至此（publish-preview-diff-primitives）。
+    """
+    wl = whitelist or set()
+    mask = mask_fields or set()
+    added: dict = {}
+    if isinstance(new_side, dict):
+        if not isinstance(old_side, dict):
+            added[prefix] = _masked(prefix, new_side, mask)
+            return added
+        for k, v in new_side.items():
+            if k in wl and k not in mask:
+                continue
+            path = f"{prefix}.{k}" if prefix else k
+            if k not in old_side:
+                added[path] = _masked(path, v, mask)
+            elif isinstance(v, (dict, list)):
+                added.update(collect_added_paths(v, old_side[k], wl, mask, path))
+        return added
+    if isinstance(new_side, list):
+        if not isinstance(old_side, list):
+            added[prefix] = _masked(prefix, new_side, mask)
+            return added
+        for i in range(len(old_side), len(new_side)):
+            path = f"{prefix}[{i}]"
+            added[path] = _masked(path, new_side[i], mask)
+        return added
+    return added
+
+
 # ── Edge 运行态采集（同步阻塞，仅可在 to_thread 内执行）──────────
 
 def _parse_entries(raw) -> list:
