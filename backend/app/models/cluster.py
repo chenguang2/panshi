@@ -41,7 +41,7 @@ class Upstream(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     edge_uuid = Column(String(36), nullable=False, default=lambda: str(uuid.uuid4()))
-    cluster_id = Column(Integer, ForeignKey("ps_cluster.id", ondelete="CASCADE"), nullable=False)
+    cluster_id = Column(Integer, ForeignKey("ps_cluster.id", ondelete="CASCADE"), nullable=False, index=True)
     name = Column(String(100), nullable=False)
     load_balance = Column(String(20), nullable=False, default="weighted_roundrobin")
     description = Column(Text, nullable=True)
@@ -81,7 +81,7 @@ class Route(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     edge_uuid = Column(String(36), nullable=False, default=lambda: str(uuid.uuid4()))
-    cluster_id = Column(Integer, ForeignKey("ps_cluster.id", ondelete="CASCADE"), nullable=False)
+    cluster_id = Column(Integer, ForeignKey("ps_cluster.id", ondelete="CASCADE"), nullable=False, index=True)
     upstream_id = Column(Integer, ForeignKey("ps_upstream.id", ondelete="SET NULL"), nullable=True)
     name = Column(String(100), nullable=False)
     uri = Column(String(500), nullable=False)
@@ -124,7 +124,7 @@ class Node(Base):
     __tablename__ = "ps_node"
 
     id = Column(Integer, primary_key=True, index=True)
-    cluster_id = Column(Integer, ForeignKey("ps_cluster.id", ondelete="CASCADE"), nullable=False)
+    cluster_id = Column(Integer, ForeignKey("ps_cluster.id", ondelete="CASCADE"), nullable=False, index=True)
     ip = Column(String(50), nullable=False)
     service_port = Column(Integer, nullable=False, default=80)
     management_port = Column(Integer, nullable=False, default=9180)
@@ -244,7 +244,7 @@ class StreamProxy(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     edge_uuid = Column(String(36), nullable=False, default=lambda: str(uuid.uuid4()))
-    cluster_id = Column(Integer, ForeignKey("ps_cluster.id", ondelete="CASCADE"), nullable=False)
+    cluster_id = Column(Integer, ForeignKey("ps_cluster.id", ondelete="CASCADE"), nullable=False, index=True)
     name = Column(String(100), nullable=False)
     description = Column(Text, nullable=True)
     listen_port = Column(Integer, nullable=False)
