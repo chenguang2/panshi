@@ -36,8 +36,9 @@ from app.services.config_diff import expand_empty_plugin_config, expand_empty_pl
 from app.services.drift_detection import (
     BASE_WHITELIST,
     DRIFT_TYPE_REGISTRY,
+    collect_added_paths,
+    collect_leaf_values,
     diff_edge_payload,
-    _is_masked,
     _masked,
 )
 from app.services.dns_wan import build_dns_plugins
@@ -337,62 +338,6 @@ async def build_candidate(db: AsyncSession, resource_type: str, resource: Any) -
 # 一致的路径上仍不同的节点（连上次发布都没吃到的节点）。
 
 
-def _masked_at(path: str, value, mask_fields: set):
-    return "******" if _is_masked(path, mask_fields) else value
-
-
-def _leaf_values(obj, whitelist: set, mask_fields: set, prefix: str = "") -> dict:
-    """候选侧叶子路径枚举（镜像 diff_edge_payload 的剔除规则：白名单跳过、
-    mask 脱敏），供「一致字段行」与 same_count 使用。"""
-    leaves: dict = {}
-    if isinstance(obj, dict):
-        for k, v in obj.items():
-            if k in whitelist and k not in mask_fields:
-                continue
-            path = f"{prefix}.{k}" if prefix else k
-            if isinstance(v, (dict, list)):
-                leaves.update(_leaf_values(v, whitelist, mask_fields, path))
-            else:
-                leaves[path] = _masked_at(path, v, mask_fields)
-        return leaves
-    if isinstance(obj, list):
-        for i, v in enumerate(obj):
-            path = f"{prefix}[{i}]"
-            if isinstance(v, (dict, list)):
-                leaves.update(_leaf_values(v, whitelist, mask_fields, path))
-            else:
-                leaves[path] = _masked_at(path, v, mask_fields)
-        return leaves
-    return {prefix: _masked_at(prefix, obj, mask_fields)}
-
-
-def _diff_added(new_side, old_side, whitelist: set, mask_fields: set, prefix: str = "") -> dict:
-    """候选独有字段（相对上次发布基线新增），镜像 diff_edge_payload 走法。"""
-    added: dict = {}
-    if isinstance(new_side, dict):
-        if not isinstance(old_side, dict):
-            added[prefix] = _masked_at(prefix, new_side, mask_fields)
-            return added
-        for k, v in new_side.items():
-            if k in whitelist and k not in mask_fields:
-                continue
-            path = f"{prefix}.{k}" if prefix else k
-            if k not in old_side:
-                added[path] = _masked_at(path, v, mask_fields)
-            elif isinstance(v, (dict, list)):
-                added.update(_diff_added(v, old_side[k], whitelist, mask_fields, path))
-        return added
-    if isinstance(new_side, list):
-        if not isinstance(old_side, list):
-            added[prefix] = _masked_at(prefix, new_side, mask_fields)
-            return added
-        for i in range(len(old_side), len(new_side)):
-            path = f"{prefix}[{i}]"
-            added[path] = _masked_at(path, new_side[i], mask_fields)
-        return added
-    return added
-
-
 async def preview_publish_diff(db: AsyncSession, *, cluster_id: int,
                                resource_type: str, resource_id: int) -> dict:
     """候选载荷 vs 各活跃节点实况的逐节点字段级差异（纯只读，不写库不改 Edge）。"""
@@ -491,7 +436,7 @@ async def preview_publish_diff(db: AsyncSession, *, cluster_id: int,
                     for c in base_diff["changed"]
                 ],
                 "removed": base_diff["removed"],
-                "added": _diff_added(candidate_edge, baseline, BASE_WHITELIST, mask_fields),
+                "added": collect_added_paths(candidate_edge, baseline, BASE_WHITELIST, mask_fields),
             }
 
     # ── 逐活跃节点采集（to_thread；线程闭包不触碰请求级会话 #190）──
@@ -593,7 +538,7 @@ async def preview_publish_diff(db: AsyncSession, *, cluster_id: int,
                 behind_paths.setdefault(label, []).append(path)
 
     # ── 一致字段行（无任何节点差异的候选叶子路径）──
-    leaf = _leaf_values(normalized_candidate, whitelist, mask_fields)
+    leaf = collect_leaf_values(normalized_candidate, whitelist, mask_fields)
     same_rows: list = []
     for path in sorted(leaf.keys()):
         if path in diff_paths:
