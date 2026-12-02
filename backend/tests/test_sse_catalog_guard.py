@@ -137,14 +137,16 @@ class TestGuardEffectiveness:
         assert missing == {"GET /api/v1/probe/stream"}
 
     def test_detects_unregistered_existing_endpoint(self):
-        """目录删掉一条真实端点 → 该端点被判「未登记」。"""
+        """目录删掉一条真实端点 → 该端点被判「未登记」（不依赖当前目录是否干净）。"""
         source = _sse_routes()
         catalog = _catalog_routes()
-        removed = sorted(catalog)[0]
+        shared = sorted(source & catalog)
+        removed = shared[0] if shared else sorted(source)[0]
         missing, _ = _compare(source, catalog - {removed})
-        assert missing == {removed}
+        assert removed in missing
 
     def test_detects_stale_catalog_entry(self):
-        """目录里多出一条源码中不存在的端点 → 判「残留」。"""
-        _, stale = _compare(_sse_routes(), _catalog_routes() | {"GET /api/v1/ghost/stream"})
-        assert stale == {"GET /api/v1/ghost/stream"}
+        """目录里多出一条源码中不存在的端点 → 判「残留」（不依赖当前目录是否干净）。"""
+        ghost = "GET /api/v1/ghost/stream"
+        _, stale = _compare(_sse_routes(), _catalog_routes() | {ghost})
+        assert ghost in stale
