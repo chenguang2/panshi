@@ -274,6 +274,8 @@ openspec/        # 变更工件；openspec/specs/ = main specs
 
 97. **SSE 端点必须登记事件目录（2026-12-02，XL-09）** — 全站 13 条 `text/event-stream` 端点唯一登记处 = `docs/design/sse-event-catalog.md`（逐流记录端点/形状/事件词表/前端消费方/终态）。**新增或删除 SSE 端点必须同步该文件**——守卫 `backend/tests/test_sse_catalog_guard.py` 用 AST 扫出所有返回 `text/event-stream` 的路由（含 `APIRouter(prefix)` 拼接）与目录中的机器可读清单**双向比对**，漏登记与残留都红。形状只有两种：裸行流 `{line,percent}`（可带终态 `{rc,status,...}`）与结构化 `{type,...}`；**同一条流内禁止混用**——前端 `useInstallStream` 以 `line` 优先嗅探，结构化事件混入 `line` 会被当普通日志吞掉，裸行流按 `type` 解析则恒不触发（UI 停在「初始化中」）。原死端点 `GET /edge-env/deploy/logs`（会写数据的 GET：以 `task_<id>` 当 `env_content` 覆盖节点 edge.env；前端零调用）已于 2026-12-02 删除（变更 `remove-dead-edge-env-logs-endpoint`）——**不要再按旧文档重建**；真要「查看部署日志」请新增只读端点读控制端日志产物。
 
+98. **禁止用墙上时钟断言并行度/性能（2026-12-02，edge-import-parallel-test-determinism）** — 时延型断言（`elapsed < 1.2s`）把「机器负载」混进「实现是否并行」的判定，满载时在**代码完全正确**的情况下假红（实测：全量 pytest 与前端构建并发时 `test_edge_import_parallel` 失败、隔离连跑 3 次全绿），最坏后果是真实回归被淹没在假红里。判定并行度用**确定性栅栏探针**：所有被探测调用在 `threading.Barrier(participants)` 处会合，断言「全部在场（`peak == participants`）且栅栏未被破坏」，串行实现必然 `BrokenBarrierError`——与机器快慢无关，且比阈值断言更严格（能抓到 `max_workers` 不足）。范式：`backend/tests/test_edge_import_parallel.py` 的 `_ConcurrencyProbe`（含两条反向验证用例，证明探针能区分串行/并行）。绝对性能基准属另立事项（需受控环境与基线），不进单元回归。
+
 ## 新增功能步骤
 
 1. 在 `backend/app/schemas/` 定义 Pydantic 模型
