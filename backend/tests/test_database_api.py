@@ -665,7 +665,7 @@ async def test_retired_sync_migrate_endpoint_returns_json_404(async_authed_clien
     assert resp.status_code == 404, resp.text
     assert resp.headers["content-type"].startswith("application/json")
     assert "<html" not in resp.text.lower()
-    assert resp.json()["detail"] == "Not Found"
+    assert "接口不存在" in resp.json()["detail"]  # error-detail-zh：404 兜底中文化
 
 
 class TestMigrationHistoryDetail:

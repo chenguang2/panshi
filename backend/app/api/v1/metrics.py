@@ -114,7 +114,7 @@ async def get_route_stats(
     if stats_type not in VALID_ROUTE_STATS_TYPES:
         raise HTTPException(
             status_code=400,
-            detail=f"Invalid type. Valid: {', '.join(sorted(VALID_ROUTE_STATS_TYPES))}"
+            detail=f"stats_type 无效，可选：{', '.join(sorted(VALID_ROUTE_STATS_TYPES))}"
         )
     try:
         ips, warning = await _resolve_filter(filter_str, db)
@@ -158,7 +158,7 @@ async def get_time_comparison(
     if comparison_type not in VALID_COMPARISON_TYPES:
         raise HTTPException(
             status_code=400,
-            detail=f"Invalid type. Valid: {', '.join(sorted(VALID_COMPARISON_TYPES))}"
+            detail=f"comparison_type 无效，可选：{', '.join(sorted(VALID_COMPARISON_TYPES))}"
         )
     try:
         ips, warning = await _resolve_filter(filter_str, db)
@@ -257,7 +257,7 @@ async def get_node_health(
     if health_type not in VALID_HEALTH_TYPES:
         raise HTTPException(
             status_code=400,
-            detail=f"Invalid type. Valid: {', '.join(sorted(VALID_HEALTH_TYPES))}"
+            detail=f"health_type 无效，可选：{', '.join(sorted(VALID_HEALTH_TYPES))}"
         )
     try:
         ips, warning = await _resolve_filter(filter_str, db)

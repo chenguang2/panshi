@@ -218,7 +218,7 @@ def generate_rsa_keypair(openssl_path: str) -> tuple[str, list[CommandResult]]:
             openssl_path,
         )
         if result.returncode != 0:
-            raise RuntimeError(f"RSA key generation failed: {result.stderr.strip()}")
+            raise RuntimeError(f"RSA 私钥生成失败（openssl）：{result.stderr.strip()[:500]}（下一步：检查 openssl 环境与算法参数）")
         return key_file.read_text(), [result]
 
 
@@ -231,7 +231,7 @@ def generate_ecdsa_keypair(openssl_path: str) -> tuple[str, list[CommandResult]]
             openssl_path,
         )
         if result.returncode != 0:
-            raise RuntimeError(f"ECDSA key generation failed: {result.stderr.strip()}")
+            raise RuntimeError(f"ECC 私钥生成失败（openssl）：{result.stderr.strip()[:500]}（下一步：检查 openssl 环境与算法参数）")
         return key_file.read_text(), [result]
 
 
@@ -244,7 +244,7 @@ def generate_sm2_keypair(openssl_path: str) -> tuple[str, list[CommandResult]]:
             openssl_path,
         )
         if result.returncode != 0:
-            raise RuntimeError(f"SM2 key generation failed: {result.stderr.strip()}")
+            raise RuntimeError(f"SM2 私钥生成失败（openssl）：{result.stderr.strip()[:500]}（下一步：检查 openssl 是否为 Tongsuo/SM2 支持版本）")
         return key_file.read_text(), [result]
 
 
@@ -314,7 +314,7 @@ def generate_csr(
 
         result = _run_openssl(cmd, openssl_path)
         if result.returncode != 0:
-            raise RuntimeError(f"CSR generation failed: {result.stderr.strip()}")
+            raise RuntimeError(f"CSR 生成失败（openssl）：{result.stderr.strip()[:500]}（下一步：检查证书主体字段与算法参数）")
 
         return csr_file.read_text(), [result]
 
@@ -356,7 +356,7 @@ def self_sign_certificate(
         result = _run_openssl(cmd, openssl_path)
         if result.returncode != 0:
             raise RuntimeError(
-                f"Certificate self-sign failed: {result.stderr.strip()}"
+                f"证书自签失败（openssl）：{result.stderr.strip()[:500]}（下一步：检查证书参数与 openssl 环境）"
             )
 
         return cert_file.read_text(), [result]
@@ -517,7 +517,7 @@ keyUsage = critical, digitalSignature, cRLSign, keyCertSign
         result = _run_openssl(cmd, openssl_path)
         logs.append(result)
         if result.returncode != 0:
-            raise RuntimeError(f"CA certificate self-sign failed: {result.stderr.strip()}")
+            raise RuntimeError(f"CA 根证书自签失败（openssl）：{result.stderr.strip()[:500]}（下一步：检查 openssl 环境与算法参数）")
 
         ca_cert_pem = cert_file.read_text()
 
@@ -579,7 +579,7 @@ def ca_sign_csr(
         result = _run_openssl(cmd, openssl_path)
         logs.append(result)
         if result.returncode != 0:
-            raise RuntimeError(f"CA signing failed: {result.stderr.strip()}")
+            raise RuntimeError(f"CA 签发证书失败（openssl）：{result.stderr.strip()[:500]}（下一步：检查 CA 证书与待签参数）")
 
         return cert_file.read_text(), logs
 
@@ -700,11 +700,11 @@ class LocalProvider:
         For RSA/ECC: generates single cert, CA-signed if CA params given.
         """
         if not self.openssl_path:
-            raise RuntimeError("No openssl binary available")
+            raise RuntimeError("未找到可用的 openssl 可执行文件（已尝试内置 Tongsuo 与系统 PATH）")
 
         if algorithm == "sm2":
             if not self.sm2_supported:
-                raise RuntimeError("Openssl does not support SM2 curve")
+                raise RuntimeError("当前 openssl 不支持 SM2 曲线（需 Tongsuo 或启用 SM2 支持的 OpenSSL）")
             result, logs = generate_dual_certificates(
                 openssl_path=self.openssl_path,
                 common_name=common_name,
