@@ -6,15 +6,11 @@ import { getApiErrorMessage } from '@/utils/error'
 import { PAGE_SIZE_DROPDOWN } from '@/constants'
 import { showOverlayModal } from './useOverlayModal'
 import { getPluginConfigReferences, type PluginConfigReferences } from '@/api/pluginConfigs'
+import type { RelayRouteMeta } from '@/types/relay'
 
-/** 节点路由结果的最小形状（发布/删除/安装/导入等逐节点结果共有的路由字段）。 */
-export interface NodeRouteInfo {
-  route?: 'relay' | 'direct'
-  /** 直连原因状态（后端仅区域禁用/IP 歧义时提供；缺失 = 常态直连，不附原因） */
-  route_state?: string
-  /** 直连原因明细（如「区域 luju 已禁用」「IP 属于多个挂区域集群：a/x、b/y」） */
-  route_detail?: string
-}
+/** 节点路由结果的最小形状（发布/删除/安装/导入等逐节点结果共有的路由字段）。
+ * 单点 = @/types/relay 的 RelayRouteMeta（fullstack-refactor XL-08）；此别名保留既有导入路径。 */
+export type NodeRouteInfo = RelayRouteMeta
 
 /** 节点执行路径：经中继（经区域网关跳板/HTTP 腿）或直连；直连且后端给出原因
  * （route_state/route_detail，2026-11-13 C②）时内联原因，字段缺失时向后兼容只显示「直连」。 */
@@ -850,23 +846,18 @@ interface PublishResultData {
   status?: string
   message?: string
   version?: number
-  results?: Array<{
-    node?: string
-    status: string
-    error?: string
-    scope?: string
-    message?: string
-    stdout?: string
-    stderr?: string
-    rc?: number
-    /** 节点执行路径（后端提供；缺失时不显示标签） */
-    route?: 'relay' | 'direct'
-    /** 直连原因状态（仅区域禁用/IP 歧义时提供） */
-    route_state?: string
-    /** 直连原因明细 */
-    route_detail?: string
-    [key: string]: unknown
-  }>
+  results?: Array<
+    {
+      node?: string
+      status: string
+      error?: string
+      scope?: string
+      message?: string
+      stdout?: string
+      stderr?: string
+      rc?: number
+    } & RelayRouteMeta
+  >
   [key: string]: unknown
 }
 

@@ -574,7 +574,9 @@ function isUriSelected(): boolean {
 //    「未发布」显示 331 而真实 1421）。
 // 页头徽标 = 补充维度「涉及 N 上游」（filter-architecture 决策 G3-甲）：
 // 总数已在第二行 chips 的「全部 N」与分页条各出现一次，页头不再重复，改放 chips 表达不了的依赖规模。
-const headerStatItems = computed(() => [{ value: statusCounts.value.upstream_count, label: '上游' }])
+const headerStatItems = computed(() =>
+  statusCounts.value.upstream_count == null ? [] : [{ value: statusCounts.value.upstream_count, label: '上游' }],
+)
 
 /** 状态 chips 计数（决策 D4）：后端聚合端点，与列表业务筛选同口径、不含 publish_status */
 const statusCounts = ref<{
@@ -582,7 +584,8 @@ const statusCounts = ref<{
   published: number
   pending: number
   unpublished: number
-  upstream_count: number
+  /** 空权限分支后端不回此键（fullstack-refactor XL-07）：缺字段不计入页头徽标（#92） */
+  upstream_count?: number
 }>({
   total: 0,
   published: 0,

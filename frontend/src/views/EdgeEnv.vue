@@ -309,6 +309,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import ClusterSelect from '@/components/ClusterSelect.vue'
+import type { RelayRouteMeta } from '@/types/relay'
 import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router'
 import { message } from 'ant-design-vue'
 import PageHeader from '@/components/PageHeader.vue'
@@ -746,7 +747,7 @@ function clearAllPublishNodes() {
 }
 
 /** 节点行尾的路径标注，如「（经中继）」；无 route 字段时返回空串（不渲染） */
-function routeTag(nr: { route?: 'relay' | 'direct'; route_state?: string; route_detail?: string }): string {
+function routeTag(nr: RelayRouteMeta): string {
   const label = routeLabel(nr.route, nr)
   return label ? `（${label}）` : ''
 }

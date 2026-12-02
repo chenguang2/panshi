@@ -1500,7 +1500,12 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, watch, onUnmounted, computed } from 'vue'
 import PageStatBadges from '@/components/PageStatBadges.vue'
-import { useColumnConfig, resolveOrderedColumns, applyColumnWidths } from '@/composables/useColumnConfig'
+import {
+  useColumnConfig,
+  resolveOrderedColumns,
+  applyColumnWidths,
+  type OrderedColumnLike,
+} from '@/composables/useColumnConfig'
 import { useColumnDragColumns } from '@/composables/useColumnDragColumns'
 import ClusterSelect from '@/components/ClusterSelect.vue'
 import { message } from 'ant-design-vue'
@@ -1514,6 +1519,7 @@ import PageHeader from '@/components/PageHeader.vue'
 import RouteAdvancedMatch from '@/components/RouteAdvancedMatch.vue'
 import { useProgressModal } from '@/composables/useProgressModal'
 import { routeLabel } from '@/composables/useClusterUtils'
+import type { RelayRouteMeta } from '@/types/relay'
 import {
   buildStreamRoutePayload,
   emptyStreamRouteForm,
@@ -1552,7 +1558,7 @@ const inputMode = ref<'cluster' | 'manual'>('cluster')
 // ── 每表列拖拽接线（edge-client-page-restyle 设计页 th resizable 承诺）：
 //    宽度/顺序经 useColumnConfig 按表分键持久化（与三列表页 <res>_standalone 同约定），
 //    表格固定布局 + scroll.x（列宽严格生效、拖拽可靠），长内容裁剪/换行消除侵占。 ──
-const EC_TABLE_DEFS = [
+const EC_TABLE_DEFS: { key: string; cols: OrderedColumnLike[] }[] = [
   { key: 'upstreams', cols: upstreamColumns },
   { key: 'routes', cols: routeColumns },
   { key: 'globalRules', cols: globalRuleColumns },
@@ -1571,8 +1577,8 @@ for (const def of EC_TABLE_DEFS) {
     allColumns: [...keys],
     defaultSearchVisible: true,
   })
-  const ordered = computed(() => resolveOrderedColumns(def.cols as any, cfg.columnOrder.value))
-  const wired = computed(() => applyColumnWidths(ordered.value as any, cfg.columnWidths.value))
+  const ordered = computed(() => resolveOrderedColumns(def.cols, cfg.columnOrder.value))
+  const wired = computed(() => applyColumnWidths(ordered.value, cfg.columnWidths.value))
   const drag = useColumnDragColumns({
     columns: () => def.cols,
     orderedKeys: () => ordered.value.map((c) => String(c.key)),
@@ -1609,9 +1615,7 @@ const manualNode = ref('')
 const activeTab = ref('upstreams')
 const loading = ref(false)
 const loadedNode = ref('')
-const routeInfo = ref<{ route?: 'relay' | 'direct'; relay_via?: string; route_state?: string; route_detail?: string }>(
-  {},
-)
+const routeInfo = ref<RelayRouteMeta>({})
 const currentSignal = ref<AbortSignal | undefined>(undefined)
 
 /** 与 loadedNode 同行的路径标注，如「（经中继）」；无 route 字段时为空串（不渲染） */

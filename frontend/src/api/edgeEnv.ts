@@ -1,4 +1,5 @@
 import api from '@/api/index'
+import type { RelayRouteMeta } from '@/types/relay'
 import { consumeSSEDataLines, extractSSEErrorMessage } from '@/utils/sse'
 
 interface NodeResultItem {
@@ -24,17 +25,13 @@ export interface EdgeEnvLimitsInfo {
 }
 
 /** 读取配置流（GET /clusters/{id}/edge-env/read-stream）的单个事件负载 */
-interface EdgeEnvReadStreamEvent {
+interface EdgeEnvReadStreamEvent extends RelayRouteMeta {
   type: string
   line?: string
   message?: string
   content?: string
   /** 内容事件附带的生效上限诊断（缺失时前端按同一公式本地推算） */
   limits?: EdgeEnvLimitsInfo
-  /** 节点执行路径（后端提供；缺失时不显示标签） */
-  route?: 'relay' | 'direct'
-  /** 经中继时的跳板主机串，如 jboss@192.168.0.13 */
-  relay_via?: string
 }
 
 interface EdgeEnvDeployResponse {

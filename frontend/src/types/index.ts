@@ -85,6 +85,24 @@ export interface Node {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态 JSON 结构（schema/config），成员访问按需
   status_detail?: Record<string, any>
   created_at?: string
+  // ── 以下为视图运行时附加字段（非后端节点列表响应；fullstack-refactor XL-02 登记）──
+  /** 分组视图附加：集群显示名（NodeList/EdgeAutostart 分组头写入） */
+  cluster_name?: string
+  /** 自启动页附加：记录行（结构 = api/edgeAutostart.ts 的 AutostartRecord，语义单一事实源） */
+  autostart_record?: {
+    node_id: number
+    cluster_id: number
+    status: string | null
+    action: string | null
+    command: string | null
+    rc: number | null
+    updated_at: string | null
+    in_inventory?: boolean
+  } | null
+  /** 自启动页附加 */
+  autostart_status?: string | null
+  /** 自启动页附加：节点是否在 ansible 主机清单 */
+  in_inventory?: boolean
 }
 
 interface UpstreamTarget {
@@ -132,6 +150,16 @@ export interface Route {
   pending_publish?: boolean
   /** 上次发布结果（publish-status-unify）：'partial'=部分/全部节点失败，全部成功为 NULL */
   last_publish_status?: string | null
+  /** 上次发布结果明细 JSON（后端实发；列表页展示发布结果用） */
+  last_publish_detail?: string | null
+  /** 上游显示名（routes.py 列表计算字段；未挂上游为 null） */
+  upstream_name?: string | null
+  /** 集群显示名（routes.py 列表计算字段） */
+  cluster_name?: string | null
+  /** 分组名（routes.py 列表计算字段；未分组为 ""） */
+  cluster_group_name?: string | null
+  /** 关联插件组 edge_uuid 列表（后端 TEXT 列 JSON 序列化） */
+  plugin_config_ids?: string[] | null
   plugins?: RoutePlugin[]
 }
 
