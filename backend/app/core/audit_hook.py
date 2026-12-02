@@ -146,7 +146,6 @@ ROUTE_MAP: dict[tuple[str, str], tuple[str, str, bool]] = {
     ("PUT", "/api/v1/database/connections/{conn_id}"): ("db_connection", "update", False),
     ("DELETE", "/api/v1/database/connections/{conn_id}"): ("db_connection", "delete", False),
     ("POST", "/api/v1/database/switch"): ("db_connection", "switch", False),
-    ("POST", "/api/v1/database/migrate-stream"): ("db_migration", "migrate", False),
     ("POST", "/api/v1/database/export"): ("db_archive", "export", False),
     ("POST", "/api/v1/database/import"): ("db_archive", "import", False),
     # SQLite 异地备份 / DR 恢复
@@ -204,8 +203,6 @@ ROUTE_MAP: dict[tuple[str, str], tuple[str, str, bool]] = {
     ("POST", "/api/v1/edge-client/nodes/{ip}/{port}/stream-routes"): ("edge_stream_route", "create", False),
     ("PUT", "/api/v1/edge-client/nodes/{ip}/{port}/stream-routes/{route_id}"): ("edge_stream_route", "update", False),
     ("DELETE", "/api/v1/edge-client/nodes/{ip}/{port}/stream-routes/{route_id}"): ("edge_stream_route", "delete", False),
-    # 集群发布（全量）
-    ("POST", "/api/v1/clusters/{cluster_id}/dns-proxies/{proxy_id}/publish"): ("dns_proxy", "publish", False),
 }
 
 # ── 词汇表：路径字面量 → 规范 resource 名（推断兜底用） ────────────────

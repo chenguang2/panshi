@@ -88,8 +88,8 @@ async def lifespan(app: FastAPI):
 
         async with AsyncSessionLocal() as session:
             await purge_orphan_ssl_versions(session)
-    except Exception:
-        pass
+    except Exception:  # noqa: BLE001 - 启动期卫生操作，失败不阻断启动
+        logging.getLogger(__name__).warning("ssl 孤儿版本清理失败", exc_info=True)
     from app.services.node_task_service import recover_interrupted_tasks
     await recover_interrupted_tasks()
     # 统计口径回填（openspec node-task-ux-optimization D2）：历史任务 total_nodes
@@ -98,14 +98,14 @@ async def lifespan(app: FastAPI):
         from app.services.node_task_service import backfill_task_stats
 
         await backfill_task_stats()
-    except Exception:
-        pass
+    except Exception:  # noqa: BLE001 - 启动期卫生操作，失败不阻断启动
+        logging.getLogger(__name__).warning("任务统计口径回填失败", exc_info=True)
     # P2⑥：清扫崩溃残留的网关 root 凭据（relay_sshd 注入打标行）
     try:
         from app.services import relay_sshd
         relay_sshd.sweep_injected_creds()
-    except Exception:
-        pass
+    except Exception:  # noqa: BLE001 - 启动期卫生操作，失败不阻断启动
+        logging.getLogger(__name__).warning("网关 root 凭据清扫失败", exc_info=True)
     # 存量单行备份配置 → 「默认位置」一次性迁移（幂等，设计 D7；
     # GET /db-backup/config 首读另有兜底，双保险）
     from app.services import db_backup_service
@@ -117,8 +117,8 @@ async def lifespan(app: FastAPI):
     try:
         async with AsyncSessionLocal() as s:
             await migrate_gateways_file(s)
-    except Exception:
-        pass  # 迁移失败不阻断启动（列表标志可见，重启/重保存可重试）
+    except Exception:  # 迁移失败不阻断启动（列表标志可见，重启/重保存可重试）
+        logging.getLogger(__name__).warning("网关清单文件迁移失败", exc_info=True)
     refresh_task = asyncio.create_task(_relay_refresh_loop())
     # SQLite 异地备份调度（未启用/配置不全时 tick 内部直接跳过）
     from app.services import db_backup_service

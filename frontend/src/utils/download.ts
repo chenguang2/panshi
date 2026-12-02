@@ -56,7 +56,7 @@ export function downloadPem(content: string, filename: string) {
 // ── ssl-cert-management：证书分发统一 .crt 语义 ──────────────────────
 
 /** 集群显示名：display_name → name → cluster_id（与发布状态徽章取值一致） */
-export function clusterDisplayLabel(cluster: {
+function clusterDisplayLabel(cluster: {
   display_name?: string | null
   name?: string | null
   cluster_id?: number | string | null

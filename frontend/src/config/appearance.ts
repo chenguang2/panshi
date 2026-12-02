@@ -67,7 +67,7 @@ export const ACCENT_PRESETS: Record<string, AccentPreset> = {
   },
 }
 
-export const ACCENT_DEFAULT = 'cyan'
+const ACCENT_DEFAULT = 'cyan'
 
 export function resolveAccentPreset(name: string | undefined): AccentPreset {
   return (name && ACCENT_PRESETS[name]) || ACCENT_PRESETS[ACCENT_DEFAULT]

@@ -69,11 +69,6 @@ class TestFalseSuccessGuardSink:
             "假成功守卫必须下沉到 run_playbook 唯一出口（P2①：新调用方自动免疫，#21② 根治版）"
         )
 
-    def test_guard_lives_in_ansible_service(self):
-        from app.services import ansible_service
-
-        assert callable(ansible_service._ansible_false_success_error)
-
     @pytest.mark.asyncio
     async def test_run_playbook_flips_false_success(self, monkeypatch):
         """rc=0 但 no hosts matched → 出口统一翻转为失败（行为级）。"""
