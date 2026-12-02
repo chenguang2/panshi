@@ -263,4 +263,4 @@ def test_unknown_api_path_returns_json_404():
         resp = client.get("/api/v1/definitely-not-a-resource", headers=ctx.admin_headers)
         assert resp.status_code == 404
         assert resp.headers["content-type"].startswith("application/json")
-        assert resp.json()["detail"] == "Not Found"
+        assert "接口不存在" in resp.json()["detail"]  # error-detail-zh：404 兜底中文化

@@ -96,7 +96,7 @@ async def test_unknown_api_path_returns_json_404(async_isolated_client):
     resp = await async_isolated_client.get("/api/v1/this-route-does-not-exist")
     assert resp.status_code == 404
     assert resp.headers["content-type"].startswith("application/json")
-    assert resp.json()["detail"] == "Not Found"
+    assert "接口不存在" in resp.json()["detail"]  # error-detail-zh：404 兜底中文化
 
     resp = await async_isolated_client.post("/api/v1/this-route-does-not-exist", json={})
     assert resp.status_code == 404

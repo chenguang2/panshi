@@ -167,7 +167,7 @@ async def list_upstreams(ip: str, port: int, db: AsyncSession = Depends(get_db),
         if isinstance(result, list):
             return {"upstreams": result, **route_info}
         if isinstance(result, dict) and "raw_response" in result:
-            return {"error": "解密失败", "detail": "Edge server response could not be decrypted", "raw_length": len(result.get("raw_response", "")), **route_info}
+            return {"error": "解密失败", "detail": "Edge 响应无法解密（请检查平台与 Edge 两侧通道密钥是否一致）", "raw_length": len(result.get("raw_response", "")), **route_info}
         nodes = client._parse_node_list(result)
         return {"upstreams": nodes, **route_info}
     except EdgeConnectionError as e:
@@ -183,7 +183,7 @@ async def get_upstream(ip: str, port: int, upstream_id: str, db: AsyncSession = 
         result = await run_edge_sync(lambda: client.get_upstream(upstream_id))
         return result
     except EdgeConnectionError as e:
-        raise HTTPException(status_code=503, detail=f"Connection failed: {str(e)}")
+        raise HTTPException(status_code=503, detail=f"连接失败: {str(e)}")
     except EdgeAPIError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
@@ -196,7 +196,7 @@ async def create_upstream(ip: str, port: int, data: UpstreamCreate, db: AsyncSes
         result = await run_edge_sync(lambda: client.create_upstream(payload))
         return result
     except EdgeConnectionError as e:
-        raise HTTPException(status_code=503, detail=f"Connection failed: {str(e)}")
+        raise HTTPException(status_code=503, detail=f"连接失败: {str(e)}")
     except EdgeAPIError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
@@ -209,7 +209,7 @@ async def update_upstream(ip: str, port: int, upstream_id: str, data: UpstreamUp
         result = await run_edge_sync(lambda: client.update_upstream(upstream_id, payload))
         return result
     except EdgeConnectionError as e:
-        raise HTTPException(status_code=503, detail=f"Connection failed: {str(e)}")
+        raise HTTPException(status_code=503, detail=f"连接失败: {str(e)}")
     except EdgeAPIError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
@@ -221,7 +221,7 @@ async def patch_upstream_endpoint(ip: str, port: int, upstream_id: str, data: di
         result = await run_edge_sync(lambda: client.patch_upstream(upstream_id, data))
         return result
     except EdgeConnectionError as e:
-        raise HTTPException(status_code=503, detail=f"Connection failed: {str(e)}")
+        raise HTTPException(status_code=503, detail=f"连接失败: {str(e)}")
     except EdgeAPIError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
@@ -233,7 +233,7 @@ async def delete_upstream(ip: str, port: int, upstream_id: str, db: AsyncSession
         result = await run_edge_sync(lambda: client.delete_upstream(upstream_id))
         return result
     except EdgeConnectionError as e:
-        raise HTTPException(status_code=503, detail=f"Connection failed: {str(e)}")
+        raise HTTPException(status_code=503, detail=f"连接失败: {str(e)}")
     except EdgeAPIError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
@@ -248,7 +248,7 @@ async def list_routes(ip: str, port: int, db: AsyncSession = Depends(get_db), cl
         result = await run_edge_sync(client.list_routes)
         return {"routes": result, **route_info}
     except EdgeConnectionError as e:
-        raise HTTPException(status_code=503, detail=f"Connection failed: {str(e)}")
+        raise HTTPException(status_code=503, detail=f"连接失败: {str(e)}")
     except EdgeAPIError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
@@ -260,7 +260,7 @@ async def get_route(ip: str, port: int, route_id: str, db: AsyncSession = Depend
         result = await run_edge_sync(lambda: client.get_route(route_id))
         return result
     except EdgeConnectionError as e:
-        raise HTTPException(status_code=503, detail=f"Connection failed: {str(e)}")
+        raise HTTPException(status_code=503, detail=f"连接失败: {str(e)}")
     except EdgeAPIError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
@@ -273,7 +273,7 @@ async def create_route(ip: str, port: int, data: RouteCreate, db: AsyncSession =
         result = await run_edge_sync(lambda: client.create_route(payload))
         return result
     except EdgeConnectionError as e:
-        raise HTTPException(status_code=503, detail=f"Connection failed: {str(e)}")
+        raise HTTPException(status_code=503, detail=f"连接失败: {str(e)}")
     except EdgeAPIError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
@@ -286,7 +286,7 @@ async def update_route_endpoint(ip: str, port: int, route_id: str, data: RouteUp
         result = await run_edge_sync(lambda: client.update_route(route_id, payload))
         return result
     except EdgeConnectionError as e:
-        raise HTTPException(status_code=503, detail=f"Connection failed: {str(e)}")
+        raise HTTPException(status_code=503, detail=f"连接失败: {str(e)}")
     except EdgeAPIError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
@@ -298,7 +298,7 @@ async def patch_route_endpoint(ip: str, port: int, route_id: str, data: dict, db
         result = await run_edge_sync(lambda: client.patch_route(route_id, data))
         return result
     except EdgeConnectionError as e:
-        raise HTTPException(status_code=503, detail=f"Connection failed: {str(e)}")
+        raise HTTPException(status_code=503, detail=f"连接失败: {str(e)}")
     except EdgeAPIError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
@@ -310,7 +310,7 @@ async def delete_route_endpoint(ip: str, port: int, route_id: str, db: AsyncSess
         result = await run_edge_sync(lambda: client.delete_route(route_id))
         return result
     except EdgeConnectionError as e:
-        raise HTTPException(status_code=503, detail=f"Connection failed: {str(e)}")
+        raise HTTPException(status_code=503, detail=f"连接失败: {str(e)}")
     except EdgeAPIError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
@@ -322,7 +322,7 @@ async def list_plugins(ip: str, port: int, db: AsyncSession = Depends(get_db), c
         result = await run_edge_sync(client.list_plugins)
         return {"plugins": result}
     except EdgeConnectionError as e:
-        raise HTTPException(status_code=503, detail=f"Connection failed: {str(e)}")
+        raise HTTPException(status_code=503, detail=f"连接失败: {str(e)}")
     except EdgeAPIError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
@@ -337,7 +337,7 @@ async def list_global_rules(ip: str, port: int, db: AsyncSession = Depends(get_d
         result = await run_edge_sync(client.list_global_rules)
         return {"global_rules": result, **route_info}
     except EdgeConnectionError as e:
-        raise HTTPException(status_code=503, detail=f"Connection failed: {str(e)}")
+        raise HTTPException(status_code=503, detail=f"连接失败: {str(e)}")
     except EdgeAPIError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
@@ -349,7 +349,7 @@ async def get_global_rule(ip: str, port: int, rule_id: str, db: AsyncSession = D
         result = await run_edge_sync(lambda: client.get_global_rule(rule_id))
         return result
     except EdgeConnectionError as e:
-        raise HTTPException(status_code=503, detail=f"Connection failed: {str(e)}")
+        raise HTTPException(status_code=503, detail=f"连接失败: {str(e)}")
     except EdgeAPIError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
@@ -361,7 +361,7 @@ async def create_global_rule(ip: str, port: int, rule_id: str, data: dict, db: A
         result = await run_edge_sync(lambda: client.create_global_rule(rule_id, data))
         return result
     except EdgeConnectionError as e:
-        raise HTTPException(status_code=503, detail=f"Connection failed: {str(e)}")
+        raise HTTPException(status_code=503, detail=f"连接失败: {str(e)}")
     except EdgeAPIError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
@@ -373,7 +373,7 @@ async def update_global_rule(ip: str, port: int, rule_id: str, data: dict, db: A
         result = await run_edge_sync(lambda: client.update_global_rule(rule_id, data))
         return result
     except EdgeConnectionError as e:
-        raise HTTPException(status_code=503, detail=f"Connection failed: {str(e)}")
+        raise HTTPException(status_code=503, detail=f"连接失败: {str(e)}")
     except EdgeAPIError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
@@ -385,7 +385,7 @@ async def delete_global_rule(ip: str, port: int, rule_id: str, db: AsyncSession 
         result = await run_edge_sync(lambda: client.delete_global_rule(rule_id))
         return result
     except EdgeConnectionError as e:
-        raise HTTPException(status_code=503, detail=f"Connection failed: {str(e)}")
+        raise HTTPException(status_code=503, detail=f"连接失败: {str(e)}")
     except EdgeAPIError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
@@ -400,7 +400,7 @@ async def list_plugin_configs(ip: str, port: int, db: AsyncSession = Depends(get
         result = await run_edge_sync(client.list_plugin_configs)
         return {"plugin_configs": result, **route_info}
     except EdgeConnectionError as e:
-        raise HTTPException(status_code=503, detail=f"Connection failed: {str(e)}")
+        raise HTTPException(status_code=503, detail=f"连接失败: {str(e)}")
     except EdgeAPIError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
@@ -412,7 +412,7 @@ async def get_plugin_config(ip: str, port: int, config_id: str, db: AsyncSession
         result = await run_edge_sync(lambda: client.get_plugin_config(config_id))
         return result
     except EdgeConnectionError as e:
-        raise HTTPException(status_code=503, detail=f"Connection failed: {str(e)}")
+        raise HTTPException(status_code=503, detail=f"连接失败: {str(e)}")
     except EdgeAPIError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
@@ -424,7 +424,7 @@ async def create_plugin_config(ip: str, port: int, config_id: str, data: dict, d
         result = await run_edge_sync(lambda: client.create_plugin_config(config_id, data))
         return result
     except EdgeConnectionError as e:
-        raise HTTPException(status_code=503, detail=f"Connection failed: {str(e)}")
+        raise HTTPException(status_code=503, detail=f"连接失败: {str(e)}")
     except EdgeAPIError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
@@ -436,7 +436,7 @@ async def update_plugin_config(ip: str, port: int, config_id: str, data: dict, d
         result = await run_edge_sync(lambda: client.update_plugin_config(config_id, data))
         return result
     except EdgeConnectionError as e:
-        raise HTTPException(status_code=503, detail=f"Connection failed: {str(e)}")
+        raise HTTPException(status_code=503, detail=f"连接失败: {str(e)}")
     except EdgeAPIError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
@@ -448,7 +448,7 @@ async def delete_plugin_config(ip: str, port: int, config_id: str, db: AsyncSess
         result = await run_edge_sync(lambda: client.delete_plugin_config(config_id))
         return result
     except EdgeConnectionError as e:
-        raise HTTPException(status_code=503, detail=f"Connection failed: {str(e)}")
+        raise HTTPException(status_code=503, detail=f"连接失败: {str(e)}")
     except EdgeAPIError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
@@ -463,7 +463,7 @@ async def list_plugin_metadata(ip: str, port: int, db: AsyncSession = Depends(ge
         result = await run_edge_sync(client.list_plugin_metadata)
         return {"plugin_metadata": result, **route_info}
     except EdgeConnectionError as e:
-        raise HTTPException(status_code=503, detail=f"Connection failed: {str(e)}")
+        raise HTTPException(status_code=503, detail=f"连接失败: {str(e)}")
     except EdgeAPIError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
@@ -475,7 +475,7 @@ async def get_plugin_metadata(ip: str, port: int, plugin_name: str, db: AsyncSes
         result = await run_edge_sync(lambda: client.get_plugin_metadata(plugin_name))
         return result
     except EdgeConnectionError as e:
-        raise HTTPException(status_code=503, detail=f"Connection failed: {str(e)}")
+        raise HTTPException(status_code=503, detail=f"连接失败: {str(e)}")
     except EdgeAPIError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
@@ -487,7 +487,7 @@ async def create_plugin_metadata(ip: str, port: int, plugin_name: str, data: dic
         result = await run_edge_sync(lambda: client.create_plugin_metadata(plugin_name, data))
         return result
     except EdgeConnectionError as e:
-        raise HTTPException(status_code=503, detail=f"Connection failed: {str(e)}")
+        raise HTTPException(status_code=503, detail=f"连接失败: {str(e)}")
     except EdgeAPIError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
@@ -499,7 +499,7 @@ async def patch_plugin_metadata_endpoint(ip: str, port: int, plugin_name: str, d
         result = await run_edge_sync(lambda: client.update_plugin_metadata(plugin_name, data))
         return result
     except EdgeConnectionError as e:
-        raise HTTPException(status_code=503, detail=f"Connection failed: {str(e)}")
+        raise HTTPException(status_code=503, detail=f"连接失败: {str(e)}")
     except EdgeAPIError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
@@ -511,7 +511,7 @@ async def delete_plugin_metadata(ip: str, port: int, plugin_name: str, db: Async
         result = await run_edge_sync(lambda: client.delete_plugin_metadata(plugin_name))
         return result
     except EdgeConnectionError as e:
-        raise HTTPException(status_code=503, detail=f"Connection failed: {str(e)}")
+        raise HTTPException(status_code=503, detail=f"连接失败: {str(e)}")
     except EdgeAPIError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
@@ -526,7 +526,7 @@ async def list_ssl_certificates(ip: str, port: int, db: AsyncSession = Depends(g
         result = await run_edge_sync(lambda: client.api("ssl", "list"))
         return {"ssl_certificates": result, **route_info}
     except EdgeConnectionError as e:
-        raise HTTPException(status_code=503, detail=f"Connection failed: {str(e)}")
+        raise HTTPException(status_code=503, detail=f"连接失败: {str(e)}")
     except EdgeAPIError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
@@ -537,7 +537,7 @@ async def get_ssl_certificate(ip: str, port: int, cert_id: str, db: AsyncSession
     try:
         return await run_edge_sync(lambda: client.api("ssl", "get", cert_id))
     except EdgeConnectionError as e:
-        raise HTTPException(status_code=503, detail=f"Connection failed: {str(e)}")
+        raise HTTPException(status_code=503, detail=f"连接失败: {str(e)}")
     except EdgeAPIError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
@@ -548,7 +548,7 @@ async def delete_ssl_certificate(ip: str, port: int, cert_id: str, db: AsyncSess
     try:
         return await run_edge_sync(lambda: client.api("ssl", "delete", cert_id))
     except EdgeConnectionError as e:
-        raise HTTPException(status_code=503, detail=f"Connection failed: {str(e)}")
+        raise HTTPException(status_code=503, detail=f"连接失败: {str(e)}")
     except EdgeAPIError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
@@ -563,7 +563,7 @@ async def list_available_plugins(ip: str, port: int, db: AsyncSession = Depends(
         result = await run_edge_sync(client.list_available_plugins)
         return {"plugins": result, **route_info}
     except EdgeConnectionError as e:
-        raise HTTPException(status_code=503, detail=f"Connection failed: {str(e)}")
+        raise HTTPException(status_code=503, detail=f"连接失败: {str(e)}")
     except EdgeAPIError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
@@ -575,7 +575,7 @@ async def reload_plugins(ip: str, port: int, db: AsyncSession = Depends(get_db),
         result = await run_edge_sync(client.reload_plugins)
         return result
     except EdgeConnectionError as e:
-        raise HTTPException(status_code=503, detail=f"Connection failed: {str(e)}")
+        raise HTTPException(status_code=503, detail=f"连接失败: {str(e)}")
     except EdgeAPIError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
@@ -593,7 +593,7 @@ async def list_stream_routes(ip: str, port: int, db: AsyncSession = Depends(get_
         result = await run_edge_sync(client.list_stream_routes)
         return {"stream_routes": result, **route_info}
     except EdgeConnectionError as e:
-        raise HTTPException(status_code=503, detail=f"Connection failed: {str(e)}")
+        raise HTTPException(status_code=503, detail=f"连接失败: {str(e)}")
     except EdgeAPIError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
@@ -605,7 +605,7 @@ async def get_stream_route(ip: str, port: int, route_id: str, db: AsyncSession =
         result = await run_edge_sync(lambda: client.get_stream_route(route_id))
         return result
     except EdgeConnectionError as e:
-        raise HTTPException(status_code=503, detail=f"Connection failed: {str(e)}")
+        raise HTTPException(status_code=503, detail=f"连接失败: {str(e)}")
     except EdgeAPIError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
@@ -622,7 +622,7 @@ async def create_stream_route(ip: str, port: int, data: StreamRouteCreate, db: A
         result = await run_edge_sync(lambda: client.create_stream_route(payload))
         return result
     except EdgeConnectionError as e:
-        raise HTTPException(status_code=503, detail=f"Connection failed: {str(e)}")
+        raise HTTPException(status_code=503, detail=f"连接失败: {str(e)}")
     except EdgeAPIError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
@@ -636,7 +636,7 @@ async def update_stream_route(ip: str, port: int, route_id: str, data: StreamRou
         result = await run_edge_sync(lambda: client.update_stream_route(route_id, payload))
         return result
     except EdgeConnectionError as e:
-        raise HTTPException(status_code=503, detail=f"Connection failed: {str(e)}")
+        raise HTTPException(status_code=503, detail=f"连接失败: {str(e)}")
     except EdgeAPIError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
@@ -648,7 +648,7 @@ async def delete_stream_route(ip: str, port: int, route_id: str, db: AsyncSessio
         result = await run_edge_sync(lambda: client.delete_stream_route(route_id))
         return result
     except EdgeConnectionError as e:
-        raise HTTPException(status_code=503, detail=f"Connection failed: {str(e)}")
+        raise HTTPException(status_code=503, detail=f"连接失败: {str(e)}")
     except EdgeAPIError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 

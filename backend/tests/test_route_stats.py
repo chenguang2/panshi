@@ -31,7 +31,7 @@ class TestRouteStatsEndpoint:
             mock_exec.return_value = []
             response = isolated_app.get("/api/v1/metrics/route-stats?stats_type=invalid")
             assert response.status_code == 400
-            assert "Invalid type" in response.json()["detail"]
+            assert "stats_type 无效" in response.json()["detail"]  # error-detail-zh
 
     def test_route_stats_with_since_parameter(self, isolated_app):
         with patch("app.services.metrics_service.execute_query") as mock_exec:

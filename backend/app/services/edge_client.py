@@ -267,9 +267,9 @@ class EdgeClient:
             else:
                 raise ValueError(f"Unsupported HTTP method: {method}")
         except httpx.TimeoutException as e:
-            raise EdgeConnectionError(self._conn_error_msg(f"Request to {url} timed out: {e}")) from e
+            raise EdgeConnectionError(self._conn_error_msg(f"Edge 管理面请求超时：{url}（检查节点网络与 Edge 服务状态后重试）")) from e
         except httpx.ConnectError as e:
-            raise EdgeConnectionError(self._conn_error_msg(f"Failed to connect to {url}: {e}")) from e
+            raise EdgeConnectionError(self._conn_error_msg(f"无法连接 Edge 管理面：{url}（检查节点网络、防火墙与 Edge 服务状态）")) from e
 
         # 网关白名单拦截（网关对白名单外目标 return 403，body 非 Edge JSON 错误结构）：
         # 映射为可定位提示，避免运维把"忘下发配置"当 Edge 故障排障（G11）。
@@ -356,9 +356,9 @@ class EdgeClient:
         try:
             response = httpx.put(url, headers=headers, content=data, timeout=30.0, trust_env=False)
         except httpx.TimeoutException as e:
-            raise EdgeConnectionError(self._conn_error_msg(f"Request to {url} timed out: {e}")) from e
+            raise EdgeConnectionError(self._conn_error_msg(f"Edge 管理面请求超时：{url}（检查节点网络与 Edge 服务状态后重试）")) from e
         except httpx.ConnectError as e:
-            raise EdgeConnectionError(self._conn_error_msg(f"Failed to connect to {url}: {e}")) from e
+            raise EdgeConnectionError(self._conn_error_msg(f"无法连接 Edge 管理面：{url}（检查节点网络、防火墙与 Edge 服务状态）")) from e
 
         self._check_relay_whitelist_403(response)
 
@@ -713,9 +713,9 @@ class EdgeClient:
         try:
             response = httpx.delete(url, headers=headers, timeout=10.0, trust_env=False)
         except httpx.TimeoutException as e:
-            raise EdgeConnectionError(f"Request to {url} timed out: {e}") from e
+            raise EdgeConnectionError(self._conn_error_msg(f"Edge 管理面请求超时：{url}（检查节点网络与 Edge 服务状态后重试）")) from e
         except httpx.ConnectError as e:
-            raise EdgeConnectionError(f"Failed to connect to {url}: {e}") from e
+            raise EdgeConnectionError(self._conn_error_msg(f"无法连接 Edge 管理面：{url}（检查节点网络、防火墙与 Edge 服务状态）")) from e
 
         self._check_relay_whitelist_403(response)
 

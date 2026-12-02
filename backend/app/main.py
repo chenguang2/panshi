@@ -232,7 +232,7 @@ async def health_check():
     include_in_schema=False,
 )
 async def api_not_found(rest: str):
-    raise HTTPException(status_code=404, detail="Not Found")
+    raise HTTPException(status_code=404, detail=f"接口不存在：/api/{rest}（请检查请求地址，或刷新页面获取最新菜单）")
 
 
 # ── 部署模式：后端托管前端静态文件 ──
