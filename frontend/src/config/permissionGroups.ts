@@ -33,7 +33,6 @@ export const PERMISSION_GROUPS: PermissionGroupDef[] = [
   {
     title: '核心功能',
     items: [
-      { key: 'central_management', label: '统一管理' },
       { key: 'clusters', label: '集群管理' },
       { key: 'nodes', label: '节点管理' },
       { key: 'upstreams', label: '上游管理' },

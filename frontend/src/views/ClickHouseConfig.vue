@@ -811,17 +811,6 @@ onMounted(async () => {
   width: 12px;
   height: 12px;
 }
-.link-btn {
-  background: none;
-  border: none;
-  color: var(--accent);
-  cursor: pointer;
-  font-size: 12px;
-  padding: 0 4px;
-}
-.link-btn:hover {
-  text-decoration: underline;
-}
 
 /* ── 连接列表表格（grid-table 全局解剖接管表头/悬停/密度；本页仅留语义色）── */
 .mono {
