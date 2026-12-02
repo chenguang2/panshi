@@ -1,4 +1,4 @@
-# SSE 事件目录（14 条 `text/event-stream` 端点的唯一登记处）
+# SSE 事件目录（13 条 `text/event-stream` 端点的唯一登记处）
 
 > 归属：`docs/design/`。守卫：`backend/tests/test_sse_catalog_guard.py`（AST 双向比对下方机器可读清单）。
 > 背景：fullstack-refactor-round2 复核发现 SSE 词表无单点（XL-09）——词表分散在各端点 yield 与各前端消费方，
@@ -14,7 +14,6 @@
 <!-- SSE-ENDPOINTS:BEGIN -->
 POST /api/v1/clusters/{cluster_id}/edge-env/deploy
 GET /api/v1/clusters/{cluster_id}/edge-env/read-stream
-GET /api/v1/clusters/{cluster_id}/edge-env/deploy/logs
 POST /api/v1/clusters/{cluster_id}/nodes/{node_id}/install-openresty
 POST /api/v1/clusters/{cluster_id}/nodes/{node_id}/associate-new-openresty
 POST /api/v1/clusters/{cluster_id}/nodes/{node_id}/edge-pack-add
@@ -58,6 +57,6 @@ POST /api/v1/relay/gateways/{gateway_id}/sshd-setup
 | `POST /clusters/{id}/edge-env/deploy` | 主体结构化 `node_start` / `node_done` / `complete`；另有裸 `{"line"}` **仅承载上传上限提示** | `views/EdgeEnv.vue`（fetch 流） | 多节点逐台推送；`route`/`relay_via` 字段随每条事件附带 |
 | `GET /clusters/{id}/edge-env/read-stream` | 主体裸行 `{"line","percent"}`（ansible 输出）；终态为结构化 `{"type":"content"｜"error","percent":100,"limits",...}` | `api/edgeEnv.ts::readEdgeEnvStream` + `views/EdgeEnv.vue` | `content` 事件带 `limits` 诊断（zip 上限对齐） |
 
-## 已知遗留（登记待裁决，勿当新缺陷重报）
+## 已删除的遗留端点
 
-- **`GET /clusters/{id}/edge-env/deploy/logs` 是死端点**：前端零调用方（2026-10 评审已指出），且它会以 `env_content=f"task_{task_id}"` 调 `edge_init_env` playbook——被误调可能把错误内容写进节点 `edge.env`。**删除属 API 契约变更**，需单独批准；本目录先如实登记。
+- **`GET /clusters/{id}/edge-env/deploy/logs` 已于 2026-12-02 删除**（变更 `remove-dead-edge-env-logs-endpoint`）：前端零调用方，且它是「会写数据的 GET」——以 `env_content=f"task_{task_id}"` 调 `edge_init_env` playbook，而 `ansible/roles/edge/tasks/edge_init_env.yml:14` 是 `copy: content: "{{ env_content }}"`，任何误调都会把字面量 `task_deploy` 写进目标节点 `edge.env`、覆盖真实配置。删除前已确认 `backend/tests`、`frontend/e2e`、`openspec/specs`、用户手册全部零引用。
