@@ -1,6 +1,6 @@
 # 【使用手册】全平台重构主控提示词怎么用
 
-> 配套文件：`docs/refactoring/fullstack-refactoring-prompt-2026-12-01.md`（主控提示词本体，粘贴用）
+> 配套文件：**当前版本 = `docs/refactoring/fullstack-refactoring-prompt-2026-12-02.md`（v2）**；v1（`...-2026-12-01.md`）保留作对照。下文示例里的文件名请替换为 v2。
 > 本文件不参与粘贴，只解释"什么时候粘、粘多少、粘完怎么推"。
 > 记录日期：2026-12-01。
 
