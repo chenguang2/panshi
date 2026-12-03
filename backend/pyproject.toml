@@ -38,6 +38,10 @@ dev = [
 where = ["app"]
 include = ["app*"]
 
+[[tool.uv.index]]
+url = "https://pypi.tuna.tsinghua.edu.cn/simple"
+default = true
+
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
@@ -56,4 +60,5 @@ dev = [
     "pytest",
     "pytest-asyncio",
     "pytest-timeout",
+    "vulture>=2.16",
 ]
