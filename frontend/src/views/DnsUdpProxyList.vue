@@ -296,6 +296,7 @@
 </template>
 
 <script setup lang="ts">
+import { loadBalanceLabel } from '@/utils/loadBalanceLabel'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { message } from 'ant-design-vue'
 import type { StreamProxy } from '@/types'
@@ -680,8 +681,7 @@ function dnsUpstreams(p: any): string[] {
 function dnsAlgorithm(p: any): string {
   const cfg = dnsPluginCfg(p)
   const first = cfg?.hosts ? Object.values<any>(cfg.hosts)[0] : undefined
-  const map: Record<string, string> = { roundrobin: '轮询', chash: '一致性哈希', ewma: 'EWMA', least_conn: '最少连接' }
-  return map[first?.type || ''] || first?.type || ''
+  return loadBalanceLabel(first?.type, first?.type || '')
 }
 
 /** hero = 监听地址:端口（DNS 代理由 Edge 全地址监听 0.0.0.0） */

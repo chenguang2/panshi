@@ -154,6 +154,7 @@
 </template>
 
 <script setup lang="ts">
+import { loadBalanceLabel } from '@/utils/loadBalanceLabel'
 import { computed, ref } from 'vue'
 import type { StreamProxy } from '@/types'
 import { isDnsWanEnabled, parseDnsHosts, type DnsDomainConfig } from '@/utils/dnsConfig'
@@ -210,14 +211,7 @@ const isWanEnabled = computed(() => isDnsWanEnabled(props.proxy))
 
 const lbLabel = computed(() => {
   if (!props.proxy) return '-'
-  const map: Record<string, string> = {
-    weighted_roundrobin: '加权轮询',
-    roundrobin: '轮询',
-    chash: '一致性哈希',
-    ewma: 'EWMA',
-    least_conn: '最少连接',
-  }
-  return map[props.proxy.load_balance] || props.proxy.load_balance
+  return loadBalanceLabel(props.proxy.load_balance, props.proxy.load_balance)
 })
 
 const hasTimeout = computed(() => {

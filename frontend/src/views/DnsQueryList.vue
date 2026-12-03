@@ -359,6 +359,7 @@
 </template>
 
 <script setup lang="ts">
+import { loadBalanceLabel } from '@/utils/loadBalanceLabel'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { message } from 'ant-design-vue'
@@ -427,13 +428,7 @@ const sortedRoutes = computed(() => {
 // ── DNS helpers ──
 
 function dnsLbLabel(algo: string | undefined): string {
-  const map: Record<string, string> = {
-    roundrobin: '轮询',
-    chash: '一致性哈希',
-    ewma: 'EWMA',
-    least_conn: '最少连接',
-  }
-  return map[algo || ''] || algo || '轮询'
+  return loadBalanceLabel(algo, '轮询')
 }
 
 // 批 3：健康检查类型规范化显示（https→HTTPS；未知值原样）

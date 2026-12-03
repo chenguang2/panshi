@@ -320,6 +320,7 @@
 </template>
 
 <script setup lang="ts">
+import { loadBalanceLabel } from '@/utils/loadBalanceLabel'
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -582,20 +583,13 @@ function schemeLabel(scheme: string | undefined): string {
   return scheme || 'TCP'
 }
 
+// 标签单一事实源（stream-proxy-ewma-label）：utils/loadBalanceLabel
 function lbLabel(algo: string | undefined): string {
-  const map: Record<string, string> = {
-    weighted_roundrobin: '加权轮询',
-    roundrobin: '轮询',
-    chash: '一致性哈希',
-    ewma: 'EWMA',
-    least_conn: '最少连接',
-  }
-  return map[algo || ''] || algo || '-'
+  return loadBalanceLabel(algo)
 }
 
 function dnsLbLabel(algo: string | undefined): string {
-  const map: Record<string, string> = { roundrobin: '轮询', chash: '一致性哈希', least_conn: '最少连接' }
-  return map[algo || ''] || algo || '轮询'
+  return loadBalanceLabel(algo, '轮询')
 }
 
 function dnsHosts(p: unknown) {
