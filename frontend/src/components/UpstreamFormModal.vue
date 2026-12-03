@@ -49,7 +49,7 @@
               <select v-model="form.load_balance" class="form-input">
                 <option value="weighted_roundrobin">加权轮询</option>
                 <option value="chash">一致性哈希</option>
-                <option value="ewma">延迟最小</option>
+                <option value="ewma">{{ loadBalanceOptionLabel('ewma') }}</option>
                 <option value="least_conn">最少连接</option>
               </select>
             </div>
@@ -420,6 +420,7 @@
 </template>
 
 <script setup lang="ts">
+import { loadBalanceOptionLabel } from '@/utils/loadBalanceLabel'
 import { ref, reactive, watch, computed, nextTick } from 'vue'
 import ClusterSelect from '@/components/ClusterSelect.vue'
 import { message } from 'ant-design-vue'

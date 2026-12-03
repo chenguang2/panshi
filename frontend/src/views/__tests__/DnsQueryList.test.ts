@@ -110,10 +110,10 @@ describe('DnsQueryList · dns-proxy-http-ux-review-fixes 批 2+3', () => {
     expect(w.findComponent({ name: 'DnsQueryList' }) || w).toBeDefined()
   })
 
-  it('EWMA 映射：卡片显示「EWMA」而非原始值', async () => {
+  it('EWMA 映射：卡片显示「延迟最小」而非原始值', async () => {
     const w = await openList()
     const card = w.findAll('.dq-card').find((c) => c.text().includes('doh'))
-    expect(card!.text()).toContain('EWMA')
+    expect(card!.text()).toContain('延迟最小')
   })
 
   it('卡片走设计解剖（AGENTS #88）：hero = URI，名称紧随；域名行 + 上游行两态都显示', async () => {
@@ -124,7 +124,7 @@ describe('DnsQueryList · dns-proxy-http-ux-review-fixes 批 2+3', () => {
     expect(doh.find('.lp-name').text()).toBe('doh')
     // 域名行：首域名 + 算法
     expect(doh.text()).toContain('qcg.com')
-    expect(doh.find('.lp-algo').text()).toBe('EWMA')
+    expect(doh.find('.lp-algo').text()).toBe('延迟最小')
     // 上游行：chips 完整呈现
     expect(doh.findAll('.tg-chip').length).toBeGreaterThan(0)
     // 未配置的卡片：域名/上游显示「未配置」
@@ -135,7 +135,7 @@ describe('DnsQueryList · dns-proxy-http-ux-review-fixes 批 2+3', () => {
   it('算法标签取首个域名的 type（健康检查标签按设计解剖退场）', async () => {
     const w = await openList()
     const doh = w.findAll('.l5-panel').find((c) => c.text().includes('doh'))!
-    expect(doh.find('.lp-algo').text()).toBe('EWMA')
+    expect(doh.find('.lp-algo').text()).toBe('延迟最小')
   })
 
   it('查看弹窗提供「编辑」快捷入口：一次点击直达编辑同一路由', async () => {

@@ -332,6 +332,7 @@
 </template>
 
 <script setup lang="ts">
+import { LOAD_BALANCE_DISPLAY_LABELS } from '@/utils/loadBalanceLabel'
 import { ref, computed, h, onMounted, onUnmounted } from 'vue'
 import { useDebouncedSearch } from '@/composables/useDebouncedSearch'
 import { useColumnConfig, resolveOrderedColumns, applyColumnWidths } from '@/composables/useColumnConfig'
@@ -682,12 +683,8 @@ function handleResetColumnWidths(): void {
   message.success('已恢复默认列宽')
 }
 
-const lbLabels: Record<string, string> = {
-  weighted_roundrobin: '加权轮询',
-  chash: '一致性哈希',
-  ewma: '延迟最小',
-  least_conn: '最少连接',
-}
+// 标签单一事实源（stream-proxy-ewma-label）：utils/loadBalanceLabel
+const lbLabels = LOAD_BALANCE_DISPLAY_LABELS
 
 // ── 4.6 空状态两分支：「从未创建」 vs 「筛选后为空」 ──
 const hasActiveFilters = computed(
