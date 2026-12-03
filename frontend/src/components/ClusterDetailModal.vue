@@ -7,59 +7,57 @@
       </div>
       <div class="modal-body">
         <div v-if="cluster">
-          <table class="detail-table">
-            <tbody>
-              <tr>
-                <td class="dt-label">集群名称</td>
-                <td class="dt-value">{{ cluster.name }}</td>
-              </tr>
-              <tr>
-                <td class="dt-label">显示名称</td>
-                <td class="dt-value">{{ cluster.display_name || '-' }}</td>
-              </tr>
-              <tr>
-                <td class="dt-label">分组</td>
-                <td class="dt-value">{{ cluster.group_name || '未分组' }}</td>
-              </tr>
-              <tr>
-                <td class="dt-label">描述</td>
-                <td class="dt-value">{{ cluster.description || '-' }}</td>
-              </tr>
-              <tr>
-                <td class="dt-label">状态</td>
-                <td class="dt-value">
-                  <span v-if="cluster.status === 1" class="badge badge-success"
-                    ><span class="status-dot online"></span>已启用</span
-                  >
-                  <span v-else class="badge badge-danger"><span class="status-dot offline"></span>已禁用</span>
-                </td>
-              </tr>
-              <tr>
-                <td class="dt-label">所属区域</td>
-                <td class="dt-value">{{ cluster.region_code || '直连' }}</td>
-              </tr>
-              <tr>
-                <td class="dt-label">发布状态</td>
-                <td class="dt-value" :title="VERSION_TOOLTIP">
-                  {{ cluster.current_version ? `配置 v${cluster.current_version}` : '未发布' }}
-                </td>
-              </tr>
-              <tr>
-                <td class="dt-label">Admin Key</td>
-                <td class="dt-value cdm-admin-key">
-                  <template v-if="cluster.admin_key">
-                    <span class="cdm-key-text">{{ keyRevealed ? cluster.admin_key : '••••••••' }}</span>
-                    <button class="cdm-key-toggle" @click="toggleKey">{{ keyRevealed ? '隐藏' : '显示' }}</button>
-                  </template>
-                  <template v-else>-</template>
-                </td>
-              </tr>
-              <tr>
-                <td class="dt-label">创建时间</td>
-                <td class="dt-value">{{ formatDateTime(cluster.created_at) }}</td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="detail-grid">
+            <div class="detail-item">
+              <span class="dt-label">集群名称</span>
+              <span class="dt-value">{{ cluster.name }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="dt-label">显示名称</span>
+              <span class="dt-value">{{ cluster.display_name || '-' }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="dt-label">分组</span>
+              <span class="dt-value">{{ cluster.group_name || '未分组' }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="dt-label">所属区域</span>
+              <span class="dt-value">{{ cluster.region_code || '直连' }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="dt-label">状态</span>
+              <span class="dt-value">
+                <span v-if="cluster.status === 1" class="badge badge-success"
+                  ><span class="status-dot online"></span>已启用</span
+                >
+                <span v-else class="badge badge-danger"><span class="status-dot offline"></span>已禁用</span>
+              </span>
+            </div>
+            <div class="detail-item">
+              <span class="dt-label">发布状态</span>
+              <span class="dt-value" :title="VERSION_TOOLTIP">
+                {{ cluster.current_version ? `配置 v${cluster.current_version}` : '未发布' }}
+              </span>
+            </div>
+            <div class="detail-item">
+              <span class="dt-label">Admin Key</span>
+              <span class="dt-value cdm-admin-key">
+                <template v-if="cluster.admin_key">
+                  <span class="cdm-key-text">{{ keyRevealed ? cluster.admin_key : '••••••••' }}</span>
+                  <button class="cdm-key-toggle" @click="toggleKey">{{ keyRevealed ? '隐藏' : '显示' }}</button>
+                </template>
+                <template v-else>-</template>
+              </span>
+            </div>
+            <div class="detail-item">
+              <span class="dt-label">创建时间</span>
+              <span class="dt-value">{{ formatDateTime(cluster.created_at) }}</span>
+            </div>
+          </div>
+          <div class="detail-item detail-item--full">
+            <span class="dt-label">描述</span>
+            <span class="dt-value">{{ cluster.description || '-' }}</span>
+          </div>
           <h3 class="detail-section-title">资源统计</h3>
           <div class="detail-stats-grid">
             <div class="detail-stat-card">
@@ -165,24 +163,33 @@ useModalA11y(
 
 <style scoped>
 /* 详情表格与统计格样式唯一收敛点（两页本地副本随 3.6 组件化移除） */
-.detail-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
+/* 短值详情行两栏（modal-scroll-redesign ⑤）；描述独占全宽 */
+.detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 28px;
 }
-.detail-table td {
+.detail-item {
+  display: flex;
+  gap: 10px;
   padding: 6px 0;
   border-bottom: 1px solid var(--border);
+  font-size: 13px;
 }
-.dt-label {
+.detail-item--full {
+  /* 描述值可能很长，保持全宽单行 */
+}
+.detail-item .dt-label {
+  width: 88px;
+  flex-shrink: 0;
   color: var(--muted);
   font-weight: 500;
-  width: 100px;
-  vertical-align: top;
 }
-.dt-value {
+.detail-item .dt-value {
   color: var(--fg);
   word-break: break-all;
+  flex: 1;
+  min-width: 0;
 }
 .detail-section-title {
   font-size: 14px;

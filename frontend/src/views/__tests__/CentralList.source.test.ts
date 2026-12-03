@@ -16,10 +16,13 @@ describe('统一管理·节点单条表单（B2b-1 反转）', () => {
     expect(s).not.toContain('handleNodeSubmit')
     expect(s).not.toContain('<a-form')
   })
-  it('状态选项「启用/禁用」+ 白名单后果提示迁至共享 NodeFormModal（唯一实现）', () => {
+  it('状态分段「启用│禁用」+ 白名单后果提示迁至共享 NodeFormModal（唯一实现）', () => {
     const s = readFileSync(resolve(process.cwd(), 'src/components/NodeFormModal.vue'), 'utf-8')
-    expect(s).toContain('<a-select-option :value="1">启用</a-select-option>')
-    expect(s).toContain('<a-select-option :value="0">禁用</a-select-option>')
+    // modal-scroll-redesign ①：状态下拉退役，改「启用│禁用」分段选择（数值语义 1/0 不变）
+    expect(s).toContain('node-form-status')
+    expect(s).toContain('setStatus(1)')
+    expect(s).toContain('setStatus(0)')
+    expect(s).not.toContain('<a-select-option :value="1">启用</a-select-option>')
     expect(s).toContain('禁用的节点不进入中继网关流量白名单（不承载业务流量），但仍可执行节点任务与状态查询')
   })
 })

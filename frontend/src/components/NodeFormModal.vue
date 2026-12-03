@@ -12,100 +12,118 @@
         <button class="modal-close" @click="emit('close')">&times;</button>
       </div>
       <div class="modal-body">
-        <div class="form-group">
-          <label class="form-label">所属集群 <span class="required">*</span></label>
-          <ClusterSelect
-            v-model="form.cluster_id"
-            :clusters="clusters"
-            :disabled="clusterLocked"
-            @change="clearError('cluster_id')"
-          />
-          <div v-if="formErrors.cluster_id" class="form-error">{{ formErrors.cluster_id }}</div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">IP 地址 <span class="required">*</span></label>
-          <a-input
-            v-model:value="form.ip"
-            class="node-form-ip"
-            placeholder="10.0.0.1"
-            @update:value="clearError('ip')"
-          />
-          <div v-if="formErrors.ip" class="form-error">{{ formErrors.ip }}</div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">服务端口 <span class="required">*</span></label>
-          <a-input-number
-            v-model:value="form.service_port"
-            class="node-form-service-port"
-            :min="1"
-            :max="65535"
-            style="width: 100%"
-            @update:value="clearError('service_port')"
-          />
-          <div v-if="formErrors.service_port" class="form-error">{{ formErrors.service_port }}</div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">管理端口 <span class="required">*</span></label>
-          <a-input-number
-            v-model:value="form.management_port"
-            class="node-form-management-port"
-            :min="1"
-            :max="65535"
-            style="width: 100%"
-            @update:value="clearError('management_port')"
-          />
-          <div v-if="formErrors.management_port" class="form-error">{{ formErrors.management_port }}</div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">SSH端口</label>
-          <a-input-number
-            v-model:value="form.ssh_port"
-            class="node-form-ssh-port"
-            :min="1"
-            :max="65535"
-            style="width: 100%"
-            placeholder="默认 22"
-            @update:value="clearError('ssh_port')"
-          />
-          <div v-if="formErrors.ssh_port" class="form-error">{{ formErrors.ssh_port }}</div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">OpenResty 安装路径 <span class="required">*</span></label>
-          <a-input
-            v-model:value="form.openresty_path"
-            class="node-form-openresty-path"
-            placeholder="/usr/local/nginx"
-            @update:value="clearError('openresty_path')"
-          />
-          <div v-if="formErrors.openresty_path" class="form-error">{{ formErrors.openresty_path }}</div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Edge 安装路径 <span class="required">*</span></label>
-          <a-input
-            v-model:value="form.edge_path"
-            class="node-form-edge-path"
-            placeholder="运行时路径，如 /edge/node1"
-            @update:value="clearError('edge_path')"
-          />
-          <div v-if="formErrors.edge_path" class="form-error">{{ formErrors.edge_path }}</div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">状态 <span class="required">*</span></label>
-          <a-select v-model:value="form.status" class="node-form-status" @change="clearError('status')">
-            <a-select-option :value="1">启用</a-select-option>
-            <a-select-option :value="0">禁用</a-select-option>
-          </a-select>
-          <div class="form-hint">
-            禁用的节点不进入中继网关流量白名单（不承载业务流量），但仍可执行节点任务与状态查询
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">所属集群 <span class="required">*</span></label>
+            <ClusterSelect
+              v-model="form.cluster_id"
+              :clusters="clusters"
+              :disabled="clusterLocked"
+              @change="clearError('cluster_id')"
+            />
+            <div v-if="formErrors.cluster_id" class="form-error">{{ formErrors.cluster_id }}</div>
           </div>
-          <div v-if="formErrors.status" class="form-error">{{ formErrors.status }}</div>
+          <div class="form-group">
+            <label class="form-label">状态 <span class="required">*</span></label>
+            <div class="status-seg node-form-status" role="group" aria-label="状态">
+              <button
+                type="button"
+                :class="{ on: form.status === 1 }"
+                :aria-pressed="form.status === 1"
+                @click="setStatus(1)"
+              >
+                启用
+              </button>
+              <button
+                type="button"
+                :class="{ on: form.status === 0 }"
+                :aria-pressed="form.status === 0"
+                @click="setStatus(0)"
+              >
+                禁用
+              </button>
+            </div>
+            <div v-if="formErrors.status" class="form-error">{{ formErrors.status }}</div>
+          </div>
+        </div>
+        <div class="form-hint node-form-status-hint">
+          禁用的节点不进入中继网关流量白名单（不承载业务流量），但仍可执行节点任务与状态查询
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">IP 地址 <span class="required">*</span></label>
+            <a-input
+              v-model:value="form.ip"
+              class="node-form-ip"
+              placeholder="10.0.0.1"
+              @update:value="clearError('ip')"
+            />
+            <div v-if="formErrors.ip" class="form-error">{{ formErrors.ip }}</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">SSH端口</label>
+            <a-input-number
+              v-model:value="form.ssh_port"
+              class="node-form-ssh-port"
+              :min="1"
+              :max="65535"
+              style="width: 100%"
+              placeholder="默认 22"
+              @update:value="clearError('ssh_port')"
+            />
+            <div v-if="formErrors.ssh_port" class="form-error">{{ formErrors.ssh_port }}</div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">服务端口 <span class="required">*</span></label>
+            <a-input-number
+              v-model:value="form.service_port"
+              class="node-form-service-port"
+              :min="1"
+              :max="65535"
+              style="width: 100%"
+              @update:value="clearError('service_port')"
+            />
+            <div v-if="formErrors.service_port" class="form-error">{{ formErrors.service_port }}</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">管理端口 <span class="required">*</span></label>
+            <a-input-number
+              v-model:value="form.management_port"
+              class="node-form-management-port"
+              :min="1"
+              :max="65535"
+              style="width: 100%"
+              @update:value="clearError('management_port')"
+            />
+            <div v-if="formErrors.management_port" class="form-error">{{ formErrors.management_port }}</div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">OpenResty 安装路径 <span class="required">*</span></label>
+            <a-input
+              v-model:value="form.openresty_path"
+              class="node-form-openresty-path"
+              placeholder="/usr/local/nginx"
+              @update:value="clearError('openresty_path')"
+            />
+            <div v-if="formErrors.openresty_path" class="form-error">{{ formErrors.openresty_path }}</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Edge 安装路径 <span class="required">*</span></label>
+            <a-input
+              v-model:value="form.edge_path"
+              class="node-form-edge-path"
+              placeholder="运行时路径，如 /edge/node1"
+              @update:value="clearError('edge_path')"
+            />
+            <div v-if="formErrors.edge_path" class="form-error">{{ formErrors.edge_path }}</div>
+          </div>
         </div>
       </div>
       <div class="modal-footer">
@@ -212,6 +230,12 @@ function clearError(key: string): void {
   formErrors[key] = ''
 }
 
+/** 状态分段选择（启用│禁用）：点击即改值并清本字段错误（提取为函数，避免模板内多语句） */
+function setStatus(v: number): void {
+  form.status = v
+  clearError('status')
+}
+
 function portError(label: string, value: number | string | null | undefined, optional: boolean): string {
   if (value === null || value === undefined || value === '') {
     return optional ? '' : `请输入${label}`
@@ -307,3 +331,43 @@ useModalA11y(
   dialogEl,
 )
 </script>
+
+<style scoped>
+/* 状态二值字段（modal-scroll-redesign ①）：「启用│禁用」分段选择，不拉伸、保持半宽列节奏 */
+.status-seg {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  width: max-content;
+}
+.status-seg button {
+  height: 36px;
+  padding: 0 22px;
+  border: none;
+  background: var(--surface);
+  font-size: 13px;
+  font-family: var(--font-body);
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.status-seg button + button {
+  border-left: 1px solid var(--border);
+}
+.status-seg button.on {
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-weight: 600;
+}
+.status-seg button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+/* 禁用后果说明：整行置于状态行下方（而非挤在半宽格内折行） */
+.node-form-status-hint {
+  margin: -6px 0 16px;
+}
+</style>
