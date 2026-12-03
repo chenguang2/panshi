@@ -1,6 +1,6 @@
 <template>
   <div class="modal-overlay node-form-overlay" :style="{ display: visible ? 'flex' : 'none' }">
-    <div class="modal" style="max-width: 720px">
+    <div ref="dialogEl" tabindex="-1" role="dialog" aria-modal="true" class="modal" style="max-width: 720px">
       <div class="modal-header">
         <div class="ht">
           <h2>{{ title }}</h2>
@@ -139,6 +139,7 @@ import { message } from 'ant-design-vue'
 import api from '@/api'
 import ClusterSelect from '@/components/ClusterSelect.vue'
 import { getApiErrorMessage } from '@/utils/error'
+import { useModalA11y } from '@/composables/useModalA11y'
 
 interface NodeLike {
   id?: number
@@ -298,4 +299,11 @@ async function handleSubmit() {
     submitting.value = false
   }
 }
+/** 弹窗可访问性（modal-a11y-shell）：Esc 只关最上层 + 焦点进/出 */
+const dialogEl = ref<HTMLElement | null>(null)
+useModalA11y(
+  () => props.visible,
+  () => emit('close'),
+  dialogEl,
+)
 </script>

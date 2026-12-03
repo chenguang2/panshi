@@ -1,6 +1,6 @@
 <template>
   <div class="modal-overlay" :style="{ display: visible ? 'flex' : 'none' }">
-    <div class="modal">
+    <div ref="dialogEl" tabindex="-1" role="dialog" aria-modal="true" class="modal">
       <div class="modal-header">
         <div class="ht">
           <h2>{{ editingCluster ? '编辑集群' : '添加集群' }}</h2>
@@ -109,6 +109,7 @@ import type { Cluster } from '@/types'
 import { listRelayGateways, type RelayGateway } from '@/api/relay'
 import { useFeaturesStore } from '@/stores/features'
 import { showOverlayModal } from '@/composables/useOverlayModal'
+import { useModalA11y } from '@/composables/useModalA11y'
 
 const props = defineProps<{
   visible: boolean
@@ -275,6 +276,10 @@ function validateName(): boolean {
   formErrors.name = ''
   return true
 }
+
+/** 弹窗可访问性（modal-a11y-shell）：Esc 只关最上层 + 焦点进/出 */
+const dialogEl = ref<HTMLElement | null>(null)
+useModalA11y(() => props.visible, handleCancel, dialogEl)
 
 function handleCancel() {
   if (!isDirty.value) {

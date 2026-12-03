@@ -1,6 +1,6 @@
 <template>
   <div class="modal-overlay" :style="{ display: visible ? 'flex' : 'none' }">
-    <div class="modal modal-wide" style="max-width: 780px">
+    <div ref="dialogEl" tabindex="-1" role="dialog" aria-modal="true" class="modal modal-wide" style="max-width: 780px">
       <div class="modal-header">
         <div class="ht">
           <h2>{{ editingCert ? '编辑 SSL 证书' : '添加 SSL 证书' }}</h2>
@@ -414,6 +414,7 @@ import { sslAlgorithmLabel } from '@/utils/sslLabel'
 import { showOverlayModal } from '@/composables/useOverlayModal'
 import { formatDateOnly } from '@/utils/format'
 import type { SslCertificate, SslPemPreviewResponse } from '@/types/ssl'
+import { useModalA11y } from '@/composables/useModalA11y'
 
 const props = defineProps<{
   visible: boolean
@@ -817,6 +818,10 @@ async function handleSubmit() {
     submitting.value = false
   }
 }
+
+/** 弹窗可访问性（modal-a11y-shell）：Esc 只关最上层 + 焦点进/出 */
+const dialogEl = ref<HTMLElement | null>(null)
+useModalA11y(() => props.visible, handleClose, dialogEl)
 
 function handleClose() {
   emit('close')
