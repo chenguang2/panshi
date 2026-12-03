@@ -693,6 +693,38 @@ describe('StreamProxyFormWizard DNS 型 WAN 与名词', () => {
     expect((wan as HTMLElement).checkVisibility?.() ?? true).toBe(true)
   })
 
+  it('step2 负载均衡与描述同一行（stream-wizard-lb-desc-row：省一行高度）', async () => {
+    const StreamProxyFormWizard = (await import('../StreamProxyFormWizard.vue')).default
+    const w = mount(StreamProxyFormWizard, {
+      props: { visible: true, editingProxy: null, clusters: MOCK_CLUSTERS },
+      global: {
+        stubs: [
+          'AModal',
+          'AForm',
+          'AFormItem',
+          'AInput',
+          'ASelect',
+          'ASelectOption',
+          'AButton',
+          'AInputNumber',
+          'ATable',
+          'HealthCheckForm',
+        ],
+      },
+    })
+    ;(w.vm as any).currentStep = 2
+    await w.vm.$nextTick()
+    // 组件根是 Teleport：内容渲染到 body，按文档级查询（AGENTS #43 同款）
+    const labels = [...document.querySelectorAll('.form-label')]
+    const lb = labels.filter((l) => l.textContent?.includes('负载均衡')).pop()
+    const desc = labels.filter((l) => l.textContent?.trim() === '描述').pop()
+    expect(lb, '负载均衡 label 存在').toBeTruthy()
+    expect(desc, '描述 label 存在').toBeTruthy()
+    const row = lb!.closest('.form-row')
+    expect(row, '负载均衡在 .form-row 内').toBeTruthy()
+    expect(row!.contains(desc!), '描述与负载均衡同一 .form-row（同行）').toBe(true)
+  })
+
   it('defaultProxyType=dns 时向导标题为「新建 DNS 代理」', async () => {
     const StreamProxyFormWizard = (await import('../StreamProxyFormWizard.vue')).default
     mount(StreamProxyFormWizard, {
