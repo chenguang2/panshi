@@ -4,8 +4,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import Antd from 'ant-design-vue'
 
-// jsdom 缺 matchMedia/ResizeObserver：真实 AntDV 表单项依赖（仓库约定 #54 是给 Table 桩，
-// 本组件需要真实 a-form 跑 async-validator，故此处补最小 polyfill 而非桩）
+// jsdom 缺 matchMedia/ResizeObserver：真实 AntDV 控件依赖（仓库约定 #54 是给 Table 桩，
+// 本组件用真实 a-select/a-input-number，故此处补最小 polyfill 而非桩）。
+// node-form-modal-validation-unify：校验已改为组件内同步实现，不再需要 a-form 的 async-validator。
 if (!window.matchMedia) {
   Object.defineProperty(window, 'matchMedia', {
     writable: true,
@@ -73,25 +74,20 @@ async function mountModal(props: Record<string, unknown> = {}) {
   return wrapper
 }
 
-/** 表单里带 error 的字段文案（antd 的 explain-error） */
+/** 表单里带 error 的字段文案（组件自渲染的 .form-error 行） */
 function errorTexts(wrapper: ReturnType<typeof mount>): string[] {
-  return wrapper.findAll('.ant-form-item-explain-error').map((el) => el.text())
+  return wrapper.findAll('.form-error').map((el) => el.text())
 }
 
 async function submit(wrapper: ReturnType<typeof mount>) {
   await wrapper.find('.node-form-submit').trigger('click')
   await flushPromises()
-  // async-validator 在微任务里分批结算：并发跑（CPU 争抢）时单次 flush 可能仍拿到旧状态，
-  // 追加一个宏任务 + flush 让校验/提交链稳定（否则本文件在并行跑时随机红）。
-  await new Promise((r) => setTimeout(r, 0))
-  await flushPromises()
-  await wrapper.vm.$nextTick()
 }
 
-/** async-validator 的错误渲染是异步的：全量并发跑（CPU 争抢）下需轮询等待，避免时序假失败 */
+/** 同步校验：点提交后错误行立即出现在 .form-error 里（不再有 async-validator 微任务） */
 async function submitUntilError(wrapper: ReturnType<typeof mount>, text: string) {
   await submit(wrapper)
-  await vi.waitFor(() => expect(errorTexts(wrapper), `未出现校验文案：${text}`).toContain(text), { timeout: 5000 })
+  expect(errorTexts(wrapper), `未出现校验文案：${text}`).toContain(text)
 }
 
 describe('NodeFormModal 字段与形态', () => {
@@ -103,7 +99,7 @@ describe('NodeFormModal 字段与形态', () => {
 
   it('字段齐全：所属集群 + IP + 三个端口 + 两条安装路径 + 状态（两侧字段并集）', async () => {
     const wrapper = await mountModal()
-    const labels = wrapper.findAll('.ant-form-item-label').map((el) => el.text().replace(/\s+/g, ''))
+    const labels = wrapper.findAll('.form-label').map((el) => el.text().replace(/\s+/g, '').replace(/\*/g, ''))
     for (const label of [
       '所属集群',
       'IP地址',
