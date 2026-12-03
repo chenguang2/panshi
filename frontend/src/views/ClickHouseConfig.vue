@@ -196,7 +196,7 @@
 
     <!-- 新建/编辑连接弹窗 -->
     <div class="modal-overlay" :style="{ display: modal.open ? 'flex' : 'none' }">
-      <div class="modal">
+      <div ref="connModalEl" tabindex="-1" role="dialog" aria-modal="true" class="modal">
         <div class="modal-header">
           <h2>{{ modal.editing ? '编辑连接' : '新建连接' }}</h2>
           <button class="modal-close" @click="closeModal">&times;</button>
@@ -332,6 +332,7 @@ import {
 } from '@/api/clickhouse'
 import { getApiErrorMessage } from '@/utils/error'
 import { formatDateTime, formatRelativeTime } from '@/utils/format'
+import { useModalA11y } from '@/composables/useModalA11y'
 
 const columns = [
   { title: '#', key: 'index', width: 45 },
@@ -719,6 +720,10 @@ onMounted(async () => {
   await load()
   if (activeConnection.value) runHealthCheck()
 })
+
+/** 弹窗可访问性（modal-a11y-shell 批次 2）：Esc 只关最上层 + 焦点进/出 */
+const connModalEl = ref<HTMLElement | null>(null)
+useModalA11y(() => modal.open, closeModal, connModalEl)
 </script>
 
 <style scoped>

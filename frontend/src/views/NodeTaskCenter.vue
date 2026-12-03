@@ -294,7 +294,14 @@
           zIndex: pendingFilesSelectMode ? 1100 : undefined,
         }"
       >
-        <div class="modal modal-wide" style="max-width: 680px">
+        <div
+          ref="pendingFilesEl"
+          tabindex="-1"
+          role="dialog"
+          aria-modal="true"
+          class="modal modal-wide"
+          style="max-width: 680px"
+        >
           <div class="modal-header">
             <h2>{{ pendingFilesSelectMode ? '选择暂存文件' : '暂存文件' }}</h2>
             <button class="modal-close" @click="pendingFilesModalVisible = false">&times;</button>
@@ -416,7 +423,14 @@
 
       <!-- 任务源文件（全局入口）：各任务迁入任务目录的控制端源文件副本 -->
       <div class="modal-overlay" :style="{ display: taskFilesModalVisible ? 'flex' : 'none' }">
-        <div class="modal modal-wide" style="max-width: 680px">
+        <div
+          ref="taskFilesEl"
+          tabindex="-1"
+          role="dialog"
+          aria-modal="true"
+          class="modal modal-wide"
+          style="max-width: 680px"
+        >
           <div class="modal-header">
             <h2>任务源文件</h2>
             <button class="modal-close" @click="taskFilesModalVisible = false">&times;</button>
@@ -504,7 +518,7 @@
       </div>
 
       <div class="modal-overlay" :style="{ display: createVisible ? 'flex' : 'none' }">
-        <div class="modal m-lg">
+        <div ref="createEl" tabindex="-1" role="dialog" aria-modal="true" class="modal m-lg">
           <div class="modal-header">
             <div class="ht">
               <h2>创建节点任务</h2>
@@ -1113,6 +1127,7 @@ import { showOverlayModal } from '@/composables/useOverlayModal'
 import { fetchAllClusterNodes, routeLabel } from '@/composables/useClusterUtils'
 import api from '@/api'
 import SearchInput from '@/components/SearchInput.vue'
+import { useModalA11y } from '@/composables/useModalA11y'
 
 const route = useRoute()
 const router = useRouter()
@@ -2528,6 +2543,32 @@ async function submitCreateTask() {
     message.error(e?.response?.data?.detail || '创建任务失败')
   }
 }
+
+/** 弹窗可访问性（modal-a11y-shell 批次 2）：Esc 只关最上层 + 焦点进/出 */
+const pendingFilesEl = ref<HTMLElement | null>(null)
+useModalA11y(
+  () => pendingFilesModalVisible.value,
+  () => {
+    pendingFilesModalVisible.value = false
+  },
+  pendingFilesEl,
+)
+const taskFilesEl = ref<HTMLElement | null>(null)
+useModalA11y(
+  () => taskFilesModalVisible.value,
+  () => {
+    taskFilesModalVisible.value = false
+  },
+  taskFilesEl,
+)
+const createEl = ref<HTMLElement | null>(null)
+useModalA11y(
+  () => createVisible.value,
+  () => {
+    createVisible.value = false
+  },
+  createEl,
+)
 </script>
 
 <style scoped>

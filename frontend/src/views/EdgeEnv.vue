@@ -79,7 +79,7 @@
 
     <!-- Read Template Progress Modal -->
     <div class="modal-overlay" :style="{ display: readModalVisible ? 'flex' : 'none' }">
-      <div class="modal modal-wide">
+      <div ref="readEl" tabindex="-1" role="dialog" aria-modal="true" class="modal modal-wide">
         <div class="modal-header">
           <h2>读取节点配置</h2>
           <button class="modal-close" :title="readStreaming ? '关闭将中止读取' : '关闭'" @click="closeReadModal">
@@ -115,7 +115,7 @@
 
     <!-- Confirm Modal -->
     <div class="modal-overlay" :style="{ display: confirmVisible ? 'flex' : 'none' }">
-      <div class="modal">
+      <div ref="confirmEl" tabindex="-1" role="dialog" aria-modal="true" class="modal">
         <div class="modal-header">
           <h2>{{ confirmTitle }}</h2>
           <button class="modal-close" @click="onConfirmCancel">&times;</button>
@@ -132,7 +132,7 @@
 
     <!-- Alert Modal -->
     <div class="modal-overlay" :style="{ display: alertVisible ? 'flex' : 'none' }">
-      <div class="modal">
+      <div ref="alertEl" tabindex="-1" role="dialog" aria-modal="true" class="modal">
         <div class="modal-header">
           <h2>{{ alertTitle }}</h2>
           <button class="modal-close" @click="alertVisible = false">&times;</button>
@@ -148,7 +148,7 @@
 
     <!-- Publish Diff Modal -->
     <div class="modal-overlay" :style="{ display: publishDiffVisible ? 'flex' : 'none' }">
-      <div class="modal modal-wide">
+      <div ref="diffEl" tabindex="-1" role="dialog" aria-modal="true" class="modal modal-wide">
         <div class="modal-header">
           <h2>确认变更</h2>
           <span v-if="!diffIdentical" class="ee-diff-summary">
@@ -179,7 +179,7 @@
 
     <!-- Publish Node Selection Modal -->
     <div class="modal-overlay" :style="{ display: publishNodeModalVisible ? 'flex' : 'none' }">
-      <div class="modal modal-wide">
+      <div ref="pubNodeEl" tabindex="-1" role="dialog" aria-modal="true" class="modal modal-wide">
         <div class="modal-header">
           <h2>选择发布节点</h2>
           <button class="modal-close" @click="publishNodeModalVisible = false">&times;</button>
@@ -231,7 +231,7 @@
 
     <!-- Publish Progress Modal -->
     <div class="modal-overlay" :style="{ display: publishProgressVisible ? 'flex' : 'none' }">
-      <div class="modal modal-wide">
+      <div ref="pubProgressEl" tabindex="-1" role="dialog" aria-modal="true" class="modal modal-wide">
         <div class="modal-header">
           <h2>发布进度{{ publishing ? '（发布中，完成后可关闭）' : '' }}</h2>
           <button class="modal-close" :disabled="publishing" @click="closePublishProgress">&times;</button>
@@ -328,6 +328,7 @@ import { ansiToHtml } from '@/utils/ansi'
 import { formatDateTime } from '@/utils/format'
 import { describeAdminLimit } from '@/utils/edgeEnvLimits'
 import { useFeaturesStore } from '@/stores/features'
+import { useModalA11y } from '@/composables/useModalA11y'
 
 const route = useRoute()
 const router = useRouter()
@@ -862,6 +863,38 @@ function onVersionLoadToEditor(data: { content: string; version: number }) {
   savedContent.value = data.content
   contentSource.value = { label: `版本 v${data.version}`, at: new Date().toISOString() }
 }
+
+/** 弹窗可访问性（modal-a11y-shell 批次 2）：Esc 只关最上层 + 焦点进/出 */
+const readEl = ref<HTMLElement | null>(null)
+useModalA11y(() => readModalVisible.value, closeReadModal, readEl)
+const confirmEl = ref<HTMLElement | null>(null)
+useModalA11y(() => confirmVisible.value, onConfirmCancel, confirmEl)
+const alertEl = ref<HTMLElement | null>(null)
+useModalA11y(
+  () => alertVisible.value,
+  () => {
+    alertVisible.value = false
+  },
+  alertEl,
+)
+const diffEl = ref<HTMLElement | null>(null)
+useModalA11y(
+  () => publishDiffVisible.value,
+  () => {
+    publishDiffVisible.value = false
+  },
+  diffEl,
+)
+const pubNodeEl = ref<HTMLElement | null>(null)
+useModalA11y(
+  () => publishNodeModalVisible.value,
+  () => {
+    publishNodeModalVisible.value = false
+  },
+  pubNodeEl,
+)
+const pubProgressEl = ref<HTMLElement | null>(null)
+useModalA11y(() => publishProgressVisible.value, closePublishProgress, pubProgressEl)
 </script>
 
 <style scoped>

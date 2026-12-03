@@ -350,7 +350,7 @@
 
     <!-- 批量导入弹窗：平台统一 .modal 解剖（与「添加节点」同款：品牌淡蓝头部 + 右上 × + 页脚取消/主操作） -->
     <div class="modal-overlay" :style="{ display: bulkImportVisible ? 'flex' : 'none' }">
-      <div class="modal" style="max-width: 600px">
+      <div ref="bulkImportEl" tabindex="-1" role="dialog" aria-modal="true" class="modal" style="max-width: 600px">
         <div class="modal-header">
           <h2>批量导入主机</h2>
           <button class="modal-close" aria-label="关闭批量导入" @click="closeBulkImport">&times;</button>
@@ -417,6 +417,7 @@ import {
 } from '@/api/ansibleInventory'
 import type { InventoryHostEntry, InventorySavePayload, InventoryBackup } from '@/api/ansibleInventory'
 import { formatDateTime, formatFileSize } from '@/utils/format'
+import { useModalA11y } from '@/composables/useModalA11y'
 import {
   ADVANCED_FIELDS,
   apiDetail,
@@ -1079,6 +1080,10 @@ onUnmounted(() => {
   window.removeEventListener('beforeunload', onBeforeUnload)
   window.removeEventListener('keydown', onKeyDown)
 })
+
+/** 弹窗可访问性（modal-a11y-shell 批次 2）：Esc 只关最上层 + 焦点进/出 */
+const bulkImportEl = ref<HTMLElement | null>(null)
+useModalA11y(() => bulkImportVisible.value, closeBulkImport, bulkImportEl)
 </script>
 
 <style scoped>

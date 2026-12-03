@@ -157,7 +157,7 @@
 
     <!-- Test Connection Modal -->
     <div class="modal-overlay" :style="{ display: testVisible ? 'flex' : 'none' }">
-      <div class="modal modal-wide">
+      <div ref="testEl" tabindex="-1" role="dialog" aria-modal="true" class="modal modal-wide">
         <div class="modal-header">
           <h2>测试连接</h2>
           <button class="modal-close" @click="resetTest">&times;</button>
@@ -243,6 +243,7 @@ import {
 import type { Cluster } from '@/types'
 import { PAGE_SIZE_DROPDOWN } from '@/constants'
 import SearchInput from '@/components/SearchInput.vue'
+import { useModalA11y } from '@/composables/useModalA11y'
 
 const authStore = useAuthStore()
 
@@ -621,6 +622,10 @@ const headerStatItems = computed(() => [
   { value: new Set(clusters.value.map((c) => c.group_name || '')).size, label: '分组' },
   { value: clusters.value.reduce((n, c) => n + (c.node_count || 0), 0), label: '节点' },
 ])
+
+/** 弹窗可访问性（modal-a11y-shell 批次 2）：Esc 只关最上层 + 焦点进/出 */
+const testEl = ref<HTMLElement | null>(null)
+useModalA11y(() => testVisible.value, resetTest, testEl)
 </script>
 
 <style scoped>

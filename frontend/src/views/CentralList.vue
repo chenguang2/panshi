@@ -444,7 +444,7 @@
 
     <!-- Test Connection Modal -->
     <div class="modal-overlay" :style="{ display: testVisible ? 'flex' : 'none' }">
-      <div class="modal">
+      <div ref="testEl" tabindex="-1" role="dialog" aria-modal="true" class="modal">
         <div class="modal-header">
           <h2>测试连接</h2>
           <button class="modal-close" @click="resetTest">&times;</button>
@@ -534,6 +534,7 @@ import StrokeIcon from '@/components/StrokeIcon.vue'
 import PageStatBadges from '@/components/PageStatBadges.vue'
 import { useCardClusterGrouping } from '@/composables/useCardClusterGrouping'
 import { clusterHueClass } from '@/utils/clusterHue'
+import { useModalA11y } from '@/composables/useModalA11y'
 
 const authStore = useAuthStore()
 const clusters = ref<Cluster[]>([])
@@ -1115,6 +1116,10 @@ onMounted(async () => {
     }
   }
 })
+
+/** 弹窗可访问性（modal-a11y-shell 批次 2）：Esc 只关最上层 + 焦点进/出 */
+const testEl = ref<HTMLElement | null>(null)
+useModalA11y(() => testVisible.value, resetTest, testEl)
 </script>
 
 <style scoped>

@@ -282,7 +282,7 @@
     <!-- View Drawer -->
     <Teleport to="body">
       <div class="modal-overlay" :style="{ display: viewVisible ? 'flex' : 'none' }">
-        <div class="modal m-lg">
+        <div ref="viewEl" tabindex="-1" role="dialog" aria-modal="true" class="modal m-lg">
           <div class="modal-header">
             <h2>查看 DNS 代理路由 - {{ viewingRoute?.name }}</h2>
             <button class="modal-close" @click="viewVisible = false">&times;</button>
@@ -391,6 +391,7 @@ import { useRepublishFailedNodes, noticeTextFromPublishDetail } from '@/composab
 import { clusterHueClass } from '@/utils/clusterHue'
 import { getClusterNodes } from '@/api/clusters'
 import { PAGE_SIZE_DROPDOWN } from '@/constants'
+import { useModalA11y } from '@/composables/useModalA11y'
 
 const route = useRoute()
 
@@ -900,6 +901,16 @@ const headerStatItems = computed(() => [
   { value: new Set(routes.value.map((r) => r.cluster_id)).size, label: '集群' },
   { value: routes.value.reduce((n, r) => n + domains(r).length, 0), label: '个域名' },
 ])
+
+/** 弹窗可访问性（modal-a11y-shell 批次 2）：Esc 只关最上层 + 焦点进/出 */
+const viewEl = ref<HTMLElement | null>(null)
+useModalA11y(
+  () => viewVisible.value,
+  () => {
+    viewVisible.value = false
+  },
+  viewEl,
+)
 </script>
 
 <style scoped>
