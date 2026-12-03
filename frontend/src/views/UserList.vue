@@ -216,114 +216,141 @@
 
     <!-- 新建/编辑用户弹窗（与节点弹窗风格一致） -->
     <div class="modal-overlay" :style="{ display: modalVisible ? 'flex' : 'none' }">
-      <div ref="userFormEl" tabindex="-1" role="dialog" aria-modal="true" class="modal modal-wide">
-        <div class="modal-header">
+      <div ref="userFormEl" tabindex="-1" role="dialog" aria-modal="true" class="modal m-xl">
+        <div class="modal-header um-modal-header">
           <div class="ht">
             <h2>{{ editingUser ? '编辑用户 — ' + editingUser.username : '新建用户' }}</h2>
             <p class="modal-desc">配置系统账号、角色与资源权限</p>
           </div>
           <button class="modal-close" @click="closeModal">&times;</button>
         </div>
-        <div class="modal-body">
-          <div class="form-row">
-            <div class="form-group field-inline">
-              <label class="form-label">用户名 <span class="required">*</span></label>
-              <input
-                v-model="formState.username"
-                type="text"
-                class="form-input"
-                :class="{ 'has-error': formErrors.username }"
-                placeholder="newuser"
-                :disabled="!!editingUser"
-              />
-              <span class="form-error" v-if="formErrors.username">{{ formErrors.username }}</span>
-            </div>
-            <div v-if="!editingUser" class="form-group field-inline">
-              <label class="form-label">密码 <span class="required">*</span></label>
-              <input
-                v-model="formState.password"
-                type="password"
-                class="form-input"
-                :class="{ 'has-error': formErrors.password }"
-                placeholder="6-50 位字符"
-              />
-              <span class="form-error" v-if="formErrors.password">{{ formErrors.password }}</span>
-            </div>
-            <div v-else class="form-group field-inline">
-              <label class="form-label">重置密码</label>
-              <input v-model="resetPwdValue" type="password" class="form-input" placeholder="新密码（留空不修改）" />
-              <button class="btn btn-secondary btn-sm reset-pwd-btn" @click="handleResetPassword">重置</button>
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group field-inline">
-              <label class="checkbox-label">
-                <input v-model="formState.status" type="checkbox" />
-                <span>启用</span>
-              </label>
-            </div>
-            <div class="form-group field-inline">
-              <label class="form-label">角色 <span class="required">*</span></label>
-              <select v-model="formState.role" class="form-input" @change="onRoleChange">
-                <option value="user">普通用户</option>
-                <option value="admin">管理员</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- 资源权限（非管理员） -->
-          <template v-if="formState.role !== 'admin'">
-            <div class="permissions-section">
-              <h3>资源权限</h3>
-              <p class="text-muted text-sm" style="margin-bottom: 8px">
-                分配用户可操作的资源模块（勾选分类可全选/取消该分类下所有项目）
-              </p>
-              <div class="perm-groups">
-                <div v-for="group in permissionGroups" :key="group.title" class="perm-group">
-                  <div class="perm-group-header" @click="togglePermGroup(group.items)">
-                    <a-checkbox
-                      :checked="isPermGroupAllSelected(group.items)"
-                      :indeterminate="isPermGroupPartial(group.items)"
-                      @click.stop="togglePermGroup(group.items)"
-                    />
-                    <span class="perm-group-title">{{ group.title }}</span>
-                    <span class="perm-group-count">{{ group.items.length }} 项</span>
+        <div class="modal-body um-modal-body">
+          <div class="um-cols">
+            <div class="um-left">
+              <div class="sec-title">账号</div>
+              <div class="form-row">
+                <div class="form-group field-inline">
+                  <label class="form-label">用户名 <span class="required">*</span></label>
+                  <input
+                    v-model="formState.username"
+                    type="text"
+                    class="form-input"
+                    :class="{ 'has-error': formErrors.username }"
+                    placeholder="newuser"
+                    :disabled="!!editingUser"
+                  />
+                  <span class="form-error" v-if="formErrors.username">{{ formErrors.username }}</span>
+                </div>
+                <div v-if="!editingUser" class="form-group field-inline">
+                  <label class="form-label">密码 <span class="required">*</span></label>
+                  <input
+                    v-model="formState.password"
+                    type="password"
+                    class="form-input"
+                    :class="{ 'has-error': formErrors.password }"
+                    placeholder="6-50 位字符"
+                  />
+                  <span class="form-error" v-if="formErrors.password">{{ formErrors.password }}</span>
+                </div>
+                <div v-else class="form-group field-inline">
+                  <label class="form-label">重置密码</label>
+                  <div class="reset-inline">
+                    <input v-model="resetPwdValue" type="password" class="form-input" placeholder="留空不修改" />
+                    <button class="btn btn-secondary btn-sm reset-pwd-btn" @click="handleResetPassword">重置</button>
                   </div>
-                  <div class="perm-group-body">
-                    <a-checkbox
-                      v-for="perm in group.items"
-                      :key="perm.key"
-                      class="perm-group-item"
-                      :checked="selectedPermKeys.includes(perm.key)"
-                      @change="togglePerm(perm.key)"
-                      >{{ perm.label }}</a-checkbox
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group field-inline">
+                  <label class="form-label">角色 <span class="required">*</span></label>
+                  <select v-model="formState.role" class="form-input" @change="onRoleChange">
+                    <option value="user">普通用户</option>
+                    <option value="admin">管理员</option>
+                  </select>
+                </div>
+                <div class="form-group field-inline">
+                  <label class="form-label">状态</label>
+                  <div class="status-seg" role="group" aria-label="状态">
+                    <button
+                      type="button"
+                      :class="{ on: formState.status }"
+                      :aria-pressed="formState.status"
+                      @click="setStatus(true)"
                     >
+                      启用
+                    </button>
+                    <button
+                      type="button"
+                      :class="{ on: !formState.status }"
+                      :aria-pressed="!formState.status"
+                      @click="setStatus(false)"
+                    >
+                      禁用
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 集群权限（非管理员）：左栏底部（modal-scroll-redesign ④-F） -->
+              <template v-if="formState.role !== 'admin'">
+                <div class="permissions-section um-cluster">
+                  <div class="perm-section-line">
+                    集群权限 <span class="perm-section-count">已选 {{ selectedClusterIds.length }}</span>
+                  </div>
+                  <div class="selected-clusters">
+                    <span v-for="cid in selectedClusterIds" :key="cid" class="selected-cluster-tag">
+                      {{ getClusterName(cid) }}
+                      <span class="remove" @click="removeSelectedCluster(cid)">&times;</span>
+                    </span>
+                    <span v-if="!selectedClusterIds.length" class="text-muted text-sm" style="padding: 4px 0"
+                      >暂未选择集群</span
+                    >
+                    <span class="select-clusters-btn" @click="openClusterPicker">选择集群</span>
+                  </div>
+                </div>
+              </template>
+            </div>
+
+            <!-- 资源权限（非管理员）：现网卡片选择方式，m-xl 右栏（modal-scroll-redesign ④-F） -->
+            <div class="um-right" v-if="formState.role !== 'admin'">
+              <div class="sec-title">资源权限（{{ permKeyTotal }} 项 · 组头全选 / 半选 / 取消）</div>
+              <div class="permissions-section">
+                <div class="perm-groups">
+                  <div v-for="group in permissionGroups" :key="group.title" class="perm-group">
+                    <div class="perm-group-header" @click="togglePermGroup(group.items)">
+                      <a-checkbox
+                        :checked="isPermGroupAllSelected(group.items)"
+                        :indeterminate="isPermGroupPartial(group.items)"
+                        @click.stop="togglePermGroup(group.items)"
+                      />
+                      <span class="perm-group-title">{{ group.title }}</span>
+                      <span class="perm-group-count">{{ permCountText(group.items) }}</span>
+                    </div>
+                    <div class="perm-group-body">
+                      <a-checkbox
+                        v-for="perm in group.items"
+                        :key="perm.key"
+                        :class="['perm-group-item', { 'perm-span2': perm.key === 'ssl_cert' }]"
+                        :checked="selectedPermKeys.includes(perm.key)"
+                        @change="togglePerm(perm.key)"
+                        >{{ perm.label }}</a-checkbox
+                      >
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
-          </template>
-
-          <!-- 集群权限（非管理员） -->
-          <template v-if="formState.role !== 'admin'">
-            <div class="permissions-section">
-              <h3>集群权限</h3>
-              <p class="text-muted text-sm" style="margin-bottom: 8px">选择用户可访问的集群</p>
-              <div class="selected-clusters">
-                <span v-for="cid in selectedClusterIds" :key="cid" class="selected-cluster-tag">
-                  {{ getClusterName(cid) }}
-                  <span class="remove" @click="removeSelectedCluster(cid)">&times;</span>
-                </span>
-                <span v-if="!selectedClusterIds.length" class="text-muted text-sm" style="padding: 4px 0"
-                  >暂未选择集群</span
-                >
-                <span class="select-clusters-btn" @click="openClusterPicker">选择集群</span>
+            <!-- 权限（管理员）：双栏保持，右栏=说明面板（modal-scroll-redesign ④-F v2） -->
+            <div class="um-right" v-else>
+              <div class="sec-title">权限</div>
+              <div class="um-admin-note">
+                <b>管理员 = 全部资源与全部集群</b>管理员角色不逐项配置权限；如需限定范围，请改选「普通用户」后按组勾选。
               </div>
             </div>
-          </template>
+          </div>
         </div>
-        <div class="modal-footer">
+        <div class="modal-footer um-modal-footer">
           <button class="btn btn-secondary" @click="closeModal">取消</button>
           <button class="btn btn-primary" @click="handleSave" :disabled="modalSubmitting">
             {{ modalSubmitting ? '提交中...' : '保存' }}
@@ -442,6 +469,7 @@ import { PAGE_SIZE_TABLE } from '@/constants'
 import { useAuthStore } from '@/stores/auth'
 import { useFeaturesStore } from '@/stores/features'
 import { PERMISSION_GROUPS, permissionKeyToLabel as permissionKeyToLabelMap } from '@/config/permissionGroups'
+import { getApiErrorMessage } from '@/utils/error'
 import PageHeader from '@/components/PageHeader.vue'
 import PageStatBadges from '@/components/PageStatBadges.vue'
 import TableToolbar from '@/components/TableToolbar.vue'
@@ -689,6 +717,20 @@ const formState = reactive<UserForm>({
   status: true,
 })
 const formErrors = reactive<Record<string, string>>({})
+
+/** 状态分段选择（modal-scroll-redesign ④-F：启用│禁用，替代勾选框；布尔语义不变） */
+function setStatus(v: boolean): void {
+  formState.status = v
+}
+
+/** 组头计数文案：未选「N 项」，有选「N 项 · 已选 n/N」 */
+function permCountText(items: { key: string }[]): string {
+  const n = items.filter((p) => selectedPermKeys.value.includes(p.key)).length
+  return n > 0 ? `${items.length} 项 · 已选 ${n}/${items.length}` : `${items.length} 项`
+}
+
+/** 资源权限键总数（permissionGroups 单一事实源） */
+const permKeyTotal = computed(() => permissionGroups.value.reduce((sum, g) => sum + g.items.length, 0))
 
 // Custom confirm state
 const deleteConfirm = reactive({
@@ -1068,8 +1110,9 @@ async function handleResetPassword(): Promise<void> {
       await updateUserPassword(target.id, resetPwdValue.value)
       message.success('密码重置成功')
       resetPwdValue.value = ''
-    } catch {
-      message.error('密码重置失败，请重试')
+    } catch (error: unknown) {
+      // 透出后端原因（如「密码必须包含至少一个数字」），不再吞成固定文案
+      message.error(getApiErrorMessage(error))
     }
   }
   confirmState.visible = true
@@ -1244,22 +1287,108 @@ useModalA11y(() => confirmState.visible, cancelConfirm, confirmBoxEl)
 }
 
 .permissions-section {
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
+  /* modal-scroll-redesign ④-F：分区改由双栏列承载，此类保留（admin 隐藏断言依赖） */
 }
-.permissions-section h3 {
-  font-size: 14px;
-  font-weight: 600;
-  margin: 0 0 4px;
+.um-cols {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 0 32px;
+}
+.um-left {
+  border-right: 1px solid var(--border);
+  padding-right: 32px;
+  min-width: 0;
+}
+.um-right {
+  min-width: 0;
+}
+.sec-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  letter-spacing: 0.4px;
+  margin-bottom: 8px;
+}
+.um-cluster {
+  border-top: 1px dashed var(--border);
+  margin-top: 4px;
+  padding-top: 12px;
+}
+.perm-section-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.perm-section-count {
+  font-weight: 400;
+  color: var(--accent);
+  font-size: 11px;
+}
+.um-admin-note {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  padding: 16px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.um-admin-note b {
+  display: block;
   color: var(--fg);
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+.um-modal-header {
+  padding: 10px 20px;
+}
+.um-modal-body {
+  padding: 16px 20px;
+}
+.um-modal-footer {
+  padding: 10px 20px;
+}
+/* 状态分段（与 ① NodeFormModal 同款原语） */
+.status-seg {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  width: max-content;
+}
+.status-seg button {
+  height: 36px;
+  padding: 0 22px;
+  border: none;
+  background: var(--surface);
+  font-size: 13px;
+  font-family: var(--font-body);
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.status-seg button + button {
+  border-left: 1px solid var(--border);
+}
+.status-seg button.on {
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-weight: 600;
+}
+.status-seg button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 .perm-groups {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-top: 8px;
+  gap: 3px;
+  margin-top: 0;
 }
 .perm-group {
   border: 1px solid var(--border);
@@ -1270,7 +1399,7 @@ useModalA11y(() => confirmState.visible, cancelConfirm, confirmBoxEl)
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 9px 14px;
+  padding: 3px 12px;
   background: oklch(97% 0.005 250);
   cursor: pointer;
   font-size: 12px;
@@ -1289,19 +1418,38 @@ useModalA11y(() => confirmState.visible, cancelConfirm, confirmBoxEl)
   font-weight: 400;
 }
 .perm-group-body {
-  padding: 8px 14px 10px;
+  padding: 4px 12px 6px;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 4px 8px;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 1px 8px;
 }
 .perm-group-item {
-  font-size: 13px;
+  font-size: 12.5px;
+  line-height: 1.2;
+  /* 同行高矮不一时垂直居中（如 指标（总览 / 查询）换行两行、ClickHouse 配置单行） */
+  display: inline-flex;
+  align-items: center;
+  white-space: normal;
+}
+/* 长标签跨两列（SSL 证书（CA / 服务器）），避免 4 列窄格折行 */
+.perm-group-item.perm-span2 {
+  grid-column: span 2;
 }
 
-/* 编辑模式第一行"重置密码"按钮与输入框同行 */
+/* 编辑模式重置密码：按钮内嵌输入框右缘（modal-scroll-redesign ④-F v3，320px 栏宽不放不下同行按钮） */
+.reset-inline {
+  position: relative;
+}
+.reset-inline .form-input {
+  padding-right: 52px;
+}
 .reset-pwd-btn {
-  flex: 0 0 auto;
-  height: 36px;
+  position: absolute;
+  right: 3px;
+  top: 4px;
+  height: 28px;
+  font-size: 12px;
+  padding: 0 10px;
 }
 
 /* ── 选中集群标签 ── */

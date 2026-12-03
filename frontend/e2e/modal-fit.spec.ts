@@ -66,4 +66,20 @@ test.describe('弹窗满高收纳守卫（1366×768）', () => {
     await expect(page.locator('.modal-overlay:visible').filter({ hasText: '集群详情' })).toBeVisible()
     await assertModalFits(page, '集群详情')
   })
+
+  test('④ 用户弹窗零纵向滚动（含管理员态复测）', async ({ page }) => {
+    await login(page)
+    await page.goto('/users')
+    await page.locator('button:has-text("新建用户")').first().click()
+    const modal = page.locator('.modal-overlay:visible').filter({ hasText: '新建用户' })
+    await expect(modal).toBeVisible()
+    await assertModalFits(page, '新建用户')
+    // 管理员态（④-F v2）：双栏保持、控件零错位；右栏=说明面板，权限两节隐藏，仍零滚动
+    await modal.locator('.modal-body select').first().selectOption('admin')
+    await expect(modal.locator('.permissions-section')).toHaveCount(0)
+    await expect(modal.locator('.um-admin-note')).toBeVisible()
+    await expect(modal.locator('.um-admin-note')).toContainText('管理员 = 全部资源与全部集群')
+    await expect(modal.locator('.um-left .form-row')).toHaveCount(2)
+    await assertModalFits(page, '新建用户（管理员态）')
+  })
 })
