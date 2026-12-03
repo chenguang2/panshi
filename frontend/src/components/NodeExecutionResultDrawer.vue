@@ -1,7 +1,14 @@
 <template>
   <Teleport to="body">
     <div class="modal-overlay" :style="{ display: visible ? 'flex' : 'none' }">
-      <div class="modal modal-wide" style="max-width: 860px">
+      <div
+        ref="drawerEl"
+        tabindex="-1"
+        role="dialog"
+        aria-modal="true"
+        class="modal modal-wide"
+        style="max-width: 860px"
+      >
         <div class="modal-header">
           <h2>{{ title || '执行结果' }}</h2>
           <div class="modal-header-extra">
@@ -226,6 +233,7 @@
 import { ref, computed, watch, nextTick } from 'vue'
 import { message } from 'ant-design-vue'
 import { ansiToHtml, stripAnsi } from '@/utils/ansi'
+import { useModalA11y } from '@/composables/useModalA11y'
 
 const props = defineProps<{
   visible: boolean
@@ -347,6 +355,10 @@ async function copyAll() {
     message.success('已复制到剪贴板')
   }
 }
+
+/** 弹窗可访问性（modal-a11y-shell 批次 2b）：Esc 只关最上层 + 焦点进/出 */
+const drawerEl = ref<HTMLElement | null>(null)
+useModalA11y(() => props.visible, onClose, drawerEl)
 </script>
 
 <style scoped>

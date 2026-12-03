@@ -1,6 +1,6 @@
 <template>
   <div class="modal-overlay" :style="{ display: visible ? 'flex' : 'none' }">
-    <div class="modal" style="max-width: 520px">
+    <div ref="dialogEl" tabindex="-1" role="dialog" aria-modal="true" class="modal" style="max-width: 520px">
       <div class="modal-header">
         <h2>{{ mode === 'download' ? '备份集群' : '从备份导入新集群' }}</h2>
         <button class="modal-close" @click="handleClose">&times;</button>
@@ -148,6 +148,7 @@ import { useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
 import { useClusterBackup } from '@/composables/useClusterBackup'
 import type { Cluster } from '@/types'
+import { useModalA11y } from '@/composables/useModalA11y'
 
 /** 弹窗目标集群：标识 + 可选统计数（下载摘要行数据源，全量 cluster 对象均携带） */
 type BackupDialogCluster = { id: number; name: string; display_name?: string } & Partial<
@@ -302,6 +303,10 @@ watch(
     }
   },
 )
+
+/** 弹窗可访问性（modal-a11y-shell 批次 2b）：Esc 只关最上层 + 焦点进/出 */
+const dialogEl = ref<HTMLElement | null>(null)
+useModalA11y(() => props.visible, handleClose, dialogEl)
 </script>
 
 <style scoped>

@@ -10,7 +10,7 @@
 
 ## 批次 2 · 其余 31 个弹窗（后续）
 
-- [ ] 6. 只读/查看类（`*ViewDrawer` / `ClusterDetailModal` / `ZipContentsModal` / `SslViewDrawer` / `GlobalRuleViewDrawer` / `PluginConfigViewDrawer` / `NodeExecutionResultDrawer` / `NodeTaskLogDrawer`）接入
-- [ ] 7. 确认/进度类（`PublishConfirmModal` / `BatchActionProgressModal` / `DbBackupCard` 三处 / `DbMigrationCard` / `DbMigrationHistoryCard` / `NodeBatchImportModal` / `SwitchConnectionModal` / `ClusterBackupDialog` / `EdgePackManagementDialog` / `InstallOpenrestyDialog` / `SslCertDownloadDialog` / `VersionManagementModal` / `DbBackupRestoreWizard` / `CaCreateDialog` / `PluginMetadataCreateModal` / `PluginSelector`）接入
-- [ ] 8. 视图内联弹窗（`AnsibleInventory` / `AuditLog` / `CentralList` / `ClickHouseConfig` / `ClusterList` / `DatabaseManagement` / `DnsQueryList` / `EdgeClient`×3 / `EdgeEnv` / `NodeList` / `NodeTaskCenter` / `PluginSwitches` / `RelayGateways` / `UserList`×2）接入
-- [ ] 9. 收口：全站 41 个 `.modal-overlay` 均具备 `role/aria-modal/tabindex` + Esc；源码守卫（新增）扫描「有 modal-overlay 但无 useModalA11y」即红
+- [x] 6. 只读/查看类（`*ViewDrawer` / `ClusterDetailModal` / `ZipContentsModal` / `SslViewDrawer` / `GlobalRuleViewDrawer` / `PluginConfigViewDrawer` / `NodeExecutionResultDrawer` / `NodeTaskLogDrawer`）接入
+- [x] 7. 确认/进度类（`PublishConfirmModal` / `BatchActionProgressModal` / `DbBackupCard` 三处 / `DbMigrationCard` / `DbMigrationHistoryCard` / `NodeBatchImportModal` / `SwitchConnectionModal` / `ClusterBackupDialog` / `EdgePackManagementDialog` / `InstallOpenrestyDialog` / `SslCertDownloadDialog` / `VersionManagementModal` / `DbBackupRestoreWizard` / `CaCreateDialog` / `PluginMetadataCreateModal` / `PluginSelector`）接入
+- [x] 8. 视图内联弹窗（`AnsibleInventory` / `AuditLog` / `CentralList` / `ClickHouseConfig` / `ClusterList` / `DatabaseManagement` / `DnsQueryList` / `EdgeClient`×3 / `EdgeEnv` / `NodeList` / `NodeTaskCenter` / `PluginSwitches` / `RelayGateways` / `UserList`×2）接入
+- [x] 9. 收口：全站 41 个 `.modal-overlay` 均具备 `role/aria-modal/tabindex` + Esc；源码守卫（新增）扫描「有 modal-overlay 但无 useModalA11y」即红

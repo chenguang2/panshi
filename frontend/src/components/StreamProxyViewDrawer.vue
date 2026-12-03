@@ -1,7 +1,7 @@
 <template>
   <Teleport to="body">
     <div class="modal-overlay" :style="{ display: visible ? 'flex' : 'none' }">
-      <div class="modal" style="max-width: 600px">
+      <div ref="drawerEl" tabindex="-1" role="dialog" aria-modal="true" class="modal" style="max-width: 600px">
         <div class="modal-header">
           <h2>查看 {{ proxy?.proxy_type === 'dns' ? 'DNS 代理' : '四层代理' }} - {{ proxy?.name }}</h2>
           <button class="modal-close" @click="emit('update:visible', false)">&times;</button>
@@ -154,11 +154,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import type { StreamProxy } from '@/types'
 import { isDnsWanEnabled, parseDnsHosts, type DnsDomainConfig } from '@/utils/dnsConfig'
 import { formatDateTime as formatDate } from '@/utils/format'
 import PublishStatusTag from '@/components/PublishStatusTag.vue'
+import { useModalA11y } from '@/composables/useModalA11y'
 
 const props = defineProps<{
   visible: boolean
@@ -226,6 +227,14 @@ const hasTimeout = computed(() => {
 const hasKeepalivePool = computed(() => {
   return props.proxy?.keepalive_pool && Object.keys(props.proxy.keepalive_pool).length > 0
 })
+
+/** 弹窗可访问性（modal-a11y-shell 批次 2b）：Esc 只关最上层 + 焦点进/出 */
+const drawerEl = ref<HTMLElement | null>(null)
+useModalA11y(
+  () => props.visible,
+  () => emit('update:visible', false),
+  drawerEl,
+)
 </script>
 
 <style scoped>

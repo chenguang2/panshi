@@ -106,7 +106,7 @@
 
     <!-- Custom Confirm Modal -->
     <div class="modal-overlay" :style="{ display: confirmVisible ? 'flex' : 'none' }">
-      <div class="modal" style="max-width: 420px">
+      <div ref="confirmEl" tabindex="-1" role="dialog" aria-modal="true" class="modal" style="max-width: 420px">
         <div class="modal-header">
           <h2>确认移除</h2>
           <button class="modal-close" @click="confirmVisible = false">&times;</button>
@@ -139,6 +139,7 @@ import { Tooltip as ATooltip } from 'ant-design-vue'
 import type { Plugin, RoutePlugin } from '@/types'
 import PluginEditorDrawer from './PluginEditorDrawer.vue'
 import SearchInput from '@/components/SearchInput.vue'
+import { useModalA11y } from '@/composables/useModalA11y'
 
 const props = defineProps<{
   modelValue: RoutePlugin[]
@@ -399,6 +400,16 @@ const emitUpdate = () => {
   }))
   emit('update:modelValue', plugins)
 }
+
+/** 弹窗可访问性（modal-a11y-shell 批次 2b）：Esc 只关最上层 + 焦点进/出 */
+const confirmEl = ref<HTMLElement | null>(null)
+useModalA11y(
+  () => confirmVisible.value,
+  () => {
+    confirmVisible.value = false
+  },
+  confirmEl,
+)
 </script>
 
 <style scoped>

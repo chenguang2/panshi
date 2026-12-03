@@ -216,7 +216,7 @@
 
     <!-- 新建/编辑用户弹窗（与节点弹窗风格一致） -->
     <div class="modal-overlay" :style="{ display: modalVisible ? 'flex' : 'none' }">
-      <div class="modal modal-wide">
+      <div ref="userFormEl" tabindex="-1" role="dialog" aria-modal="true" class="modal modal-wide">
         <div class="modal-header">
           <div class="ht">
             <h2>{{ editingUser ? '编辑用户 — ' + editingUser.username : '新建用户' }}</h2>
@@ -334,7 +334,7 @@
 
     <!-- Cluster Picker Modal -->
     <div v-if="clusterPickerVisible" class="modal-overlay">
-      <div class="modal picker-modal">
+      <div ref="pickerEl" tabindex="-1" role="dialog" aria-modal="true" class="modal picker-modal">
         <div class="modal-header">
           <h2>选择集群</h2>
           <button class="modal-close" @click="clusterPickerVisible = false">&times;</button>
@@ -375,7 +375,7 @@
 
     <!-- Delete Confirm Modal -->
     <div class="modal-overlay" :style="{ display: deleteConfirm.visible ? 'flex' : 'none' }">
-      <div class="modal" style="max-width: 420px">
+      <div ref="deleteConfirmEl" tabindex="-1" role="dialog" aria-modal="true" class="modal" style="max-width: 420px">
         <div class="modal-header">
           <h2>删除用户</h2>
           <!-- 元信息 chips（modal-universal-redesign）：危险确认头部承载后果语义 -->
@@ -400,7 +400,7 @@
 
     <!-- 通用危险操作确认（批 2/3：禁用/启用、重置密码——单一状态机避免三份弹窗重复） -->
     <div class="modal-overlay" :style="{ display: confirmState.visible ? 'flex' : 'none' }">
-      <div class="modal" style="max-width: 420px">
+      <div ref="confirmBoxEl" tabindex="-1" role="dialog" aria-modal="true" class="modal" style="max-width: 420px">
         <div class="modal-header">
           <h2>{{ confirmState.title }}</h2>
           <button class="modal-close" @click="cancelConfirm">&times;</button>
@@ -451,6 +451,7 @@ import SearchInput from '@/components/SearchInput.vue'
 import { useColumnConfig, resolveOrderedColumns } from '@/composables/useColumnConfig'
 import { useColumnDragColumns } from '@/composables/useColumnDragColumns'
 import { useFitColumnWidths, toDesignWidths } from '@/composables/useFitColumnWidths'
+import { useModalA11y } from '@/composables/useModalA11y'
 
 // ── Auth ──────────────────────────────────────────────────────────────────
 const authStore = useAuthStore()
@@ -1114,6 +1115,28 @@ onMounted(() => {
   loadUsers()
   void loadStatusCounts()
 })
+
+/** 弹窗可访问性（modal-a11y-shell 批次 2）：Esc 只关最上层 + 焦点进/出 */
+const userFormEl = ref<HTMLElement | null>(null)
+useModalA11y(() => modalVisible.value, closeModal, userFormEl)
+const pickerEl = ref<HTMLElement | null>(null)
+useModalA11y(
+  () => clusterPickerVisible.value,
+  () => {
+    clusterPickerVisible.value = false
+  },
+  pickerEl,
+)
+const deleteConfirmEl = ref<HTMLElement | null>(null)
+useModalA11y(
+  () => deleteConfirm.visible,
+  () => {
+    deleteConfirm.visible = false
+  },
+  deleteConfirmEl,
+)
+const confirmBoxEl = ref<HTMLElement | null>(null)
+useModalA11y(() => confirmState.visible, cancelConfirm, confirmBoxEl)
 </script>
 
 <style scoped>

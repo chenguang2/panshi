@@ -1,6 +1,6 @@
 <template>
   <div class="modal-overlay" :style="{ display: visible ? 'flex' : 'none' }">
-    <div class="modal">
+    <div ref="detailEl" tabindex="-1" role="dialog" aria-modal="true" class="modal">
       <div class="modal-header">
         <h2>集群详情 — {{ cluster?.display_name || cluster?.name || '' }}</h2>
         <button class="modal-close" @click="emit('close')">&times;</button>
@@ -117,6 +117,7 @@ import { ref, watch } from 'vue'
 import api from '@/api'
 import type { Cluster, Node } from '@/types'
 import { formatDateTime } from '@/utils/format'
+import { useModalA11y } from '@/composables/useModalA11y'
 
 const props = defineProps<{
   cluster: Cluster | null
@@ -151,6 +152,14 @@ watch(
       })
   },
   { immediate: true },
+)
+
+/** 弹窗可访问性（modal-a11y-shell 批次 2b）：Esc 只关最上层 + 焦点进/出 */
+const detailEl = ref<HTMLElement | null>(null)
+useModalA11y(
+  () => props.visible,
+  () => emit('close'),
+  detailEl,
 )
 </script>
 

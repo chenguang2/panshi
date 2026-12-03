@@ -1,6 +1,13 @@
 <template>
   <div class="modal-overlay" :style="{ display: visible ? 'flex' : 'none' }">
-    <div class="modal modal-wide" style="max-width: 600px">
+    <div
+      ref="confirmEl"
+      tabindex="-1"
+      role="dialog"
+      aria-modal="true"
+      class="modal modal-wide"
+      style="max-width: 600px"
+    >
       <div class="modal-header">
         <h2>{{ title }}</h2>
         <button class="modal-close" @click="handleCancel">&times;</button>
@@ -91,6 +98,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { fetchAllClusterNodes } from '@/composables/useClusterUtils'
+import { useModalA11y } from '@/composables/useModalA11y'
 
 interface NodeItem {
   id: number
@@ -204,6 +212,10 @@ const handleOpenChange = (open: boolean): void => {
     emit('update:visible', false)
   }
 }
+
+/** 弹窗可访问性（modal-a11y-shell 批次 2b）：Esc 只关最上层 + 焦点进/出 */
+const confirmEl = ref<HTMLElement | null>(null)
+useModalA11y(() => props.visible, handleCancel, confirmEl)
 </script>
 
 <style scoped>

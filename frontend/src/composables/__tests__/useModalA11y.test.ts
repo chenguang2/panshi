@@ -92,6 +92,27 @@ describe('useModalA11y', () => {
     trigger.remove()
   })
 
+  it('onClose 传 null 时点本弹窗自己的 .modal-close（与 × 语义等价）', async () => {
+    const onCloseSpy = vi.fn()
+    const Comp = defineComponent({
+      setup() {
+        const dialogEl = ref<HTMLElement | null>(null)
+        useModalA11y(() => true, null, dialogEl)
+        return () =>
+          h(
+            'div',
+            { class: 'modal', ref: dialogEl, tabindex: -1 },
+            h('button', { class: 'modal-close', onClick: onCloseSpy }, 'x'),
+          )
+      },
+    })
+    const wrapper = mount(Comp, { attachTo: document.body })
+    await nextTick()
+    pressEsc()
+    expect(onCloseSpy).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
+
   it('卸载即出栈：已销毁弹窗不得再占用 Esc', async () => {
     const depthBefore = _modalA11yStackDepth()
     const a = makeModal(true)

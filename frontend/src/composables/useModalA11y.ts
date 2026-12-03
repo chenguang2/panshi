@@ -24,7 +24,12 @@ import { nextTick, onBeforeUnmount, watch, type Ref } from 'vue'
 /** 打开中的弹窗栈（模块级共享）：后进先出，Esc 只作用于栈顶 */
 const stack: symbol[] = []
 
-export function useModalA11y(visible: () => boolean, onClose: () => void, dialogEl?: Ref<HTMLElement | null>): void {
+/** 关闭动作；传 null 时点本弹窗自己的 `.modal-close`（与 × 语义完全一致，覆盖 $emit 型弹窗） */
+export function useModalA11y(
+  visible: () => boolean,
+  onClose: (() => void) | null,
+  dialogEl?: Ref<HTMLElement | null>,
+): void {
   const id = Symbol('modal-a11y')
   let lastFocused: HTMLElement | null = null
 
@@ -46,7 +51,8 @@ export function useModalA11y(visible: () => boolean, onClose: () => void, dialog
     if (e.key !== 'Escape') return
     if (stack[stack.length - 1] !== id) return
     e.stopPropagation()
-    onClose()
+    if (onClose) onClose()
+    else dialogEl?.value?.querySelector<HTMLElement>('.modal-close')?.click()
   }
 
   document.addEventListener('keydown', onKeydown)

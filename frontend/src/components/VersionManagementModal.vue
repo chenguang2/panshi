@@ -1,7 +1,14 @@
 <template>
   <Teleport to="body">
     <div class="modal-overlay" :style="{ display: visible ? 'flex' : 'none' }">
-      <div class="modal modal-wide" style="max-width: 1000px">
+      <div
+        ref="versionEl"
+        tabindex="-1"
+        role="dialog"
+        aria-modal="true"
+        class="modal modal-wide"
+        style="max-width: 1000px"
+      >
         <div class="modal-header">
           <h2>版本管理 - {{ resourceTypeLabel }}: {{ resourceName }}</h2>
           <button class="modal-close" @click="handleClose">&times;</button>
@@ -134,6 +141,7 @@ import { message } from 'ant-design-vue'
 import api from '@/api'
 import { formatDate } from '@/utils/format'
 import { showOverlayModal } from '@/composables/useOverlayModal'
+import { useModalA11y } from '@/composables/useModalA11y'
 
 interface ConfigVersion {
   id: number
@@ -784,6 +792,10 @@ const performDelete = async () => {
 const handleClose = () => {
   visible.value = false
 }
+
+/** 弹窗可访问性（modal-a11y-shell 批次 2b）：Esc 只关最上层 + 焦点进/出 */
+const versionEl = ref<HTMLElement | null>(null)
+useModalA11y(() => props.open, handleClose, versionEl)
 </script>
 
 <style scoped>

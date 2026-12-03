@@ -1,7 +1,7 @@
 <template>
   <Teleport to="body">
     <div class="modal-overlay" :style="{ display: visible ? 'flex' : 'none' }">
-      <div class="modal" style="max-width: 700px">
+      <div ref="drawerEl" tabindex="-1" role="dialog" aria-modal="true" class="modal" style="max-width: 700px">
         <div class="modal-header">
           <h2>{{ cert?.is_ca ? '查看 CA 根证书' : '查看 SSL 证书' }} - {{ cert?.name }}</h2>
           <button class="modal-close" @click="$emit('update:visible', false)">&times;</button>
@@ -218,6 +218,7 @@ import {
 import { isReservedSni, splitSniString } from '@/utils/sniTags'
 import { sslAlgorithmLabel } from '@/utils/sslLabel'
 import { fetchSslPrivateKey } from '@/api/ssl'
+import { useModalA11y } from '@/composables/useModalA11y'
 
 // 标签文字统一走 sslLabel.sslAlgorithmLabel；此处仅保留标签配色
 const ALGO_META: Record<string, { color: string }> = {
@@ -307,6 +308,10 @@ async function toggleSignKey() {
   if (!showSignKey.value) await ensureLiveKeys()
   showSignKey.value = !showSignKey.value
 }
+
+/** 弹窗可访问性（modal-a11y-shell 批次 2b）：Esc 只关最上层 + 焦点进/出 */
+const drawerEl = ref<HTMLElement | null>(null)
+useModalA11y(() => props.visible, null, drawerEl)
 </script>
 
 <style scoped>
