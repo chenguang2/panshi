@@ -1,7 +1,7 @@
 <template>
   <Teleport to="body">
     <div class="modal-overlay" :style="{ display: visible ? 'flex' : 'none', zIndex: 2000 }">
-      <div class="modal" style="max-width: 860px">
+      <div ref="progressEl" tabindex="-1" role="dialog" aria-modal="true" class="modal" style="max-width: 860px">
         <div class="modal-header">
           <h2>{{ title }}</h2>
           <button class="modal-close" @click="$emit('update:visible', false)">&times;</button>
@@ -69,6 +69,8 @@
 </template>
 
 <script setup lang="ts">
+import { ref } from 'vue'
+import { useModalA11y } from '@/composables/useModalA11y'
 interface BatchProgressItem {
   /** 逐项身份标签：节点域为节点 IP，上游/路由域为资源名称（不是地址） */
   label: string
@@ -77,7 +79,7 @@ interface BatchProgressItem {
   rc?: number
 }
 
-defineProps<{
+const props = defineProps<{
   visible: boolean
   title: string
   items: BatchProgressItem[]
@@ -109,4 +111,8 @@ function statusColor(status: string): string {
   if (status === 'running') return 'var(--accent)'
   return 'var(--muted)'
 }
+
+/** 弹窗可访问性（modal-a11y-shell 批次 2b）：Esc 只关最上层 + 焦点进/出 */
+const progressEl = ref<HTMLElement | null>(null)
+useModalA11y(() => props.visible, null, progressEl)
 </script>

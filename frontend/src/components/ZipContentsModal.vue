@@ -1,6 +1,6 @@
 <template>
   <div class="modal-overlay" :style="{ display: visible ? 'flex' : 'none' }">
-    <div class="modal modal-wide" style="max-width: 800px">
+    <div ref="zipEl" tabindex="-1" role="dialog" aria-modal="true" class="modal modal-wide" style="max-width: 800px">
       <div class="modal-header">
         <h2>{{ modalTitle }}</h2>
         <button class="modal-close" @click="requestClose">&times;</button>
@@ -57,6 +57,7 @@ import { ref, computed, watch } from 'vue'
 import api from '@/api'
 import { formatDate, formatFileSize } from '@/utils/format'
 import { getApiErrorMessage } from '@/utils/error'
+import { useModalA11y } from '@/composables/useModalA11y'
 
 interface ZipItem {
   name: string
@@ -120,6 +121,10 @@ async function load(): Promise<void> {
 function requestClose(): void {
   emit('close')
 }
+
+/** 弹窗可访问性（modal-a11y-shell 批次 2b）：Esc 只关最上层 + 焦点进/出 */
+const zipEl = ref<HTMLElement | null>(null)
+useModalA11y(() => props.visible, requestClose, zipEl)
 </script>
 
 <style scoped>

@@ -1,6 +1,6 @@
 <template>
   <div class="modal-overlay" :style="{ display: visible ? 'flex' : 'none' }">
-    <div class="modal modal-wide">
+    <div ref="dialogEl" tabindex="-1" role="dialog" aria-modal="true" class="modal modal-wide">
       <div class="modal-header">
         <h2>升级Edge小版本</h2>
         <button class="modal-close" @click="$emit('update:visible', false)">&times;</button>
@@ -95,6 +95,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import api from '@/api'
+import { useModalA11y } from '@/composables/useModalA11y'
 
 const props = defineProps<{
   visible: boolean
@@ -206,6 +207,14 @@ function handlePackRebase() {
   })
   window.dispatchEvent(event)
 }
+
+/** 弹窗可访问性（modal-a11y-shell 批次 2b）：Esc 只关最上层 + 焦点进/出 */
+const dialogEl = ref<HTMLElement | null>(null)
+useModalA11y(
+  () => props.visible,
+  () => emit('update:visible', false),
+  dialogEl,
+)
 </script>
 
 <style scoped>

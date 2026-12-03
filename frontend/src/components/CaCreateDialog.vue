@@ -1,6 +1,6 @@
 <template>
   <div class="modal-overlay" :style="{ display: visible ? 'flex' : 'none' }">
-    <div class="modal" style="max-width: 520px">
+    <div ref="dialogEl" tabindex="-1" role="dialog" aria-modal="true" class="modal" style="max-width: 520px">
       <div class="modal-header">
         <div class="ht">
           <h2>创建 CA 根证书</h2>
@@ -130,6 +130,7 @@
 import { ref, reactive, watch, computed } from 'vue'
 import ClusterSelect from '@/components/ClusterSelect.vue'
 import { message } from 'ant-design-vue'
+import { useModalA11y } from '@/composables/useModalA11y'
 
 const props = defineProps<{
   visible: boolean
@@ -209,6 +210,10 @@ watch(
     }
   },
 )
+
+/** 弹窗可访问性（modal-a11y-shell 批次 2b）：Esc 只关最上层 + 焦点进/出 */
+const dialogEl = ref<HTMLElement | null>(null)
+useModalA11y(() => props.visible, handleClose, dialogEl)
 </script>
 
 <style scoped>

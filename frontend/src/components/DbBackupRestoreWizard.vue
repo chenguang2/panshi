@@ -2,7 +2,7 @@
   <Teleport to="body">
     <div class="modal-overlay" :style="{ display: visible ? 'flex' : 'none' }">
       <!-- 弹窗壳 = 设计解剖 bk-wizard（720 卡）：三步条 + bk-wbody + bk-wfoot；右上角保留关闭（requestClose 行为不变） -->
-      <div class="modal dbw-modal bk-wizard">
+      <div ref="wizardEl" tabindex="-1" role="dialog" aria-modal="true" class="modal dbw-modal bk-wizard">
         <button class="dbw-close" title="关闭向导" @click="requestClose">&times;</button>
 
         <!-- 三步条（bk-wsteps：活动步 accent 实心圆 + 完成步绿勾 + bk-wsep 分隔） -->
@@ -433,6 +433,7 @@ import type {
   RestoreVerifyResult,
   RestoreExecuteResult,
 } from '@/types/dbBackup'
+import { useModalA11y } from '@/composables/useModalA11y'
 
 const props = defineProps<{
   visible: boolean
@@ -955,6 +956,10 @@ async function initSource(): Promise<void> {
     void doVerify({ target_id: directId })
   }
 }
+
+/** 弹窗可访问性（modal-a11y-shell 批次 2b）：Esc 只关最上层 + 焦点进/出 */
+const wizardEl = ref<HTMLElement | null>(null)
+useModalA11y(() => props.visible, requestClose, wizardEl)
 </script>
 
 <style scoped>

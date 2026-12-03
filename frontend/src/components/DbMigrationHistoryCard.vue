@@ -104,7 +104,7 @@
     <!-- 迁移历史清理弹窗：保留最近 N 条，其余删除（预览数字来自服务端真实总数）；
          影响范围说明为预览附注小字（db-migration-page-restyle：a-alert 退场，文字保全） -->
     <div v-if="cleanupModal.open" class="modal-overlay">
-      <div class="modal" style="max-width: 520px">
+      <div ref="cleanupEl" tabindex="-1" role="dialog" aria-modal="true" class="modal" style="max-width: 520px">
         <div class="modal-header">
           <h2>清理迁移历史</h2>
           <button class="modal-close" @click="closeCleanupModal">&times;</button>
@@ -187,6 +187,7 @@ import type {
   MigrationHistoryItem,
   MigrateTableDetail,
 } from '@/types/database'
+import { useModalA11y } from '@/composables/useModalA11y'
 
 /**
  * 历史迁移记录卡（db-migration-page-restyle：自 DbMigrationCard 拆出为独立卡片）。
@@ -462,6 +463,10 @@ function formatStartTime(record: MigrationHistoryItem): string {
 onMounted(() => {
   void loadMigrationHistory()
 })
+
+/** 弹窗可访问性（modal-a11y-shell 批次 2b）：Esc 只关最上层 + 焦点进/出 */
+const cleanupEl = ref<HTMLElement | null>(null)
+useModalA11y(() => cleanupModal.value.open, closeCleanupModal, cleanupEl)
 </script>
 
 <style scoped>
