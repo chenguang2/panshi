@@ -347,8 +347,8 @@ describe('UserList 批 3：状态语义', () => {
     for (const btn of editBtns) {
       await btn.trigger('click')
       await flushPromises()
-      const isQcg = (wrapper.find('.modal-wide h2').text() as string).includes('qcg')
-      await wrapper.find('.modal-wide .modal-close').trigger('click')
+      const isQcg = (wrapper.find('.m-xl h2').text() as string).includes('qcg')
+      await wrapper.find('.m-xl .modal-close').trigger('click')
       await flushPromises()
       if (isQcg) {
         qcgBtn = btn
@@ -361,9 +361,10 @@ describe('UserList 批 3：状态语义', () => {
     const checked0 = wrapper
       .findAll('input[type=checkbox]')
       .filter((c) => (c.element as HTMLInputElement).checked).length
-    expect(checked0, '初始 task_center 勾选').toBeGreaterThanOrEqual(2) // 启用 + 节点任务
+    // ④-F：状态改「启用│禁用」分段（非勾选框），勾选探针仅剩权限键（qcg = 节点任务）
+    expect(checked0, '初始 task_center 勾选').toBeGreaterThanOrEqual(1)
     // 弹窗角色为原生 select：user → admin → user
-    const roleSel = wrapper.find('.modal-wide select')
+    const roleSel = wrapper.find('.m-xl select')
     await roleSel.setValue('admin')
     await flushPromises()
     const permsAdmin = wrapper.findAll('.permissions-section').length
@@ -373,7 +374,8 @@ describe('UserList 批 3：状态语义', () => {
     const checked = wrapper
       .findAll('input[type=checkbox]')
       .filter((c) => (c.element as HTMLInputElement).checked).length
-    expect(checked, `切回勾选探针: admin段=${permsAdmin} user段=${permsBack}`).toBeGreaterThanOrEqual(2)
+    // ④-F：状态改分段后探针仅权限键（qcg = 节点任务）
+    expect(checked, `切回勾选探针: admin段=${permsAdmin} user段=${permsBack}`).toBeGreaterThanOrEqual(1)
   })
 
   it('集群 picker 取消还原：勾选不生效', async () => {
@@ -421,7 +423,7 @@ describe('UserList 批 3：状态语义', () => {
     const wrapper = await mountPage()
     await editBtnOf(wrapper, 1)!.trigger('click') // qcg 行
     await flushPromises()
-    const resetInput = wrapper.find('input[placeholder="新密码（留空不修改）"]')
+    const resetInput = wrapper.find('input[placeholder="留空不修改"]')
     await resetInput.setValue('newpass123')
     await findBtn(wrapper, '重置')!.trigger('click')
     await flushPromises()
@@ -433,6 +435,26 @@ describe('UserList 批 3：状态语义', () => {
       '/admin/users/2/password',
       expect.objectContaining({ new_password: 'newpass123' }),
     )
+  })
+
+  it('重置密码失败：透出后端原因（不再吞成固定文案，④-F bug fix）', async () => {
+    mockApiPut.mockImplementation((url: string) => {
+      if (url === '/admin/users/2/password') {
+        // 后端 validate_password_strength 的 422 detail（无数字）
+        return Promise.reject({ response: { data: { detail: '密码必须包含至少一个数字' } } })
+      }
+      return Promise.resolve({ data: {} })
+    })
+    const wrapper = await mountPage()
+    await editBtnOf(wrapper, 1)!.trigger('click') // qcg 行
+    await flushPromises()
+    await wrapper.find('input[placeholder="留空不修改"]').setValue('abcdef') // 6 位无数字：过前端长度关、被后端强度拒
+    await findBtn(wrapper, '重置')!.trigger('click')
+    await flushPromises()
+    await findBtn(wrapper, '确认重置')!.trigger('click')
+    await flushPromises()
+    const { message } = await import('ant-design-vue')
+    expect(message.error).toHaveBeenCalledWith('密码必须包含至少一个数字')
   })
 
   it('编辑保存分步失败定位：权限更新失败提示且弹窗不关', async () => {
@@ -450,6 +472,6 @@ describe('UserList 批 3：状态语义', () => {
     expect(message.warning).toHaveBeenCalledWith('用户基础信息已保存，但权限更新失败，请重试')
     expect(message.error).not.toHaveBeenCalledWith('操作失败')
     // 弹窗未关（可重试）
-    expect(wrapper.find('.modal-wide').exists()).toBe(true)
+    expect(wrapper.find('.m-xl').exists()).toBe(true)
   })
 })
