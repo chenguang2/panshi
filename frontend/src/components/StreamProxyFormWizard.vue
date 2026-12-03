@@ -235,6 +235,10 @@
                     <option value="least_conn">最少连接</option>
                   </select>
                 </div>
+                <div class="form-group">
+                  <label class="form-label">描述</label>
+                  <input v-model="form.description" type="text" class="form-input" placeholder="描述信息（可选）" />
+                </div>
               </div>
               <!-- chash: show hash key info -->
               <template v-if="form.load_balance === 'chash'">
@@ -252,11 +256,6 @@
                   </div>
                 </div>
               </template>
-
-              <div class="form-group">
-                <label class="form-label">描述</label>
-                <input v-model="form.description" type="text" class="form-input" placeholder="描述信息（可选）" />
-              </div>
 
               <!-- Targets Table -->
               <div class="form-group">
