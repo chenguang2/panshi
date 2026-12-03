@@ -1,6 +1,6 @@
 <template>
   <div class="modal-overlay" :style="{ display: visible ? 'flex' : 'none' }">
-    <div class="modal" style="max-width: 600px">
+    <div ref="dialogEl" tabindex="-1" role="dialog" aria-modal="true" class="modal" style="max-width: 600px">
       <div class="modal-header">
         <div class="ht">
           <h2>{{ isEdit ? '编辑静态资源' : '添加静态资源' }}</h2>
@@ -101,6 +101,7 @@ import {
   routeEligibilitySuffix,
 } from '@/utils/staticResourceRoute'
 import type { StaticResource } from '@/types'
+import { useModalA11y } from '@/composables/useModalA11y'
 
 interface StaticResourceRouteOption {
   id: number
@@ -200,6 +201,10 @@ function filterRouteOption(input: string, option: { value?: number | string } | 
   const q = input.toLowerCase()
   return [route.name, route.uri].some((s) => (s || '').toLowerCase().includes(q))
 }
+
+/** 弹窗可访问性（modal-a11y-shell）：Esc 只关最上层 + 焦点进/出 */
+const dialogEl = ref<HTMLElement | null>(null)
+useModalA11y(() => props.visible, requestClose, dialogEl)
 
 function requestClose(): void {
   emit('close')

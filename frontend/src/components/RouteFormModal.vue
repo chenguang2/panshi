@@ -1,6 +1,6 @@
 <template>
   <div class="modal-overlay" :style="{ display: visible ? 'flex' : 'none' }">
-    <div class="modal modal-wide" style="max-width: 860px">
+    <div ref="dialogEl" tabindex="-1" role="dialog" aria-modal="true" class="modal modal-wide" style="max-width: 860px">
       <div class="modal-header">
         <div class="ht">
           <h2>{{ copyingRoute ? '复制路由' : editingRoute ? '编辑路由' : '新建路由' }}</h2>
@@ -217,6 +217,7 @@ import RouteAdvancedMatch from '@/components/RouteAdvancedMatch.vue'
 import PluginSelector from '@/components/PluginSelector.vue'
 import { showOverlayModal } from '@/composables/useOverlayModal'
 import type { RouteVarRule } from '@/types'
+import { useModalA11y } from '@/composables/useModalA11y'
 
 const props = defineProps<{
   visible: boolean
@@ -542,6 +543,13 @@ async function handleSubmit() {
     submitting.value = false
   }
 }
+/** 弹窗可访问性（modal-a11y-shell）：Esc 只关最上层 + 焦点进/出 */
+const dialogEl = ref<HTMLElement | null>(null)
+useModalA11y(
+  () => props.visible,
+  () => emit('close'),
+  dialogEl,
+)
 </script>
 
 <style scoped>

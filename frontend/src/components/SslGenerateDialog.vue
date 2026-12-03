@@ -1,6 +1,6 @@
 <template>
   <div class="modal-overlay" :style="{ display: visible ? 'flex' : 'none' }">
-    <div class="modal modal-wide" style="max-width: 680px">
+    <div ref="dialogEl" tabindex="-1" role="dialog" aria-modal="true" class="modal modal-wide" style="max-width: 680px">
       <div class="modal-header">
         <div class="ht">
           <h2>生成证书</h2>
@@ -390,6 +390,7 @@ import { generateSslCertificate } from '@/api/ssl'
 import { buildCertZip, downloadBlob } from '@/utils/download'
 import { splitSniTags, isReservedSni, mergeReservedDnsTags, RESERVED_SNIS } from '@/utils/sniTags'
 import { isIpAddress } from '@/utils/ip'
+import { useModalA11y } from '@/composables/useModalA11y'
 
 const props = defineProps<{
   visible: boolean
@@ -590,6 +591,10 @@ async function handleGenerate() {
     generating.value = false
   }
 }
+
+/** 弹窗可访问性（modal-a11y-shell）：Esc 只关最上层 + 焦点进/出 */
+const dialogEl = ref<HTMLElement | null>(null)
+useModalA11y(() => props.visible, handleClose, dialogEl)
 
 function handleClose() {
   if (generating.value) return

@@ -1,6 +1,6 @@
 <template>
   <div class="modal-overlay" :style="{ display: visible ? 'flex' : 'none' }">
-    <div class="modal modal-wide" style="max-width: 860px">
+    <div ref="dialogEl" tabindex="-1" role="dialog" aria-modal="true" class="modal modal-wide" style="max-width: 860px">
       <div class="modal-header">
         <div class="ht">
           <h2>{{ editingRoute ? '编辑 DNS 代理路由' : '新建 DNS 代理路由' }}</h2>
@@ -277,6 +277,7 @@ import { ref, reactive, computed, watch } from 'vue'
 import ClusterSelect from '@/components/ClusterSelect.vue'
 import { message } from 'ant-design-vue'
 import api from '@/api'
+import { useModalA11y } from '@/composables/useModalA11y'
 
 const props = defineProps<{
   visible: boolean
@@ -784,6 +785,13 @@ watch(
       form.domains = [createDefaultDomain()]
     }
   },
+)
+/** 弹窗可访问性（modal-a11y-shell）：Esc 只关最上层 + 焦点进/出 */
+const dialogEl = ref<HTMLElement | null>(null)
+useModalA11y(
+  () => props.visible,
+  () => emit('close'),
+  dialogEl,
 )
 </script>
 

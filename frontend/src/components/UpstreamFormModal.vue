@@ -1,6 +1,6 @@
 <template>
   <div class="modal-overlay" :style="{ display: visible ? 'flex' : 'none' }">
-    <div class="modal modal-wide" style="max-width: 800px">
+    <div ref="dialogEl" tabindex="-1" role="dialog" aria-modal="true" class="modal modal-wide" style="max-width: 800px">
       <div class="modal-header">
         <div class="ht">
           <h2>{{ copyingUpstream ? '复制上游' : editingUpstream ? '编辑上游' : '添加上游' }}</h2>
@@ -426,6 +426,7 @@ import { message } from 'ant-design-vue'
 import api from '@/api'
 import HealthCheckForm from '@/components/HealthCheckForm.vue'
 import { showOverlayModal } from '@/composables/useOverlayModal'
+import { useModalA11y } from '@/composables/useModalA11y'
 
 const props = defineProps<{
   visible: boolean
@@ -860,6 +861,10 @@ function validateForm(): boolean {
 }
 
 // ── 4.4 误关保护：× / 取消经 dirty 确认；无修改直接关闭 ──
+/** 弹窗可访问性（modal-a11y-shell）：Esc 只关最上层 + 焦点进/出 */
+const dialogEl = ref<HTMLElement | null>(null)
+useModalA11y(() => props.visible, requestClose, dialogEl)
+
 function requestClose() {
   if (!isDirty.value) {
     emit('close')
