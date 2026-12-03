@@ -9,85 +9,94 @@
         <button class="modal-close" @click="handleCancel">&times;</button>
       </div>
       <div class="modal-body">
-        <div class="form-group">
-          <label class="form-label">名称 <span class="required">*</span></label>
-          <input
-            type="text"
-            class="form-input"
-            :class="{ 'has-error': formErrors.name }"
-            v-model="form.name"
-            :disabled="!!editingCluster"
-            @blur="validateName"
-          />
-          <span class="form-error" v-if="formErrors.name">{{ formErrors.name }}</span>
-          <span class="form-hint" v-else-if="editingCluster"
-            >集群名称是固定标识，创建后不可修改；如需调整对外名称请修改『显示名称』</span
-          >
-          <span class="form-hint" v-else>小写字母、数字、中划线组成，中划线不能在首尾</span>
-        </div>
-        <div class="form-group">
-          <label class="form-label">显示名称 <span class="required">*</span></label>
-          <input
-            type="text"
-            class="form-input"
-            :class="{ 'has-error': formErrors.display_name }"
-            v-model="form.display_name"
-          />
-          <span class="form-error" v-if="formErrors.display_name">{{ formErrors.display_name }}</span>
-        </div>
-        <div class="form-group">
-          <label class="form-label">分组</label>
-          <select class="form-input" v-model="form.group_name" @change="onGroupChange">
-            <option value="">未分组</option>
-            <option v-for="g in allGroupOptions" :key="g" :value="g">{{ g }}</option>
-            <option value="__new__">新建分组...</option>
-          </select>
-          <div v-if="showNewGroupInput" class="inline-group" style="display: flex; gap: 4px; margin-top: 6px">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">名称 <span class="required">*</span></label>
             <input
-              ref="newGroupInputRef"
               type="text"
               class="form-input"
-              :class="{ 'has-error': newGroupError }"
-              v-model="newGroupName"
-              placeholder="新建分组名称"
-              @keyup.enter="addNewGroup"
-              style="flex: 1"
+              :class="{ 'has-error': formErrors.name }"
+              v-model="form.name"
+              :disabled="!!editingCluster"
+              @blur="validateName"
             />
-            <button class="btn btn-sm btn-primary" @click="addNewGroup">添加</button>
+            <span class="form-error" v-if="formErrors.name">{{ formErrors.name }}</span>
+            <span class="form-hint" v-else-if="editingCluster"
+              >集群名称是固定标识，创建后不可修改；如需调整对外名称请修改『显示名称』</span
+            >
+            <span class="form-hint" v-else>小写字母、数字、中划线组成，中划线不能在首尾</span>
           </div>
-          <span v-if="newGroupError" class="form-error" style="margin-top: 4px">{{ newGroupError }}</span>
+          <div class="form-group">
+            <label class="form-label">显示名称 <span class="required">*</span></label>
+            <input
+              type="text"
+              class="form-input"
+              :class="{ 'has-error': formErrors.display_name }"
+              v-model="form.display_name"
+            />
+            <span class="form-error" v-if="formErrors.display_name">{{ formErrors.display_name }}</span>
+          </div>
         </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">分组</label>
+            <select class="form-input" v-model="form.group_name" @change="onGroupChange">
+              <option value="">未分组</option>
+              <option v-for="g in allGroupOptions" :key="g" :value="g">{{ g }}</option>
+              <option value="__new__">新建分组...</option>
+            </select>
+            <div v-if="showNewGroupInput" class="inline-group" style="display: flex; gap: 4px; margin-top: 6px">
+              <input
+                ref="newGroupInputRef"
+                type="text"
+                class="form-input"
+                :class="{ 'has-error': newGroupError }"
+                v-model="newGroupName"
+                placeholder="新建分组名称"
+                @keyup.enter="addNewGroup"
+                style="flex: 1"
+              />
+              <button class="btn btn-sm btn-primary" @click="addNewGroup">添加</button>
+            </div>
+            <span v-if="newGroupError" class="form-error" style="margin-top: 4px">{{ newGroupError }}</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label">所属区域</label>
+            <select class="form-input" v-model="form.region_code">
+              <option value="">直连（无中继）</option>
+              <option v-for="r in regionOptions" :key="r.code" :value="r.code">{{ r.name }}（{{ r.code }}）</option>
+            </select>
+            <span v-if="regionLoadError" class="form-hint" style="color: var(--warning)"
+              >区域列表加载失败，当前仅可直连</span
+            >
+            <span v-else class="form-hint">跨中心中继：挂接区域后，该集群节点经对应路局网关执行</span>
+          </div>
+        </div>
+
+        <div class="form-row" :class="{ 'form-row--single': !editingCluster }">
+          <div class="form-group">
+            <label class="form-label">Admin Key</label>
+            <input
+              type="password"
+              class="form-input"
+              v-model="form.admin_key"
+              placeholder="Edge 节点 Admin API 密钥（编辑时留空 = 保持原值）"
+            />
+          </div>
+          <div class="form-group" v-if="editingCluster">
+            <label class="form-label">状态</label>
+            <select class="form-input" v-model="form.status">
+              <option value="1">已启用</option>
+              <option value="0">已禁用</option>
+            </select>
+            <span class="form-hint">启用后集群可被发布与连接测试</span>
+          </div>
+        </div>
+
         <div class="form-group">
           <label class="form-label">描述</label>
           <textarea class="form-input" v-model="form.description" rows="3"></textarea>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Admin Key</label>
-          <input
-            type="password"
-            class="form-input"
-            v-model="form.admin_key"
-            placeholder="Edge 节点 Admin API 密钥（编辑时留空 = 保持原值）"
-          />
-        </div>
-        <div class="form-group">
-          <label class="form-label">所属区域</label>
-          <select class="form-input" v-model="form.region_code">
-            <option value="">直连（无中继）</option>
-            <option v-for="r in regionOptions" :key="r.code" :value="r.code">{{ r.name }}（{{ r.code }}）</option>
-          </select>
-          <span v-if="regionLoadError" class="form-hint" style="color: var(--warning)"
-            >区域列表加载失败，当前仅可直连</span
-          >
-          <span v-else class="form-hint">跨中心中继：挂接区域后，该集群节点经对应路局网关执行</span>
-        </div>
-        <div class="form-group" v-if="editingCluster">
-          <label class="form-label">状态</label>
-          <select class="form-input" v-model="form.status">
-            <option value="1">已启用</option>
-            <option value="0">已禁用</option>
-          </select>
-          <span class="form-hint">启用后集群可被发布与连接测试</span>
         </div>
       </div>
       <div class="modal-footer">
@@ -421,5 +430,9 @@ textarea.form-input {
 }
 select.form-input {
   cursor: pointer;
+}
+/* 编辑态 Admin Key 与状态同行（modal-scroll-redesign ②）；新建态 Admin Key 独占整行 */
+.form-row--single {
+  grid-template-columns: 1fr;
 }
 </style>

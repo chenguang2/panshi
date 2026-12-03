@@ -1,6 +1,6 @@
 <template>
   <div class="modal-overlay" :style="{ display: visible ? 'flex' : 'none' }">
-    <div ref="dialogEl" tabindex="-1" role="dialog" aria-modal="true" class="modal modal-wide" style="max-width: 680px">
+    <div ref="dialogEl" tabindex="-1" role="dialog" aria-modal="true" class="modal modal-wide">
       <div class="modal-header">
         <div class="ht">
           <h2>生成证书</h2>
@@ -13,7 +13,7 @@
       </div>
 
       <div class="modal-body">
-        <!-- 算法选择 -->
+        <!-- 算法 + 集群（modal-scroll-redesign ③：悬挂行收敛为两栏配对） -->
         <div class="form-row">
           <div class="form-group">
             <label class="form-label">证书算法 <span class="required">*</span></label>
@@ -39,10 +39,6 @@
               </a-select-option>
             </a-select>
           </div>
-        </div>
-
-        <!-- 集群 -->
-        <div class="form-row">
           <div class="form-group">
             <label class="form-label">所属集群 <span class="required">*</span></label>
             <ClusterSelect
@@ -56,9 +52,9 @@
           </div>
         </div>
 
-        <!-- CA 选择器 -->
+        <!-- CA + 有效期（modal-scroll-redesign ③：CA 不再独占整行） -->
         <div class="form-row">
-          <div class="form-group" style="flex: 1">
+          <div class="form-group">
             <label class="form-label">签发 CA（根证书）<span class="required">*</span></label>
             <a-select
               v-model:value="form.ca_cert_id"
@@ -76,7 +72,7 @@
                 >重试</a
               >
             </div>
-            <div v-else-if="!form.cluster_id" class="form-hint">请先选择集群，将列出该集群可用的 CA 根证书</div>
+            <div v-else-if="!form.cluster_id" class="form-hint">先选集群，此处列出该集群可用 CA</div>
             <div v-else-if="filteredCaCerts.length === 0 && caCerts.length > 0" class="form-hint">
               该集群没有 {{ algorithmLabel }} 类型的 CA，<a
                 style="cursor: pointer; text-decoration: underline"
@@ -86,6 +82,20 @@
             </div>
             <div v-else-if="caCerts.length === 0" class="form-hint" style="color: var(--danger)">
               该集群没有 CA 根证书，请先在「CA 根证书」页签创建
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">有效期</label>
+            <input
+              v-model.number="form.validity_days"
+              type="number"
+              class="form-input"
+              min="1"
+              max="36500"
+              :disabled="generating"
+            />
+            <div class="form-hint">
+              天，默认 365<template v-if="validityExpiryPreview"> · 到期日约 {{ validityExpiryPreview }}</template>
             </div>
           </div>
         </div>
@@ -144,72 +154,54 @@
           </div>
         </div>
 
-        <!-- 域名 SAN -->
-        <div class="form-group">
-          <label class="form-label">域名 SAN <span class="required">*</span></label>
-          <div class="sni-tag-input" :class="{ 'has-error': errors.dns_sans }" @click="dnsInputRef?.focus()">
-            <span
-              v-for="(tag, i) in dnsTags"
-              :key="i"
-              class="sni-tag"
-              :class="{ 'sni-tag-locked': isReservedSni(tag) }"
-            >
-              <span class="sni-tag-text">{{ tag }}</span>
-              <span v-if="isReservedSni(tag)" class="sni-tag-reserved">系统保留</span>
-              <span v-else class="sni-tag-remove" @click.stop="removeDnsTag(i)">&times;</span>
-            </span>
-            <input
-              ref="dnsInputRef"
-              v-model="dnsInput"
-              type="text"
-              class="sni-input-inline"
-              placeholder="Enter 或逗号添加，支持粘贴多个"
-              :disabled="generating"
-              @keydown.enter.prevent="addDnsTag"
-              @keydown="addDnsTagOnComma"
-            />
-          </div>
-          <div v-if="errors.dns_sans" class="form-error" style="margin-top: 4px">{{ errors.dns_sans }}</div>
-          <div v-else class="form-hint">系统保留域名 {{ RESERVED_SNIS.join(', ') }} 已预置，可继续添加其他域名/IP</div>
-        </div>
-
-        <!-- IP SAN -->
-        <div class="form-group">
-          <label class="form-label">IP SAN</label>
-          <div class="sni-tag-input" :class="{ 'has-error': errors.ip_sans }" @click="ipInputRef?.focus()">
-            <span v-for="(tag, i) in ipTags" :key="i" class="sni-tag">
-              <span class="sni-tag-text">{{ tag }}</span>
-              <span class="sni-tag-remove" @click.stop="removeIpTag(i)">&times;</span>
-            </span>
-            <input
-              ref="ipInputRef"
-              v-model="ipInput"
-              type="text"
-              class="sni-input-inline"
-              placeholder="Enter 或逗号添加，支持粘贴多个"
-              :disabled="generating"
-              @keydown.enter.prevent="addIpTag"
-              @keydown="addIpTagOnComma"
-            />
-          </div>
-          <div v-if="errors.ip_sans" class="form-error" style="margin-top: 4px">{{ errors.ip_sans }}</div>
-        </div>
-
-        <!-- 其他参数 -->
+        <!-- 域名 SAN + IP SAN（modal-scroll-redesign ③：两栏配对） -->
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label">有效期</label>
-            <input
-              v-model.number="form.validity_days"
-              type="number"
-              class="form-input"
-              min="1"
-              max="36500"
-              :disabled="generating"
-            />
-            <div class="form-hint">
-              天，默认 365<template v-if="validityExpiryPreview"> · 到期日约 {{ validityExpiryPreview }}</template>
+            <label class="form-label">域名 SAN <span class="required">*</span></label>
+            <div class="sni-tag-input" :class="{ 'has-error': errors.dns_sans }" @click="dnsInputRef?.focus()">
+              <span
+                v-for="(tag, i) in dnsTags"
+                :key="i"
+                class="sni-tag"
+                :class="{ 'sni-tag-locked': isReservedSni(tag) }"
+              >
+                <span class="sni-tag-text">{{ tag }}</span>
+                <span v-if="isReservedSni(tag)" class="sni-tag-reserved">系统保留</span>
+                <span v-else class="sni-tag-remove" @click.stop="removeDnsTag(i)">&times;</span>
+              </span>
+              <input
+                ref="dnsInputRef"
+                v-model="dnsInput"
+                type="text"
+                class="sni-input-inline"
+                placeholder="Enter 或逗号添加"
+                :disabled="generating"
+                @keydown.enter.prevent="addDnsTag"
+                @keydown="addDnsTagOnComma"
+              />
             </div>
+            <div v-if="errors.dns_sans" class="form-error" style="margin-top: 4px">{{ errors.dns_sans }}</div>
+            <div v-else class="form-hint">保留域名 {{ RESERVED_SNIS.join(', ') }} 已预置</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">IP SAN</label>
+            <div class="sni-tag-input" :class="{ 'has-error': errors.ip_sans }" @click="ipInputRef?.focus()">
+              <span v-for="(tag, i) in ipTags" :key="i" class="sni-tag">
+                <span class="sni-tag-text">{{ tag }}</span>
+                <span class="sni-tag-remove" @click.stop="removeIpTag(i)">&times;</span>
+              </span>
+              <input
+                ref="ipInputRef"
+                v-model="ipInput"
+                type="text"
+                class="sni-input-inline"
+                placeholder="Enter 或逗号添加"
+                :disabled="generating"
+                @keydown.enter.prevent="addIpTag"
+                @keydown="addIpTagOnComma"
+              />
+            </div>
+            <div v-if="errors.ip_sans" class="form-error" style="margin-top: 4px">{{ errors.ip_sans }}</div>
           </div>
         </div>
 
@@ -218,6 +210,7 @@
           <div class="collapse-header" @click="advancedExpanded = !advancedExpanded">
             <span class="collapse-arrow">{{ advancedExpanded ? '▼' : '▶' }}</span>
             <span class="collapse-title">高级选项</span>
+            <span class="collapse-desc">mTLS · 客户端证书</span>
             <span class="collapse-badge" v-if="form.algorithm === 'sm2' && (mtlsEnabled || form.client_ca)"
               >已配置</span
             >
@@ -886,6 +879,12 @@ defineExpose({ loadCaCerts })
   font-size: 13px;
   font-weight: 600;
   flex: 1;
+}
+/* 折叠行内容摘要（modal-scroll-redesign ③）：未展开也知道里面有什么 */
+.collapse-desc {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-right: 10px;
 }
 .collapse-badge {
   font-size: 11px;

@@ -10,10 +10,15 @@ function src(): string {
 }
 
 describe('节点表单状态控件（B2b-1：唯一实现在共享 NodeFormModal）', () => {
-  it('表单状态为下拉框（启用/禁用），不再是勾选框', () => {
+  it('表单状态为「启用│禁用」分段选择（modal-scroll-redesign ①），不再是下拉或勾选框', () => {
     const s = readFileSync(resolve(process.cwd(), 'src/components/NodeFormModal.vue'), 'utf-8')
-    expect(s).toContain('<a-select-option :value="1">启用</a-select-option>')
-    expect(s).toContain('<a-select-option :value="0">禁用</a-select-option>')
+    // 二值字段分段选择：两个按钮 + 数值语义 1/0 不变
+    expect(s).toContain('node-form-status')
+    expect(s).toContain(':aria-pressed="form.status === 1"')
+    expect(s).toContain(':aria-pressed="form.status === 0"')
+    expect(s).toContain('setStatus(1)')
+    expect(s).toContain('setStatus(0)')
+    expect(s).not.toContain('<a-select-option :value="1">启用</a-select-option>')
     expect(s).not.toMatch(/type="checkbox"/)
     // 页面不再自持表单模型（statusCheck 已退场）
     expect(src()).not.toContain('statusCheck')

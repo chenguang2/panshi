@@ -269,7 +269,8 @@ describe('SslGenerateDialog CA 提示与校验一致（ssl-ux-review-fixes 组 1
   it('1.1 未选集群打开：灰色提示，无红色「没有 CA」误报', async () => {
     const w = await mountOpened()
     const body = w.find('.modal-body').text()
-    expect(body).toContain('请先选择集群，将列出该集群可用的 CA 根证书')
+    // modal-scroll-redesign ③：CA 提示压单行（与签发 CA│有效期配对同行）
+    expect(body).toContain('先选集群，此处列出该集群可用 CA')
     expect(body).not.toContain('该集群没有 CA 根证书')
   })
 
@@ -343,21 +344,22 @@ describe('SslGenerateDialog 信息架构重排（ssl-ux-review-fixes 11.1）', (
 
   const visibleLabels = (w: any) => w.findAll('.form-label').map((l: any) => l.text().replace(/\*|\s+/g, ''))
 
-  it('字段顺序：签发（算法/集群/CA）→ 主体（名称/CN/O/OU）→ 覆盖范围（SAN/有效期收尾主区）', async () => {
+  it('字段顺序：签发（算法/集群、CA│有效期）→ 主体（名称/CN/O/OU）→ 覆盖范围（双 SAN 收尾）', async () => {
     const w = await mountOpened()
     const labels = visibleLabels(w)
     const idx = (name: string) => labels.findIndex((l: string) => l.includes(name))
+    // modal-scroll-redesign ③：有效期上移与签发 CA 同行（CA 不再独占整行），双 SAN 配对收尾
     const order = [
       '证书算法',
       '所属集群',
       '签发CA',
+      '有效期',
       '证书名称',
       '通用名称CN',
       '组织(O)',
       '组织单位(OU)',
       '域名SAN',
       'IPSAN',
-      '有效期',
     ]
     const idxs = order.map(idx)
     expect(

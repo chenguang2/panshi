@@ -118,8 +118,10 @@ describe('NodeFormModal 字段与形态', () => {
     expect(wrapper.find('.node-form-ssh-port input').exists()).toBe(true)
     expect(wrapper.find('.node-form-openresty-path').exists()).toBe(true)
     expect(wrapper.find('.node-form-edge-path').exists()).toBe(true)
-    // 状态 = 启用/禁用下拉（节点语境措辞）
-    expect(wrapper.find('.node-form-status').text()).toBe('启用')
+    // 状态 = 启用/禁用分段选择（modal-scroll-redesign ①，下拉已退役）
+    const seg = wrapper.find('.node-form-status')
+    expect(seg.findAll('button').map((b) => b.text())).toEqual(['启用', '禁用'])
+    expect(seg.find('button.on').text()).toBe('启用')
     expect(wrapper.text()).toContain('禁用的节点不进入中继网关流量白名单')
     wrapper.unmount()
   })
