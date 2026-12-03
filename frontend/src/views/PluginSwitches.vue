@@ -182,7 +182,7 @@
 
     <!-- Page Confirm Modal（批量操作闸门） -->
     <div class="modal-overlay" :style="{ display: confirmBox.visible ? 'flex' : 'none' }">
-      <div class="modal" style="max-width: 440px">
+      <div ref="confirmEl" tabindex="-1" role="dialog" aria-modal="true" class="modal" style="max-width: 440px">
         <div class="modal-header">
           <h2>{{ confirmBox.title }}</h2>
           <button class="modal-close" @click="confirmBox.visible = false">&times;</button>
@@ -199,7 +199,7 @@
 
     <!-- Leave Guard Modal（三动作：取消 / 离开 / 保存并离开） -->
     <div class="modal-overlay" :style="{ display: guardVisible ? 'flex' : 'none' }">
-      <div class="modal" style="max-width: 460px">
+      <div ref="guardEl" tabindex="-1" role="dialog" aria-modal="true" class="modal" style="max-width: 460px">
         <div class="modal-header">
           <h2>确认离开</h2>
           <button class="modal-close" @click="resolveGuard(false)">&times;</button>
@@ -219,7 +219,7 @@
 
     <!-- Reference Warning Modal（仅警告场景使用；保存成功为 toast） -->
     <div class="modal-overlay" :style="{ display: infoModal.visible ? 'flex' : 'none' }">
-      <div class="modal" style="max-width: 520px">
+      <div ref="infoEl" tabindex="-1" role="dialog" aria-modal="true" class="modal" style="max-width: 520px">
         <div class="modal-header">
           <h2>{{ infoModal.title }}</h2>
           <button class="modal-close" @click="infoModal.visible = false">&times;</button>
@@ -259,6 +259,7 @@ import StrokeIcon from '@/components/StrokeIcon.vue'
 import SearchInput from '@/components/SearchInput.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useRouter } from 'vue-router'
+import { useModalA11y } from '@/composables/useModalA11y'
 
 interface RefCounts {
   routes: number
@@ -625,6 +626,30 @@ const headerStatItems = computed(() => [
     label: '处引用',
   },
 ])
+
+/** 弹窗可访问性（modal-a11y-shell 批次 2）：Esc 只关最上层 + 焦点进/出 */
+const confirmEl = ref<HTMLElement | null>(null)
+useModalA11y(
+  () => confirmBox.visible,
+  () => {
+    confirmBox.visible = false
+  },
+  confirmEl,
+)
+const guardEl = ref<HTMLElement | null>(null)
+useModalA11y(
+  () => guardVisible.value,
+  () => resolveGuard(false),
+  guardEl,
+)
+const infoEl = ref<HTMLElement | null>(null)
+useModalA11y(
+  () => infoModal.visible,
+  () => {
+    infoModal.visible = false
+  },
+  infoEl,
+)
 </script>
 
 <style scoped>

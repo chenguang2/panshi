@@ -344,7 +344,7 @@
 
     <!-- Detail Modal -->
     <div class="modal-overlay" :style="{ display: detailModalVisible ? 'flex' : 'none' }">
-      <div class="modal modal-wide">
+      <div ref="detailEl" tabindex="-1" role="dialog" aria-modal="true" class="modal modal-wide">
         <div class="modal-header">
           <h2>{{ detailTitle }}</h2>
           <button class="modal-close" @click="detailModalVisible = false">&times;</button>
@@ -548,6 +548,7 @@ import { isStructuredSseEvent } from '@/utils/sse'
 
 import { useRoute } from 'vue-router'
 import SearchInput from '@/components/SearchInput.vue'
+import { useModalA11y } from '@/composables/useModalA11y'
 
 const route = useRoute()
 const featuresStore = useFeaturesStore()
@@ -1736,6 +1737,16 @@ function onEdgePackRebase(e: Event) {
 
 // 视图模式供测试/调试显式钉位（contract 10.2：组件测试用 vm.viewMode='flat' 钉平铺场景）
 defineExpose({ viewMode })
+
+/** 弹窗可访问性（modal-a11y-shell 批次 2）：Esc 只关最上层 + 焦点进/出 */
+const detailEl = ref<HTMLElement | null>(null)
+useModalA11y(
+  () => detailModalVisible.value,
+  () => {
+    detailModalVisible.value = false
+  },
+  detailEl,
+)
 </script>
 
 <style scoped>

@@ -208,7 +208,7 @@
     <!-- 归档清理弹窗（modal-universal-redesign：标准四件套壳归一，旧 card 结构退役；
          危险确认形态 = footer 左侧 danger 说明 + 红实底主钮） -->
     <div v-if="archiveOpen" class="modal-overlay" @click.self="archiveOpen = false">
-      <div class="modal m-sm">
+      <div ref="archiveEl" tabindex="-1" role="dialog" aria-modal="true" class="modal m-sm">
         <div class="modal-header">
           <div class="ht">
             <h2>归档清理审计日志</h2>
@@ -293,6 +293,7 @@ import {
   auditVerbLabel,
 } from '@/config/auditResourceRoutes'
 import SearchInput from '@/components/SearchInput.vue'
+import { useModalA11y } from '@/composables/useModalA11y'
 
 const rows = ref<AuditLogItem[]>([])
 const loading = ref(false)
@@ -682,6 +683,16 @@ onMounted(async () => {
   await loadMeta()
   await Promise.all([reload(1), loadActionCounts()])
 })
+
+/** 弹窗可访问性（modal-a11y-shell 批次 2）：Esc 只关最上层 + 焦点进/出 */
+const archiveEl = ref<HTMLElement | null>(null)
+useModalA11y(
+  () => archiveOpen.value,
+  () => {
+    archiveOpen.value = false
+  },
+  archiveEl,
+)
 </script>
 
 <style scoped>

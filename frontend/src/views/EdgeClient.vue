@@ -931,7 +931,7 @@
 
     <!-- 上游 Modal -->
     <div class="modal-overlay" :style="{ display: upstreamModalVisible ? 'flex' : 'none' }">
-      <div class="modal">
+      <div ref="upstreamModalEl" tabindex="-1" role="dialog" aria-modal="true" class="modal">
         <div class="modal-header">
           <h2>{{ upstreamModalMode === 'create' ? '添加上游' : '编辑上游' }}</h2>
           <button class="modal-close" @click="upstreamModalVisible = false">&times;</button>
@@ -1014,7 +1014,7 @@
 
     <!-- 路由 Modal -->
     <div class="modal-overlay" :style="{ display: routeModalVisible ? 'flex' : 'none' }">
-      <div class="modal modal-wide">
+      <div ref="routeModalEl" tabindex="-1" role="dialog" aria-modal="true" class="modal modal-wide">
         <div class="modal-header">
           <h2>{{ routeModalMode === 'create' ? '添加路由' : '编辑路由' }}</h2>
           <button class="modal-close" @click="routeModalVisible = false">&times;</button>
@@ -1188,7 +1188,7 @@
 
     <!-- JSON 数据 Modal -->
     <div class="modal-overlay" :style="{ display: jsonModalVisible ? 'flex' : 'none' }">
-      <div class="modal modal-wide">
+      <div ref="jsonModalEl" tabindex="-1" role="dialog" aria-modal="true" class="modal modal-wide">
         <div class="modal-header">
           <h2>JSON 数据</h2>
           <button class="modal-close" @click="jsonModalVisible = false">&times;</button>
@@ -1204,7 +1204,7 @@
 
     <!-- 四层代理 添加/编辑 Modal（直连写节点：PUT 为全量替换，故编辑以原对象为基底合并） -->
     <div class="modal-overlay" :style="{ display: streamRouteModalVisible ? 'flex' : 'none' }">
-      <div class="modal">
+      <div ref="streamRouteModalEl" tabindex="-1" role="dialog" aria-modal="true" class="modal">
         <div class="modal-header">
           <h2>{{ streamRouteTitle }}</h2>
           <button class="modal-close" @click="streamRouteModalVisible = false">&times;</button>
@@ -1333,7 +1333,7 @@
 
     <!-- 全局规则 Modal -->
     <div class="modal-overlay" :style="{ display: globalRuleModalVisible ? 'flex' : 'none' }">
-      <div class="modal modal-wide">
+      <div ref="globalRuleModalEl" tabindex="-1" role="dialog" aria-modal="true" class="modal modal-wide">
         <div class="modal-header">
           <h2>{{ globalRuleModalMode === 'create' ? '添加全局规则' : '编辑全局规则' }}</h2>
           <button class="modal-close" @click="globalRuleModalVisible = false">&times;</button>
@@ -1389,7 +1389,7 @@
 
     <!-- 插件组 Modal -->
     <div class="modal-overlay" :style="{ display: pluginConfigModalVisible ? 'flex' : 'none' }">
-      <div class="modal modal-wide">
+      <div ref="pluginConfigModalEl" tabindex="-1" role="dialog" aria-modal="true" class="modal modal-wide">
         <div class="modal-header">
           <h2>{{ pluginConfigModalMode === 'create' ? '添加插件组' : '编辑插件组' }}</h2>
           <button class="modal-close" @click="pluginConfigModalVisible = false">&times;</button>
@@ -1445,7 +1445,7 @@
 
     <!-- 插件元数据 Modal -->
     <div class="modal-overlay" :style="{ display: pluginMetadataModalVisible ? 'flex' : 'none' }">
-      <div class="modal modal-wide">
+      <div ref="pluginMetadataModalEl" tabindex="-1" role="dialog" aria-modal="true" class="modal modal-wide">
         <div class="modal-header">
           <h2>{{ pluginMetadataModalMode === 'create' ? '添加插件元数据' : '编辑插件元数据' }}</h2>
           <button class="modal-close" @click="pluginMetadataModalVisible = false">&times;</button>
@@ -1538,6 +1538,7 @@ import {
   sslColumns,
 } from '@/utils/edgeColumns'
 import SearchInput from '@/components/SearchInput.vue'
+import { useModalA11y } from '@/composables/useModalA11y'
 
 const bannerDismissed = ref(false)
 
@@ -2915,6 +2916,64 @@ watch(selectedClusterId, async (newClusterId, oldClusterId) => {
 watch(selectedNode, async (_newNode) => {
   // 不再自动调用查询，用户点击「查询」按钮才加载
 })
+
+/** 弹窗可访问性（modal-a11y-shell 批次 2）：Esc 只关最上层 + 焦点进/出 */
+const upstreamModalEl = ref<HTMLElement | null>(null)
+useModalA11y(
+  () => upstreamModalVisible.value,
+  () => {
+    upstreamModalVisible.value = false
+  },
+  upstreamModalEl,
+)
+const routeModalEl = ref<HTMLElement | null>(null)
+useModalA11y(
+  () => routeModalVisible.value,
+  () => {
+    routeModalVisible.value = false
+  },
+  routeModalEl,
+)
+const jsonModalEl = ref<HTMLElement | null>(null)
+useModalA11y(
+  () => jsonModalVisible.value,
+  () => {
+    jsonModalVisible.value = false
+  },
+  jsonModalEl,
+)
+const streamRouteModalEl = ref<HTMLElement | null>(null)
+useModalA11y(
+  () => streamRouteModalVisible.value,
+  () => {
+    streamRouteModalVisible.value = false
+  },
+  streamRouteModalEl,
+)
+const globalRuleModalEl = ref<HTMLElement | null>(null)
+useModalA11y(
+  () => globalRuleModalVisible.value,
+  () => {
+    globalRuleModalVisible.value = false
+  },
+  globalRuleModalEl,
+)
+const pluginConfigModalEl = ref<HTMLElement | null>(null)
+useModalA11y(
+  () => pluginConfigModalVisible.value,
+  () => {
+    pluginConfigModalVisible.value = false
+  },
+  pluginConfigModalEl,
+)
+const pluginMetadataModalEl = ref<HTMLElement | null>(null)
+useModalA11y(
+  () => pluginMetadataModalVisible.value,
+  () => {
+    pluginMetadataModalVisible.value = false
+  },
+  pluginMetadataModalEl,
+)
 </script>
 
 <style scoped>

@@ -391,7 +391,7 @@
 
     <!-- 新建 / 编辑弹窗（视图级内联弹窗，约定 #25） -->
     <div v-if="modal.open" class="modal-overlay" @click.self="closeModal">
-      <div class="modal">
+      <div ref="formModalEl" tabindex="-1" role="dialog" aria-modal="true" class="modal">
         <div class="modal-header">
           <div class="ht">
             <h2>{{ modal.editing ? '编辑区域' : '新建区域' }}</h2>
@@ -582,7 +582,7 @@
 
     <!-- 体检结果弹窗（单区域 / 全量共用，按区域分组；分段逐条 + 节点明细 + 可复制） -->
     <div v-if="resultModal.open" class="modal-overlay" @click.self="closeResultModal">
-      <div class="modal modal-wide">
+      <div ref="resultEl" tabindex="-1" role="dialog" aria-modal="true" class="modal modal-wide">
         <div class="modal-header">
           <h2>{{ resultModal.title }}</h2>
           <button class="modal-close" @click="closeResultModal">&times;</button>
@@ -624,7 +624,7 @@
     <!-- 配置预览（只读）：展示将写入网关机的文件内容，可复制；ansible 不可用时据此手工配置 -->
     <!-- 查看凭据弹窗（口令单查入口；后端已记录 view_credential 审计） -->
     <div v-if="credModal.open" class="modal-overlay" @click.self="credModal.open = false">
-      <div class="modal cred-modal">
+      <div ref="credEl" tabindex="-1" role="dialog" aria-modal="true" class="modal cred-modal">
         <div class="modal-header">
           <div class="ht">
             <h2>查看凭据 — {{ credModal.regionName }}</h2>
@@ -656,7 +656,7 @@
     </div>
 
     <div v-if="configModal.open" class="modal-overlay" @click.self="configModal.open = false">
-      <div class="modal modal-wide">
+      <div ref="configEl" tabindex="-1" role="dialog" aria-modal="true" class="modal modal-wide">
         <div class="modal-header">
           <div class="ht">
             <h2>配置预览 · {{ configModal.regionName }}</h2>
@@ -699,7 +699,7 @@
 
     <!-- 配置网关 sshd 跳板转发（需 root；凭据仅本次使用，不保存） -->
     <div v-if="sshdModal.open" class="modal-overlay" @click.self="closeSshdSetup">
-      <div class="modal">
+      <div ref="sshdEl" tabindex="-1" role="dialog" aria-modal="true" class="modal">
         <div class="modal-header">
           <div class="ht">
             <h2>配置跳板转发 · {{ sshdModal.record?.name }}</h2>
@@ -872,6 +872,7 @@ import { getApiErrorMessage } from '@/utils/error'
 import { formatDateTime } from '@/utils/format'
 // 执行类动作名三态单点（relay-action-label）：抽屉标题/终态高亮/成功失败提示统一取名
 import { relayActionName, type RelayExecKind } from '@/utils/relayActions'
+import { useModalA11y } from '@/composables/useModalA11y'
 
 const CODE_PATTERN = /^[a-z][a-z0-9-]{1,31}$/
 // 与后端 schemas/relay.py 同规则的格式硬校验（前端 inline + 后端 400/422 双层）
@@ -2250,6 +2251,30 @@ onUnmounted(() => {
   stopElapsedTimer()
   installStream.cancel()
 })
+
+/** 弹窗可访问性（modal-a11y-shell 批次 2）：Esc 只关最上层 + 焦点进/出 */
+const formModalEl = ref<HTMLElement | null>(null)
+useModalA11y(() => modal.open, closeModal, formModalEl)
+const resultEl = ref<HTMLElement | null>(null)
+useModalA11y(() => resultModal.open, closeResultModal, resultEl)
+const credEl = ref<HTMLElement | null>(null)
+useModalA11y(
+  () => credModal.open,
+  () => {
+    credModal.open = false
+  },
+  credEl,
+)
+const configEl = ref<HTMLElement | null>(null)
+useModalA11y(
+  () => configModal.open,
+  () => {
+    configModal.open = false
+  },
+  configEl,
+)
+const sshdEl = ref<HTMLElement | null>(null)
+useModalA11y(() => sshdModal.open, closeSshdSetup, sshdEl)
 </script>
 
 <style scoped>

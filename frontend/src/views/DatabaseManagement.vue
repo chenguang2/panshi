@@ -187,7 +187,7 @@
 
     <!-- 连接编辑 Modal（新增/编辑 4.3） -->
     <div class="modal-overlay" :style="{ display: connModal.open ? 'flex' : 'none' }">
-      <div class="modal">
+      <div ref="connEl" tabindex="-1" role="dialog" aria-modal="true" class="modal">
         <div class="modal-header">
           <h2>{{ connModal.editing ? '编辑连接' : '新建连接' }}</h2>
           <button class="modal-close" @click="connModal.open = false">&times;</button>
@@ -318,6 +318,7 @@ import {
 import { useAuthStore } from '@/stores/auth'
 import { useFeaturesStore } from '@/stores/features'
 import type { DbConnection, DbStatus } from '@/types/database'
+import { useModalA11y } from '@/composables/useModalA11y'
 
 const status = ref<DbStatus | null>(null)
 const connections = ref<DbConnection[]>([])
@@ -642,6 +643,16 @@ defineExpose({
   handleSwitch,
   handleDelete,
 })
+
+/** 弹窗可访问性（modal-a11y-shell 批次 2）：Esc 只关最上层 + 焦点进/出 */
+const connEl = ref<HTMLElement | null>(null)
+useModalA11y(
+  () => connModal.open,
+  () => {
+    connModal.open = false
+  },
+  connEl,
+)
 </script>
 
 <style scoped>
