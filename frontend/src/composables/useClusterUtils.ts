@@ -843,7 +843,7 @@ export function showBatchStatusModal(title: string, items: BatchStatusItem[]) {
   renderModal()
 }
 
-interface PublishResultData {
+export interface PublishResultData {
   status?: string
   message?: string
   version?: number
@@ -862,7 +862,7 @@ interface PublishResultData {
   [key: string]: unknown
 }
 
-interface PublishOptions {
+export interface PublishOptions {
   title: string
   apiEndpoint: string
   nodeIds: number[]
