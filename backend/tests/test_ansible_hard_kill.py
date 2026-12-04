@@ -84,14 +84,12 @@ class TestHardKillRealProcess:
             cmdline = open(f"/proc/{target.pid}/cmdline", "rb").read()
             assert b"ansible-playbook" in cmdline and token.encode() in cmdline
 
-            started = time.time()
             pids = ansible_service.hard_kill_ansible_playbook(token)
-            elapsed = time.time() - started
 
             assert target.pid in pids, f"命中进程应含目标 pid，实际 {pids}"
+            # 因果断言替代墙钟上界（AGENTS #98）：被杀目标必须在 5s 内退出
             target.wait(timeout=5)
             assert target.poll() is not None, "目标 playbook 必须被杀掉"
-            assert elapsed < 6, f"硬杀不应长时间阻塞（实际 {elapsed:.1f}s）"
 
             assert control.poll() is None, (
                 f"不同 token 的同型进程 {control.pid} 被误杀（pid 列表 {pids}）"

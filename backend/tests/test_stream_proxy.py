@@ -327,7 +327,7 @@ class TestStreamProxyPublishProtocol:
 
     def test_edge_protocol_maps_tls_to_tcp(self):
         """scheme='tls' must publish top-level protocol='TCP' (Edge enum only accepts TCP/UDP)."""
-        from app.api.v1.cluster_stream_proxies import _edge_protocol
+        from app.services.publish_preview import edge_protocol as _edge_protocol
         assert _edge_protocol("tcp") == "TCP"
         assert _edge_protocol("udp") == "UDP"
         assert _edge_protocol("tls") == "TCP", "TLS must be published as TCP at protocol level"
@@ -335,7 +335,7 @@ class TestStreamProxyPublishProtocol:
 
     def test_edge_protocol_unknown_scheme_falls_back_to_tcp(self):
         """Any unknown scheme (e.g. legacy tcp_udp) must not produce an invalid Edge enum value."""
-        from app.api.v1.cluster_stream_proxies import _edge_protocol
+        from app.services.publish_preview import edge_protocol as _edge_protocol
         assert _edge_protocol("tcp_udp") == "TCP"
 
 

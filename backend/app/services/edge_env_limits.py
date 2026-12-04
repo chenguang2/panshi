@@ -27,10 +27,6 @@ _RE_KEY = re.compile(r"^(?P<indent>\s*)(?P<key>client_max_body_size)\s*:\s*(?P<v
 _RE_SIZE = re.compile(r"^(?P<num>\d+)\s*(?P<unit>[kKmMgG])?$")
 
 
-def _strip_comment(line: str) -> str:
-    return line.split("#", 1)[0]
-
-
 def _indent_of(line: str) -> int:
     return len(line) - len(line.lstrip(" "))
 

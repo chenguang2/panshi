@@ -1148,9 +1148,6 @@ NGINX_CMD_MAP = {
     "check": "nginx_check",
 }
 
-# Reverse mapping for display
-NGINX_CMD_LABEL = {v: k for k, v in NGINX_CMD_MAP.items()}
-
 
 _SENTINEL = object()
 # 日志行数上限的单一事实源在 task_log_store（D10），此处按原名复用，

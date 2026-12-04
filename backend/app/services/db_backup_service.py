@@ -711,12 +711,6 @@ async def resolve_source_name(
     return source
 
 
-def sqlite_applicable() -> bool:
-    cfg = db_config.load_config()
-    conns, _ = collect_sqlite_connections(cfg)
-    return len(conns) > 0
-
-
 # ── 备份编排 ────────────────────────────────────────────────────────────────
 
 

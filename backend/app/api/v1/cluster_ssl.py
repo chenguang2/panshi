@@ -3,6 +3,8 @@
 import asyncio
 import json
 import logging
+
+logger = logging.getLogger(__name__)
 import uuid
 from typing import Optional
 from datetime import date
@@ -464,25 +466,41 @@ async def publish_ssl_certificate(
     # 否则 nginx 只下发 server 证书，浏览器无法构建信任链（域名/IP 访问均报警）。
     # 拼接仅用于发布（publish_to_nodes），不写入版本历史，避免回滚污染数据库 cert 字段。
     # → 放在 post_version_hook 中执行，确保版本快照使用拼接前的原始证书内容。
+    ca_check_skipped = False
+
     async def _apply_cert_chain():
         if cert.ca_cert_id:
             ca_record = await db.get(SslCertificate, cert.ca_cert_id)
             if ca_record and ca_record.cert:
                 from app.services.cert_generator import get_cert_expiry, detect_openssl
+                nonlocal ca_check_skipped
+                expired = False
+                # try 只包 openssl 探测：探测失败=跳过检查（记警告），
+                # CA 过期判定必须在 try 外，否则 400 会被 except 吞掉（历史缺陷 F1）。
                 try:
-                    # openssl 子进程探测/过期检查卸载到线程，避免阻塞事件循环
                     openssl_info = await asyncio.to_thread(detect_openssl)
-                    if openssl_info["path"] and ca_record.cert:
-                        if await asyncio.to_thread(get_cert_expiry, openssl_info["path"], ca_record.cert) < date.today():
-                            raise HTTPException(status_code=400, detail="签发该证书的 CA 已过期，无法发布")
                 except Exception:
-                    pass
+                    openssl_info = {"path": None}
+                    logger.warning("CA 过期检查已跳过（openssl 探测失败）", exc_info=True)
+                if not openssl_info.get("path"):
+                    ca_check_skipped = True
+                    logger.warning("CA 过期检查已跳过（服务器未安装 openssl）")
+                elif ca_record.cert:
+                    try:
+                        expired = await asyncio.to_thread(
+                            get_cert_expiry, openssl_info["path"], ca_record.cert
+                        ) < date.today()
+                    except Exception:
+                        ca_check_skipped = True
+                        logger.warning("CA 过期检查已跳过（证书有效期解析失败）", exc_info=True)
+                if expired:
+                    raise HTTPException(status_code=400, detail="签发该证书的 CA 已过期，无法发布")
                 server_pem = (cert.cert or "").strip()
                 ca_pem = (ca_record.cert or "").strip()
                 if server_pem and ca_pem and server_pem != ca_pem:
                     config_data["cert"] = server_pem + "\n" + ca_pem
 
-    return await edge_sync.publish_resource(
+    response = await edge_sync.publish_resource(
         db, cluster_id=cluster_id, resource=cert, resource_type="ssl",
         config_data=config_data, edge_data=edge_data,
         publish_fn=lambda client: client.api("ssl", "update", cert.edge_uuid, config_data),
@@ -493,6 +511,12 @@ async def publish_ssl_certificate(
         prefer_display_name=True,
         post_version_hook=_apply_cert_chain,
     )
+    if ca_check_skipped:
+        # 附加字段（不改变既有键）；前端忽略未知键即兼容
+        response.setdefault("warnings", []).append(
+            "CA 过期检查已跳过（服务器 openssl 不可用），请人工确认 CA 有效期",
+        )
+    return response
 
 
 @router.post("/{cert_id}/rollback/{version}")
@@ -729,7 +753,7 @@ async def _generate_local(
     if is_sm2 and req.generate_client_certs:
         cn_client = f"{req.common_name}-client"
         # 同型阻塞：客户端双证书也是 7 次串行 openssl 子进程，一并卸载
-        client_result, client_logs = await asyncio.to_thread(
+        client_result, _client_logs = await asyncio.to_thread(
             _generate_client_dual_certs,
             provider, cn_client, raw_dns, raw_ip,
             req.validity_days, ca_cert_pem, ca_key_pem,

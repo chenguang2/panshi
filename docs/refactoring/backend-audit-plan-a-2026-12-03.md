@@ -174,3 +174,34 @@
 1. 等 §5 三个决策点批准（D1/D2/D3）。
 2. 按 §4 批次出 openspec 变更（`proposal/design/tasks`，`skip_specs: true`；B4 若走契约变更则不 skip）。
 3. 按 TDD 落 B1→B2→B3（每批独立提交 + 独立取证）。
+
+---
+
+## 8. 实施结果（2026-12-04，openspec `backend-refactor-plan-a`）
+
+| 批次 | 内容 | 状态 |
+|---|---|---|
+| **B1** | 17 项死代码删除（含 2 处死 import；另发现 `_task_procs` V3 反向索引从未接线、只有死包装读写，一并删除）；4 处 best-effort `except` 补日志；`_node_route_fields` 迁 `services/relay_registry.node_route_fields` | ✅ |
+| **B2** | `app/schemas/_common.py::serialize_utc_datetime` 单一事实源，11 处 `convert_datetime` 全部改引用；新增守卫 `tests/test_schema_datetime_serialization.py`（8 例，含「禁自写 isoformat」「必须接入单点」源码断言）；`edge_sync.restore_stream_proxy_common` 抽出 DNS/四层公共恢复前缀（D3 语义不变） | ✅ |
+| **B3** | **F1**：`try` 只包 openssl 探测，CA 过期 `HTTPException(400)` 穿透；探测失败/无 openssl/解析失败 → `logger.warning` + 响应可选 `warnings`（D1-B）。RED 证据：临时回退 `cluster_ssl.py` → 新用例 2 failed；恢复 → 2 passed。**F4**：网关清单渲染失败 `logger.warning(exc_info=True)`（未加响应字段，可观测由既有 `GET /relay/gateways/inventory-status` 承担） | ✅ |
+| **B4** | F2/D2-A：`schemas/user.py` 经同一 helper 自动补 `Z`（与其余 10 处一致） | ✅ |
+| **B5** | `test_metrics_api` 事件循环纯度改确定性判据（慢查询未 release 时 `/health` 已返回）；`test_ansible_hard_kill` 去墙钟上界，保留 5s 退出因果断言 | ✅ |
+
+**验证证据**
+
+| 项 | 结果 |
+|---|---|
+| 定向回归（`migration/backup/inventory/status_counts/preview/install/nodes/clickhouse/edge_env/relay`） | 1112 passed |
+| `ssl or relay` 域 | 473 passed |
+| `schema or users or auth …` 域 | 218 passed |
+| 新增守卫 `test_schema_datetime_serialization` / `test_ssl_ca_expiry_guard` | 8 passed / 2 passed |
+| PG 方言冒烟（`PG_DSN` + `TEST_DB_BACKEND=pg`） | 12 passed |
+| `uv run vulture app --min-confidence 80` | 3 条（`flush_context`/`instances`/`connection_record`，均为 SQLAlchemy 事件签名已知误报） |
+| 全量 `uv run pytest -q` 第 1 次 | 3323 passed, **2 failed**（`route/upstream publish_status` 两条 pending 推导用例） |
+| 全量第 2 次（同代码、`--tb=short` 全量日志） | **3325 passed, 11 skipped, 0 failed（13:57）** |
+| 失败两条隔离复跑（5 次，含 4 核 CPU 满载） | 每次 31 passed |
+
+**结论**：第 1 次的两条失败属**顺序敏感波动**（同代码复跑全绿、隔离+满载全绿），按 AGENTS #58 判据定性为 flake；已记录观察，不属本批回归。若后续再复现，按「会话内数据串扰 / pending 推导时间戳边界」方向单独立项。
+
+**F 项收口**：F1 ✅ 修复（含守卫）；F2 ✅（B4）；F3 ✅（单点 + 守卫）；F4 ✅（日志；响应字段有意不加）；F5 ✅；F6 ✅；F7 ✅；F8 ✅；F9 ✅；F10 ✅（17 项）。
+

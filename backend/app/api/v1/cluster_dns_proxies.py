@@ -28,7 +28,6 @@ from app.api.v1.cluster_stream_proxies import (
     _build_publish_map,
     _get_proxy_or_404,
     _delete_proxy_versions,
-    _edge_protocol,
     ALLOWED_SEARCH_FIELDS,
     ALLOWED_SORT_FIELDS,
 )
@@ -263,15 +262,8 @@ async def rollback_dns_proxy(
     db: AsyncSession = Depends(get_db),
 ):
     async def _restore(_db, proxy, cfg):
-        for key in ("name", "load_balance", "scheme", "remote_addr", "sni", "status"):
-            if key in cfg:
-                setattr(proxy, key, cfg[key])
-        if "targets" in cfg:
-            proxy.targets = json.dumps(cfg["targets"]) if isinstance(cfg["targets"], list) else cfg["targets"]
-        if "timeout" in cfg:
-            proxy.timeout = json.dumps(cfg["timeout"]) if isinstance(cfg["timeout"], dict) else cfg["timeout"]
-        if "keepalive_pool" in cfg:
-            proxy.keepalive_pool = json.dumps(cfg["keepalive_pool"]) if isinstance(cfg["keepalive_pool"], dict) else cfg["keepalive_pool"]
+        # 公共列（name/load_balance/.../keepalive_pool）恢复语义单一事实源
+        edge_sync.restore_stream_proxy_common(proxy, cfg)
         # 2026-10-26 修复：DNS 代理回滚全量恢复——dns_config（域名映射，本页面核心内容）
         # 与 checks（健康检查）此前不在白名单，回滚后仍是最新内容，发布推的即「最新版本」。
         # 快照含两列（StreamProxyResponse 全量序列化）；四层代理端点的部分恢复语义（已批 D3）不受影响。

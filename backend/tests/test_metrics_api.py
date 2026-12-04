@@ -102,7 +102,6 @@ class TestMetricsAPINonBlocking:
 
         client = async_authed_client
         with patch("app.services.metrics_service.execute_query", side_effect=slow_query):
-            t0 = time.perf_counter()
             summary_task = asyncio.create_task(client.get("/api/v1/metrics/summary"))
             # 异步轮询等 summary 进入慢查询（不能阻塞等待，否则任务无法启动）
             enter_deadline = time.perf_counter() + 3.0
@@ -111,13 +110,15 @@ class TestMetricsAPINonBlocking:
                     raise AssertionError("summary 未进入查询")
                 await asyncio.sleep(0.01)
             resp_health = await client.get("/health")
-            health_elapsed = time.perf_counter() - t0
+            # 确定性判据（AGENTS #98：禁用墙钟断言）：慢查询仍阻塞在 release 上时
+            # /health 已返回 = 事件循环未被占用。若实现同步阻塞，/health 会一直挂到
+            # release.set() 之后，该断言必然失败——与机器快慢无关。
+            health_returned_before_release = not release.is_set()
             release.set()
             resp_summary = await summary_task
 
         assert resp_health.status_code == 200
         assert resp_summary.status_code == 200
-        # /health 与 CH 无关；若事件循环被同步 CH 查询卡住，此处会接近 3s
-        assert health_elapsed < 1.0, (
-            f"/health 耗时 {health_elapsed:.2f}s —— 事件循环被同步 CH 查询阻塞"
+        assert health_returned_before_release, (
+            "/health 直到慢查询 release 之后才返回 —— 事件循环被同步 CH 查询阻塞"
         )

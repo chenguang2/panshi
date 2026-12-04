@@ -536,9 +536,6 @@ async def delete_stream_proxies_batch(
     return {"message": "四层代理批量删除完成", "results": results}
 
 
-# batch2 依赖反转：protocol 映射单点移入 publish_preview（api 侧反向引用）
-from app.services.publish_preview import edge_protocol as _edge_protocol  # noqa: E402
-
 
 @router.post("/{cluster_id}/stream-proxies/{proxy_id}/publish")
 async def publish_stream_proxy(
@@ -589,15 +586,8 @@ async def rollback_stream_proxy(
     db: AsyncSession = Depends(get_db),
 ):
     async def _restore(_db, proxy, cfg):
-        for key in ("name", "load_balance", "scheme", "remote_addr", "sni", "status"):
-            if key in cfg:
-                setattr(proxy, key, cfg[key])
-        if "targets" in cfg:
-            proxy.targets = json.dumps(cfg["targets"]) if isinstance(cfg["targets"], list) else cfg["targets"]
-        if "timeout" in cfg:
-            proxy.timeout = json.dumps(cfg["timeout"]) if isinstance(cfg["timeout"], dict) else cfg["timeout"]
-        if "keepalive_pool" in cfg:
-            proxy.keepalive_pool = json.dumps(cfg["keepalive_pool"]) if isinstance(cfg["keepalive_pool"], dict) else cfg["keepalive_pool"]
+        # 公共列恢复语义单一事实源；四层版保持已批 D3 部分恢复范围（不额外恢复其它列）
+        edge_sync.restore_stream_proxy_common(proxy, cfg)
 
     await edge_sync.rollback_resource(
         db, StreamProxy, resource_type="stream_proxy", resource_id=proxy_id, version=version,

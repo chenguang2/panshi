@@ -53,11 +53,6 @@ async def publish_status_counts(
     本函数会把它转成聚合查询。
     """
     latest = latest_publish_subquery(resource_type)
-    pending_expr = and_(
-        model.current_version.isnot(None),
-        model.updated_at > latest.c.latest_ts,
-    )
-    unpublished_expr = model.current_version.is_(None)
 
     inner = base_filter if base_filter is not None else select(model)
     # 以调用方查询为子查询源，避免重复维护 where 条件；子查询里补 latest_ts 供三分区判定

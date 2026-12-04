@@ -31,11 +31,6 @@ def get_task_script_dir(task_id: int) -> Path:
     return TASK_SCRIPTS_DIR / str(task_id)
 
 
-def get_task_script_path(task_id: int, filename: str) -> Path:
-    """Get the script file path for a specific task."""
-    return get_task_script_dir(task_id) / filename
-
-
 def get_distribute_upload_temp_path(upload_id: str) -> Path:
     """Get the temp file path for an uploaded distribute file (no extension)."""
     return TEMP_DIR / f"{upload_id}"

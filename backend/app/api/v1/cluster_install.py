@@ -8,12 +8,15 @@ registered based on deployment feature configuration:
 
 import asyncio
 import json
+import logging
 import os
 import re
 import shlex
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, AsyncGenerator
+
+logger = logging.getLogger(__name__)
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Request, status
 from fastapi.responses import StreamingResponse
@@ -129,30 +132,6 @@ def list_edge_pack_files(soft_dir: str) -> list[dict]:
 # (used by cancel-install).  Shared across both routers.
 _install_proc_registry: dict[int, asyncio.subprocess.Process] = {}
 
-# Task-dimensioned reverse index (V3): task_id -> {node_id: Process}.
-# The node_id index above keeps the existing cancel-install endpoint working;
-# this index lets the task engine cancel/clean up all procs of a task.
-_task_procs: dict[int, dict[int, asyncio.subprocess.Process]] = {}
-
-
-def _register_proc(task_id: int | None, node_id: int, proc: asyncio.subprocess.Process) -> None:
-    """Register an SSH subprocess in both indices."""
-    _install_proc_registry[node_id] = proc
-    if task_id is not None:
-        _task_procs.setdefault(task_id, {})[node_id] = proc
-
-
-def _unregister_proc(task_id: int | None, node_id: int) -> None:
-    """Remove a node's process from both indices without touching sibling nodes."""
-    _install_proc_registry.pop(node_id, None)
-    if task_id is not None:
-        procs = _task_procs.get(task_id)
-        if procs:
-            procs.pop(node_id, None)
-            if not procs:
-                _task_procs.pop(task_id, None)
-
-
 # ── request schemas ───────────────────────────────────────────────────
 
 class InstallOpenrestyRequest(BaseModel):
@@ -200,7 +179,7 @@ async def _install_openresty_stream(
                 if '"rc"' in event and '"status"' in event:
                     ansible_rc = ev_data.get("rc", -1)
             except Exception:
-                pass
+                logger.debug("SSE 事件行非 JSON，跳过解析", exc_info=True)
             if '"rc"' in event and '"line"' not in event:
                 continue
             if '"percent"' in event:
@@ -481,11 +460,11 @@ async def edge_pack_list(
     db: AsyncSession = Depends(get_db),
 ):
     """List available edge version packs on the target node via ansible."""
-    from app.api.v1.cluster_edge_env import _node_route_fields
+    from app.services.relay_registry import node_route_fields
 
     node = await edge_sync.verify_node(db, cluster_id, node_id)
     # 节点执行路径：发起 ansible 之前取一次（与注入同源，ansible 腿语义）。
-    route_fields = _node_route_fields(node.ip)
+    route_fields = node_route_fields(node.ip)
     try:
         result = await _ansible_service.generic_run(
             ip=node.ip, tag="edge_pack_list",

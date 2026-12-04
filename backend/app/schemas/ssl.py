@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from typing import Optional, List
 from datetime import datetime
 
+from app.schemas._common import serialize_utc_datetime
 from app.services.ssl_pem import RESERVED_SNIS
 
 
@@ -117,9 +118,7 @@ class SslCertificateResponse(SslCertificateBase):
     @field_validator("created_at", "updated_at", mode="before")
     @classmethod
     def convert_datetime(cls, v):
-        if isinstance(v, datetime):
-            return v.isoformat() + "Z"
-        return v
+        return serialize_utc_datetime(v)
 
     @field_validator("generate_log", mode="before")
     @classmethod

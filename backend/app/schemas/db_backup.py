@@ -96,24 +96,6 @@ class DbBackupTargetUpdate(DbBackupTargetBase):
     pass
 
 
-class DbBackupTargetResponse(BaseModel):
-    id: int
-    name: str
-    host: str
-    port: int
-    username: str
-    auth_type: str
-    has_password: bool = False
-    key_path: Optional[str] = None
-    remote_dir: str
-    retain_count: int
-    enabled: bool
-    created_at: Optional[datetime] = None
-    updated_at: Optional[datetime] = None
-
-    model_config = {"from_attributes": True}
-
-
 class DbBackupStatus(BaseModel):
     """派生状态（非持久化，响应时计算）。"""
 
@@ -234,10 +216,6 @@ class RestorePackageItem(BaseModel):
     source_renamed: bool = False
     # meta 摘要（拉取失败时为 None，前端显示"元数据不可读"）
     meta: Optional[dict] = None
-
-
-class RestoreListResponse(BaseModel):
-    packages: List[RestorePackageItem]
 
 
 class RestoreTargetRef(BaseModel):

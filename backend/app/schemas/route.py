@@ -1,6 +1,7 @@
 from pydantic import BaseModel, Field, field_validator
 from typing import Optional, List, Dict, Any
 from datetime import datetime
+from app.schemas._common import serialize_utc_datetime
 from app.schemas.publish_detail import PublishDetailField
 
 
@@ -64,9 +65,7 @@ class RouteResponse(RouteBase):
     @field_validator('created_at', mode='before')
     @classmethod
     def convert_datetime(cls, v):
-        if isinstance(v, datetime):
-            return v.isoformat() + 'Z'
-        return v
+        return serialize_utc_datetime(v)
 
     @field_validator('vars', mode='before')
     @classmethod
