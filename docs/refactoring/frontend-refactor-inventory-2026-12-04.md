@@ -104,3 +104,8 @@
 - 全站 `handleResult` 自定义渲染仅上述 3 处，其余消费方全走默认渲染。
 
 批 B 范围待用户重裁。
+
+## 勘误二（2026-12-04 · 评估项完结后的修正）
+
+- **P2-5-json「双 JSON 编辑器库并存」表述不成立**（评估结案，不立项）：`json-editor-vue` 的运行时依赖即 `vanilla-jsoneditor ^3.0.0`——「引擎 + 官方 Vue 封装」共生，bundle 中引擎仅加载一份，无重复负担；直接依赖声明仅为合法化 `Mode` 枚举 import（3 处类型用点）。微收敛（去直接依赖 + Mode 字面量化）ROI 极低，挂「触碰才改」；弃封装直用引擎已否决（真实成本零收益）。详见 `docs/refactoring/frontend-refactor-evaluations-2026-12-04.md` 评估一。
+- **P2-7 两处均无收敛必要**（评估结案）：① `SslGenerateDialog.vue:512` 的 `page_size: 500` 是**无效参数**——集群作用域端点 `/clusters/{id}/ssl` 无分页（select 全量恒返回），零截断风险，残余仅一行误导性参数（挂「触碰才改」）；② `useMetricsFilter.ts:50` 为零现实风险模式债——集群 ≤18（#257 语境）距 500 上限差 28 倍，循环化属过度设计。两处保留。详见同文件评估二。
