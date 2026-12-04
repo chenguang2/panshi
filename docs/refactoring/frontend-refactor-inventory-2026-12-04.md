@@ -92,3 +92,15 @@
 
 用户批复：P1-1 / P1-2 / P2-3+P2-4 / P2-6 / P2-5-yaml 进提案；P2-5-json 先评估；P2-7 待裁决；P2-8 维持观察。
 分批序：**批 A（P1-1 + P2-3/P2-4 + P2-6 口径回写，低风险机械）→ 批 B（P1-2 行为语义）→ 批 C（yaml 收敛）→ 评估项（json 编辑器、page_size 裁决）殿后**。
+
+## 勘误（2026-12-04 · 批 B 立项前核查）
+
+**P1-2 为误报**（成因：#51 的 2026-09 旧态描述 + 盘点时把「onPublishConfirm + addLog 存在」误判为内联循环）。核查证据：三页 `onPublishConfirm`（StaticResourceList:874 / StreamProxyList:762 / DnsUdpProxyList:587）**均已调用共享 `executePublish`**——发布循环 / 进度弹窗 / 日志基建本就是单点实现；`handleResult` 回调是 `PublishOptions` 的资源定制扩展点（static-resources-ux-close-loop 等批次完成收敛）。
+
+**真实残余重复**（量级远小于 P1-2 原描述）：
+
+- `StreamProxyList.vue:771` 与 `DnsUdpProxyList.vue:596` 的 `handleResult` 结果渲染体**逐字相同**（diff 空，各 45 行：════ 节点同步结果 ════ 头 + 逐节点 icon/状态/消息/错误/stdout + ok/partial/else 终态）——全站唯一真实复制对；
+- `StaticResourceList.vue:883` 为第三形态（current_version 行 + 紧凑行渲染 + `data.success` 判定），与 executePublish 默认渲染近似但有静态资源特有差异，属合法定制；
+- 全站 `handleResult` 自定义渲染仅上述 3 处，其余消费方全走默认渲染。
+
+批 B 范围待用户重裁。
