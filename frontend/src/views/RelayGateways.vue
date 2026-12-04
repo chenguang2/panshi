@@ -15,83 +15,294 @@
       </template>
     </PageHeader>
 
-    <!-- 指引横幅一行化（relay-region-list-console-restyle）：一行 accent 横幅 + 展开/收起，
-         原 banner 详解与动作对照卡收进折叠区，不再占首屏主视觉 -->
+    <!-- 指引横幅一行化（relay-region-list-console-restyle）：一行 accent 横幅 + 展开/收起。
+         展开区 = 六步装机时间线 + 「三个写网关机动作」说明块（relay-action-guide-restyle）：
+         说明块壳 `.install-guide` 的样式单点在 src/style.css，本页不再自写壳规则
+         （旧规则挂错了祖先，整块取不到样式，见 openspec relay-action-guide-restyle）；
+         新类一律 ra- 前缀，避免与 SSL 页同名类混淆。 -->
     <div class="relay-guide" @click="guideOpen = !guideOpen">
       <b>哪些局需要建中继区域？—— 局内网络与平台不互通时</b>
       <span>中继区域 = 一台「跳板网关机」的登记信息。建好并挂接到集群后，该集群的发布/节点任务经它两条腿进局。</span>
-      <span class="g-link">{{ guideOpen ? '收起 ↑' : '查看首次装机流程 →' }}</span>
+      <span class="g-link">{{ guideOpen ? '收起 ↑' : '使用说明 →' }}</span>
     </div>
     <div v-if="guideOpen" class="relay-guide-body">
-      <!-- 结论式说明卡（relay-gateways-ux-redesign：证书管理 cert-banner 范式，样式对齐示例页） -->
-      <div class="relay-banner">
-        <span class="banner-icon">i</span>
-        <div class="banner-text">
-          <b>哪些局需要建中继区域？—— 局内网络与平台不互通时</b>
-          <p>
-            中继区域 = 一台「跳板网关机」的登记信息。建好并挂接到集群后，该集群的发布/节点任务经它两条腿进局：
-            <b>HTTP 腿</b>（管理请求走网关机 8443 反向代理）与 <b>SSH 腿</b>（安装/初始化类任务先跳到网关机再进局内）。
-            局内网络本就互通的，不用建——不建或禁用都按直连执行。
-          </p>
-          <div class="banner-steps">
-            <span class="bstep"><b>①</b>登记区域<i>新建，填地址与账号</i></span>
-            <span class="barrow">→</span>
-            <span class="bstep"><b>②</b>初始化网关<i>首次装机，写入 8443 监听</i></span>
-            <span class="barrow">→</span>
-            <span class="bstep"><b>③</b>下发配置<i>推送节点白名单</i></span>
-          </div>
-        </div>
+      <!-- 首次装机顺序：第 4 步只在 SSH 腿被拒时需要（原展开区首卡与上方横幅标题逐字重复，已删除） -->
+      <div class="ra-steps">
+        <div class="ra-step"><b>① 新建区域</b><i>地址、端口、账号、前缀</i></div>
+        <span class="ra-arrow">→</span>
+        <div class="ra-step"><b>② 初始化网关</b><i>装出 8443 监听</i></div>
+        <span class="ra-arrow">→</span>
+        <div class="ra-step"><b>③ 挂接集群</b><i>把该局集群挂到本区域</i></div>
+        <span class="ra-arrow">→</span>
+        <div class="ra-step opt"><b>④ 配置跳板转发</b><i>SSH 腿被拒时才做</i></div>
+        <span class="ra-arrow">→</span>
+        <div class="ra-step"><b>⑤ 下发配置</b><i>推节点白名单</i></div>
+        <span class="ra-arrow">→</span>
+        <div class="ra-step"><b>⑥ 测试验证</b><i>确认两腿都通</i></div>
       </div>
 
-      <!-- 动作对照（独立卡，默认展开：学习内容是本页核心价值之一；示例页形态） -->
       <details class="install-guide">
-        <summary>「初始化网关 / 下发配置 / 配置跳板转发」，何时用哪个？（点击可收起）</summary>
-        <div class="guide-body">
-          <div class="guide-col">
-            <h4>🚀 初始化网关</h4>
-            <p class="when">何时用：首次装机、网关机重装 OpenResty 后</p>
-            <ul>
-              <li>写入 <b>8443 监听 server 块</b> + 当前白名单</li>
-              <li>校验后 reload，<b>幂等可重复执行</b></li>
-              <li>要求已填 OpenResty 前缀</li>
-            </ul>
+        <summary>
+          <span class="chev">
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </span>
+          三个「写网关机」动作：初始化网关 / 下发配置 / 配置跳板转发 —— 何时用哪个？
+          <span class="summary-hint">展开 / 收起</span>
+        </summary>
+        <div class="ra-body">
+          <div class="ra-oneline">
+            <div><b>初始化网关 = 装服务</b>在网关机上把 8443 监听「装出来」。首次接入、重装、改了监听端口时做。</div>
+            <div><b>下发配置 = 换名册</b>更新「允许哪些节点被代理」的白名单。成员一变就重发。</div>
+            <div><b>配置跳板转发 = 开门</b>让网关 sshd 允许端口转发给 SSH 腿用。被拒时做一次。</div>
           </div>
-          <div class="guide-col">
-            <h4>📦 下发配置</h4>
-            <p class="when">何时用：集群挂接、节点增删、节点启停之后</p>
-            <ul>
-              <li>只推<b>节点白名单</b>（全量替换），不动 8443 监听</li>
-              <li><b>幂等</b>；空名单有危险确认</li>
-              <li>不执行会被网关 403 拦截</li>
-            </ul>
+
+          <div class="ra-cards">
+            <div class="ra-card">
+              <header>
+                <span class="ra-ic"><StrokeIcon name="server" :size="13" /></span>
+                <span class="ra-t">初始化网关</span>
+                <span class="ra-s">写服务骨架</span>
+              </header>
+              <div class="ra-in">
+                <div class="ra-fld def">
+                  <span class="k">一句话</span>在网关机上装出 8443 监听，让 HTTP 腿「有门可敲」。
+                </div>
+                <div class="ra-fld when">
+                  <span class="k">何时用</span>
+                  <ul>
+                    <li>新网关机首次接入，从没装过</li>
+                    <li>网关机重装系统 / 换 OpenResty</li>
+                    <li>改了区域登记的 HTTP 腿端口（监听随之变化），或换了网关机</li>
+                  </ul>
+                </div>
+                <div class="ra-fld">
+                  <span class="k">它做什么</span>向该局<b>全部</b>网关机写 8443 监听与反代规则，并带一份当前白名单；
+                  <span class="mono">nginx -t</span> 通过后启动或 reload。整文件覆盖，可反复执行。
+                </div>
+                <div class="ra-fld">
+                  <span class="k">前置条件</span>
+                  <ul>
+                    <li>区域已填 OpenResty 前缀</li>
+                    <li>网关机 SSH 可达（用登记的账号/口令）</li>
+                    <li>ansible 清单里有该局主机组，否则「清单缺组」直接拦截</li>
+                  </ul>
+                </div>
+                <div class="ra-fld risk">
+                  <span class="k">不做会怎样</span>8443 没有监听：该区域发布、删除、连接测试、Edge 导入一起连不上。
+                </div>
+              </div>
+            </div>
+
+            <div class="ra-card">
+              <header>
+                <span class="ra-ic"><StrokeIcon name="upload" :size="13" /></span>
+                <span class="ra-t">下发配置</span>
+                <span class="ra-s">写白名单</span>
+              </header>
+              <div class="ra-in">
+                <div class="ra-fld def">
+                  <span class="k">一句话</span>把「允许被代理的节点」名册重新推一遍，全量替换。
+                </div>
+                <div class="ra-fld when">
+                  <span class="k">何时用</span>
+                  <ul>
+                    <li>集群挂接 / 换绑到本区域之后（必做）</li>
+                    <li>区域内节点新增、删除、启用、禁用之后</li>
+                    <li>发布或体检提示「不在白名单」</li>
+                  </ul>
+                </div>
+                <div class="ra-fld">
+                  <span class="k">它做什么</span>按节点表重新生成该局白名单文件并全量推送，
+                  <span class="mono">nginx -t</span> 后 reload 使 map 生效。不装 8443 骨架，不碰 sshd。
+                </div>
+                <div class="ra-fld">
+                  <span class="k">前置条件</span>
+                  <ul>
+                    <li>8443 服务骨架已装好（没装先做初始化）</li>
+                    <li>ansible 清单里有该局主机组</li>
+                  </ul>
+                </div>
+                <div class="ra-fld">
+                  <span class="k">注意</span
+                  ><span class="muted">白名单只含<b>启用</b>节点；区域内没有启用节点时会清空，需二次确认。</span>
+                </div>
+                <div class="ra-fld risk">
+                  <span class="k">不做会怎样</span>新加入的节点经网关一律被 403
+                  拦住；已删/已停用的节点仍留在名册里可被代理。
+                </div>
+              </div>
+            </div>
+
+            <div class="ra-card">
+              <header>
+                <span class="ra-ic"><StrokeIcon name="key" :size="13" /></span>
+                <span class="ra-t">配置跳板转发</span>
+                <span class="ra-s">写 sshd</span>
+              </header>
+              <div class="ra-in">
+                <div class="ra-fld def">
+                  <span class="k">一句话</span>让网关机的 sshd 允许端口转发，SSH 腿才走得通。
+                </div>
+                <div class="ra-fld when">
+                  <span class="k">何时用</span>
+                  <ul>
+                    <li>SSH 类任务报 <span class="mono">administratively prohibited</span></li>
+                    <li>首次启用跳板部署，网关 sshd 默认禁转发</li>
+                    <li>已生效过逐节点白名单后，节点有增删</li>
+                  </ul>
+                </div>
+                <div class="ra-fld">
+                  <span class="k">它做什么</span>以 root 直连写 sshd drop-in（允许 TCP 转发 + 仅放行本局节点 SSH
+                  端口）： 改前备份 → <span class="mono">sshd -t</span> → <span class="mono">sshd -T</span> 核验 →
+                  失败自动回滚 → 只 reload。
+                </div>
+                <div class="ra-fld">
+                  <span class="k">前置与兼容</span>
+                  <ul>
+                    <li>root 口令仅本次使用，不保存</li>
+                    <li>部分厂商 sshd 不接受多目标白名单，会自动降级为「仅放行转发」并在结果里说明</li>
+                  </ul>
+                </div>
+                <div class="ra-fld risk">
+                  <span class="k">不做会怎样</span>SSH 类操作全部失败；HTTP
+                  腿不受影响，所以「发布能用、装机不能用」通常就是缺这一步。
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="guide-col">
-            <h4>🔑 配置跳板转发</h4>
-            <p class="when">何时用：跳板 SSH 部署且网关 sshd 默认禁转发时</p>
-            <ul>
-              <li>root 写 sshd drop-in 放行 <b>PermitOpen</b></li>
-              <li><b>一次即可</b>；格式不兼容自动降级</li>
-              <li>root 密码仅本次使用，不保存</li>
-            </ul>
-          </div>
-          <div class="guide-symptom">
-            <h5>常见症状 → 建议动作</h5>
-            <table>
+
+          <div class="ra-tbox">
+            <table class="ra-table">
+              <caption>
+                回头问自己：我现在该点哪个？
+              </caption>
+              <thead>
+                <tr>
+                  <th style="width: 56%">你的情况</th>
+                  <th>点这个</th>
+                </tr>
+              </thead>
               <tbody>
                 <tr>
-                  <td>HTTP 腿不可达</td>
-                  <td>先执行 <b>「更多菜单 → 初始化网关」</b></td>
+                  <td>新网关机、从没装过</td>
+                  <td class="act">初始化网关</td>
                 </tr>
                 <tr>
-                  <td>SSH 腿报 administratively prohibited</td>
-                  <td>执行 <b>「配置跳板转发」</b> 放行</td>
+                  <td>网关机重装 / 换了 OpenResty / 改了 HTTP 腿端口</td>
+                  <td class="act">初始化网关 → 下发配置</td>
                 </tr>
                 <tr>
-                  <td>状态列出现「清单缺组」</td>
-                  <td>重新<b>保存一次该区域</b>（补齐 SSH 用户）即可重建清单组</td>
+                  <td>刚把集群挂到这个区域</td>
+                  <td class="act">下发配置</td>
+                </tr>
+                <tr>
+                  <td>区域内加了 / 删了 / 停用了节点</td>
+                  <td class="act">下发配置（生效过逐节点 sshd 白名单时补一次配置跳板转发）</td>
+                </tr>
+                <tr>
+                  <td>经网关发布返回 403「目标不在白名单」</td>
+                  <td class="act">下发配置</td>
+                </tr>
+                <tr>
+                  <td>经网关连不上 8443（拒绝连接 / 超时）</td>
+                  <td class="act">初始化网关</td>
+                </tr>
+                <tr>
+                  <td>SSH 类任务报 administratively prohibited</td>
+                  <td class="act">配置跳板转发</td>
+                </tr>
+                <tr>
+                  <td>只想确认通不通 / 想先看会写什么文件</td>
+                  <td class="act">测试 · 查看配置（只读）</td>
                 </tr>
               </tbody>
             </table>
+          </div>
+
+          <div class="ra-ro">
+            <div>
+              <b>测试 / 全量体检</b><span class="ph">只读</span>TCP 探
+              8443、跳板、抽样节点的两腿，只刷新「健康」列，不改机器上任何文件。
+            </div>
+            <div>
+              <b>查看配置</b><span class="ph">只读</span>预览三个待写文件的全文，可复制；ansible
+              不可用时可照它手工配置。
+            </div>
+            <div><b>查看凭据</b><span class="ph">只读</span>读区域登记的 SSH 口令，用于本地核对；读取行为写审计。</div>
+          </div>
+
+          <div class="ra-tbox">
+            <table class="ra-table">
+              <caption>
+                症状 → 动作
+              </caption>
+              <thead>
+                <tr>
+                  <th style="width: 40%">看到什么</th>
+                  <th>建议动作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="sym">连接被拒 / 8443 超时</td>
+                  <td>初始化网关</td>
+                </tr>
+                <tr>
+                  <td class="sym">403 目标不在该局网关白名单</td>
+                  <td>下发配置</td>
+                </tr>
+                <tr>
+                  <td class="sym">SSH 报 administratively prohibited</td>
+                  <td>配置跳板转发</td>
+                </tr>
+                <tr>
+                  <td class="sym">状态列「清单缺组」</td>
+                  <td>重新保存该区域（补齐 SSH 用户）重建清单组</td>
+                </tr>
+                <tr>
+                  <td class="sym">跳板配置回显「不支持多目标 PermitOpen」</td>
+                  <td>属正常降级：转发已放行，仅逐目标白名单未生效</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="ra-terms">
+            <div>
+              <b>HTTP 腿</b>：平台 → 网关机 8443 → 局内节点 Edge 管理端口。发布、删除、连接测试、Edge
+              导入、漂移检测走这条。
+            </div>
+            <div>
+              <b>SSH 腿</b>：平台 → 网关机（跳板）→ 局内节点 22。ansible 类操作（网关初始化、edge.env
+              部署、节点任务）走这条。
+            </div>
+            <div>
+              <b>节点白名单</b>（<span class="mono">conf/edge_targets.conf</span>）：允许被 8443
+              代理的「节点:管理端口」清单；不在清单里的目标，网关直接回 <span class="mono">403</span>。
+            </div>
+            <div>
+              <b>8443 server 块</b>（<span class="mono">conf/relay_8443.conf</span>）：监听 8443、按请求头
+              <span class="mono">X-Edge-Target</span> 反代到目标节点的规则本体 + 上传体积上限。
+            </div>
+            <div>
+              <b>sshd 跳板放行</b>（<span class="mono">/etc/ssh/sshd_config.d/relay-tunnel.conf</span>）：是否允许网关
+              sshd 做 TCP 转发，以及允许转发到哪些「节点:22」。
+            </div>
+            <div>
+              <b>OpenResty 前缀</b>：网关机上 OpenResty 的安装根目录（决定 <span class="mono">conf/</span> 与
+              <span class="mono">sbin/nginx</span> 位置）；初始化与下发都靠它定位文件。
+            </div>
           </div>
         </div>
       </details>
@@ -2579,169 +2790,253 @@ useModalA11y(() => sshdModal.open, closeSshdSetup, sshdEl)
   margin-bottom: 4px;
 }
 
-/* ── relay-gateways-ux-redesign：视觉体系对齐示例页（mockup.html 移植，oklch 令牌取自 theme.css） ── */
-.relay-banner {
+/* ── 说明区（relay-action-guide-restyle，2026-12-04）：六步时间线 + 「三个写网关机动作」说明块 ──
+   折叠壳 `.install-guide` / `.chev` / `.summary-hint` 的样式单点在 src/style.css（本页只写内容样式）。
+   原 `.relay-banner` 卡（与上方横幅标题逐字重复）已删除，其样式族一并退场；
+   类名统一 ra- 前缀，避免与 SSL 页同名 `.guide-*` 类混淆。 */
+.ra-steps {
   display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  border-radius: 8px;
-  padding: 14px 16px;
-  background: var(--accent-bg);
-  border: 1px solid var(--accent-line);
-}
-.relay-banner .banner-icon {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 14px;
-  font-weight: 700;
-  color: #fff;
-  background: var(--accent);
-  margin-top: 1px;
-  font-style: normal;
-}
-.relay-banner .banner-text {
-  font-size: 13px;
-  line-height: 1.65;
-  color: oklch(30% 0.06 230);
-}
-.relay-banner .banner-text b {
-  color: oklch(30% 0.1 220);
-}
-.relay-banner .banner-text p {
-  margin: 2px 0 0;
-}
-.banner-steps {
-  display: flex;
-  align-items: center;
   flex-wrap: wrap;
+  align-items: stretch;
   gap: 6px;
-  margin-top: 10px;
+  margin-bottom: 14px;
 }
-.bstep {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
+.ra-step {
+  flex: 1 1 0;
+  min-width: 132px;
   background: var(--surface);
   border: 1px solid var(--accent-line);
-  border-radius: 6px;
-  padding: 4px 10px;
+  border-radius: var(--radius-md);
+  padding: 7px 10px;
   font-size: 12px;
 }
-.bstep b {
+.ra-step b {
+  display: block;
   color: var(--accent);
   font-family: var(--font-mono);
+  font-size: 11px;
 }
-.bstep i {
-  color: var(--muted);
+.ra-step i {
+  display: block;
   font-style: normal;
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 1px;
 }
-.barrow {
+.ra-step.opt {
+  border-style: dashed;
+}
+.ra-arrow {
+  align-self: center;
   color: var(--accent);
-  font-weight: 600;
-  padding: 0 2px;
+  font-weight: 700;
 }
 
-/* 折叠对照表（install-guide 范式） */
-.relay-guide {
-  margin: 16px 0 0;
-  background: var(--surface);
+/* 说明块内容（壳在 style.css） */
+.ra-body {
+  border-top: 1px solid var(--border);
+  padding: 16px;
+  display: grid;
+  gap: 14px;
+}
+.ra-oneline {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.ra-oneline div {
+  background: var(--accent-bg);
+  border: 1px solid var(--accent-line);
+  border-radius: var(--radius-md);
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.ra-oneline b {
+  display: block;
+  color: var(--accent);
+  font-size: 12.5px;
+}
+
+.ra-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.ra-card {
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
   overflow: hidden;
 }
-.relay-guide > summary {
-  list-style: none;
-  cursor: pointer;
-  padding: 11px 16px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--accent);
+.ra-card header {
   display: flex;
   align-items: center;
   gap: 8px;
-  user-select: none;
-}
-.relay-guide > summary::-webkit-details-marker {
-  display: none;
-}
-.relay-guide > summary::before {
-  content: '▸';
-  transition: transform 0.15s;
-  font-size: 11px;
-}
-.relay-guide[open] > summary::before {
-  transform: rotate(90deg);
-}
-.relay-guide .guide-body {
-  margin: 0;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
-  border-top: 1px dashed var(--border);
-  padding: 14px 16px 0;
-}
-.guide-col h4 {
-  font-size: 13px;
-  margin: 0 0 2px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--fg);
-  font-weight: 700;
-}
-.guide-col .when {
-  font-size: 12px;
-  color: var(--accent);
-  font-weight: 600;
-  margin: 0 0 6px;
-}
-.guide-col ul {
-  padding-left: 16px;
-  font-size: 12px;
-  color: var(--muted);
-  line-height: 1.7;
-  margin: 0;
-}
-.guide-col ul b {
-  color: var(--fg);
-  font-weight: 500;
-}
-.guide-symptom {
-  grid-column: 1 / -1;
-  margin: 2px 0 16px;
   padding: 10px 12px;
   background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  border-bottom: 1px solid var(--border);
 }
-.guide-symptom h5 {
-  margin: 0 0 6px;
+.ra-card .ra-ic {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-bg);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.ra-card .ra-t {
+  font-size: 13px;
+  font-weight: 700;
+}
+.ra-card .ra-s {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.ra-card .ra-in {
+  padding: 10px 12px 12px;
+  display: grid;
+  gap: 9px;
+}
+.ra-fld {
   font-size: 12px;
+  line-height: 1.65;
+}
+.ra-fld > .k {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+.ra-fld.when > .k {
+  color: var(--accent);
+}
+.ra-fld ul {
+  margin: 0 0 0 15px;
+  padding: 0;
+}
+.ra-fld li {
+  margin: 2px 0;
+}
+.ra-fld.def {
   color: var(--muted);
 }
-.guide-symptom table {
+.ra-fld.risk {
+  border-top: 1px dashed var(--border);
+  padding-top: 8px;
+  color: var(--danger);
+}
+.ra-fld.risk > .k {
+  color: var(--danger);
+}
+.ra-fld .muted {
+  color: var(--muted);
+}
+.ra-fld .mono {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+/* 决策表 / 症状表 */
+.ra-tbox {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.ra-table {
   width: 100%;
   border-collapse: collapse;
   font-size: 12px;
 }
-.guide-symptom td {
-  padding: 4px 8px 4px 0;
-  vertical-align: top;
+.ra-table caption {
+  caption-side: top;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 9px 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.ra-table th {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 700;
   color: var(--muted);
-}
-.guide-symptom td:first-child {
-  color: var(--danger);
+  padding: 6px 12px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
   white-space: nowrap;
-  padding-right: 16px;
 }
-.guide-symptom td:last-child b {
+.ra-table td {
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+  line-height: 1.6;
+}
+.ra-table tr:last-child td {
+  border-bottom: 0;
+}
+.ra-table td.act {
   color: var(--accent);
   font-weight: 600;
+}
+.ra-table td.sym {
+  color: var(--danger);
+  white-space: nowrap;
+}
+
+/* 只读动作 */
+.ra-ro {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.ra-ro b {
+  display: block;
+  color: var(--fg);
+  font-size: 12.5px;
+}
+.ra-ro .ph {
+  margin-left: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--success);
+}
+
+/* 术语 */
+.ra-terms {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+.ra-terms div {
+  font-size: 12px;
+  line-height: 1.65;
+  padding: 9px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--muted);
+}
+.ra-terms b {
+  color: var(--accent);
+}
+.ra-terms .mono {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
 }
 
 /* 表格：两腿/区域/健康单元格 */
