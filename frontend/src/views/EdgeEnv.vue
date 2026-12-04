@@ -323,7 +323,7 @@ import { fetchAllClusterNodes, routeLabel } from '@/composables/useClusterUtils'
 import { renderUnifiedDiff, type UnifiedDiffView } from '@/utils/lineDiff'
 import type { Cluster } from '@/types'
 import { PAGE_SIZE_DROPDOWN } from '@/constants'
-import { load as yamlLoad } from 'js-yaml'
+import { validateEdgeEnvConfig } from '@/utils/edgeEnvValidate'
 import { ansiToHtml } from '@/utils/ansi'
 import { formatDateTime } from '@/utils/format'
 import { describeAdminLimit } from '@/utils/edgeEnvLimits'
@@ -658,41 +658,6 @@ function closeReadModal() {
 
 // ── Publish ──
 
-function validateFields(content: string): string | null {
-  if (!content || !content.trim()) {
-    return '编辑器内容为空，请先读取节点配置或输入内容'
-  }
-  try {
-    const parsed = yamlLoad(content) as Record<string, any> | null
-    if (!parsed || typeof parsed !== 'object') return '配置内容格式错误'
-    if (!parsed.deploy) return '缺少必填字段: deploy'
-    if (!parsed.deploy.http) return '缺少必填字段: deploy → http'
-    const edgeListen = parsed.deploy.http.edge?.listen
-    if (!Array.isArray(edgeListen) || edgeListen.length === 0)
-      return '缺少必填字段或为空: deploy → http → edge → listen'
-    const adminListen = parsed.deploy.http.admin?.listen
-    if (!Array.isArray(adminListen) || adminListen.length === 0)
-      return '缺少必填字段或为空: deploy → http → admin → listen'
-    for (const [side, list] of [
-      ['edge', edgeListen],
-      ['admin', adminListen],
-    ] as const) {
-      for (let i = 0; i < list.length; i++) {
-        const entry = list[i] as { addr?: unknown } | string
-        const addr = typeof entry === 'string' ? entry : entry?.addr
-        if (typeof addr !== 'string' || addr.startsWith('unix:')) continue
-        const idx = addr.lastIndexOf(':')
-        const port = idx >= 0 ? addr.slice(idx + 1) : ''
-        if (!/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65535)
-          return `deploy → http → ${side} → listen 第 ${i + 1} 项端口非法: ${addr}（端口须为 1-65535 的整数）`
-      }
-    }
-  } catch {
-    return 'YAML 格式解析失败'
-  }
-  return null
-}
-
 function computeDiff() {
   diffIdentical.value = editorContent.value === savedContent.value
   diffView.value = renderUnifiedDiff(savedContent.value || '', editorContent.value, 3)
@@ -712,7 +677,7 @@ function onPublishClick() {
   }
 
   // Field validation
-  const err = validateFields(editorContent.value)
+  const err = validateEdgeEnvConfig(editorContent.value)
   if (err) {
     showAlert('字段验证', err)
     return
