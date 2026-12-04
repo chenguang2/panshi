@@ -110,12 +110,12 @@
 <script setup lang="ts">
 // 集群详情弹窗共享组件（cluster-ux-close-loop 3.6）：ClusterList / CentralList 唯一实现。
 // 基本信息含「所属区域」（无区域显示「直连」）与「发布状态」（与 ClusterCard 版本微标同口径）；
-// Admin Key 默认脱敏；节点列表由组件自取（GET /clusters/{id}/nodes，失败静默隐藏该节）。
+// Admin Key 默认脱敏；节点列表由组件自取（经共享 fetchAllClusterNodes 全量拉取，失败静默隐藏该节）。
 import { ref, watch } from 'vue'
-import api from '@/api'
 import type { Cluster, Node } from '@/types'
 import { formatDateTime } from '@/utils/format'
 import { useModalA11y } from '@/composables/useModalA11y'
+import { fetchAllClusterNodes } from '@/composables/useClusterUtils'
 
 const props = defineProps<{
   cluster: Cluster | null
@@ -140,10 +140,9 @@ watch(
     keyRevealed.value = false
     nodes.value = []
     if (!visible || !id) return
-    api
-      .get(`/clusters/${id}/nodes`, { params: { page: 1, page_size: 500 } })
-      .then((res) => {
-        nodes.value = res.data?.items || []
+    fetchAllClusterNodes<Node>(id)
+      .then((list) => {
+        nodes.value = list
       })
       .catch(() => {
         nodes.value = []

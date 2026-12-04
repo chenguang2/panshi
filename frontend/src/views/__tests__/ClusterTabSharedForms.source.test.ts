@@ -6,6 +6,8 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
+/** 读 src/views/clusters 下的旧面板组件——该目录已随 A 推广清理整体删除（frontend-refactor-batch-a 迁走本守卫后删空目录），
+ *  仅用于「不得回流」断言：读取抛错（ENOENT）即旧面板组件未回流。 */
 function src(file: string): string {
   return readFileSync(resolve(process.cwd(), 'src/views/clusters', file), 'utf-8')
 }

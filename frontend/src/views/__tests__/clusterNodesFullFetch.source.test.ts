@@ -36,8 +36,11 @@ function collectVue(dir: string, out: string[] = []): string[] {
 
 const SCANNED = [...collectVue('src/views'), ...collectVue('src/components')]
 
-/** 内联单页拉节点：api.get(`/clusters/${...}/nodes` ...) —— 允许后续 params，但不允许存在。 */
-const INLINE_NODE_FETCH = /api\.get\(\s*`\/clusters\/\$\{[^}]+\}\/nodes`/
+/** 内联单页拉节点：闭合于 /nodes 的模板字面量 且 以 .get( 邻接调用（\s* 跨换行，链式 api
+ *  行尾 + 次行 .get( 亦命中，frontend-refactor-batch-a 修复前曾整体绕过）。
+ *  双判别点：① 反引号闭合排除动作端点（/nodes/${id}/start 等在 /nodes 后继续拼接）；
+ *  ② .get( 邻接排除集合写端点（NodeFormModal 建节点 POST /nodes 同样闭合反引号，但非拉取）。 */
+const INLINE_NODE_FETCH = /\.get\s*\(\s*`\/clusters\/\$\{[^}]+\}\/nodes`/
 
 const CONSUMERS = [
   // 删除确认链路（R2-01：本轮补入的 5 个资源页）
@@ -57,6 +60,8 @@ const CONSUMERS = [
   'src/views/EdgeEnv.vue',
   'src/views/NodeTaskCenter.vue',
   'src/components/StreamProxyFormWizard.vue',
+  // frontend-refactor-batch-a：集群详情弹窗节点列表收敛（弃内联单页拉取）
+  'src/components/ClusterDetailModal.vue',
 ]
 
 describe('删除/发布/连接测试拉节点必须走共享全量拉取工具（源码守卫）', () => {

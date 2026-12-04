@@ -188,8 +188,8 @@
           </template>
           <template v-else-if="column.key === 'index'">
             <!-- 行号 = 跨页偏移 + 渲染序（组合式 sequenceOf：组标记行不占号，分组/平铺两模式 1 基连续）。
-                 序号公式未换共享原语 IndexCell：面板用 IndexCell，页面因分组偏移保留 sequenceOf
-                 （组标记行混在同一 tbody，a-table 的 index 会把组头计入，与原公式不等价）。 -->
+                 （组标记行混在同一 tbody，a-table 的 index 会把组头计入，与该公式不等价；
+                 原面板侧的序号展示原语已随面板表格宿主退场清理，页面保留自算公式。） -->
             <span class="c-idx">{{ (page - 1) * pageSize + sequenceOf(record) }}</span>
           </template>
           <template v-else-if="column.key === 'ip'">

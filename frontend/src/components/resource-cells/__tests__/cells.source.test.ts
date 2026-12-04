@@ -5,6 +5,9 @@
 //   ③ 不得出现 as any / @ts-ignore / @ts-expect-error（#5）。
 // 注：B0 的 `ResourceListState` 适配层（useResourceListState.ts）已随面板 scoped 化删除
 // （A 推广清理，2026-11-22：零生产引用），原「适配层不得 import @/types」断言随之退场。
+// frontend-refactor-batch-a（2026-12-04）：面板表格宿主退场后，IndexCell / RouteMethodsCell /
+// UpstreamTargetsCell 三个原语零生产引用，已删除（符号由 zeroConsumerCleanup 守卫钉死不得回流）；
+// 仅 NodeStatusCell 存续（NodeList / useClusterNodes 消费），守卫范围随之收窄。
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -12,12 +15,12 @@ import { join, resolve } from 'node:path'
 const SRC = resolve(process.cwd(), 'src')
 const CELLS_DIR = join(SRC, 'components', 'resource-cells')
 
-const CELL_FILES = ['IndexCell.vue', 'NodeStatusCell.vue', 'RouteMethodsCell.vue', 'UpstreamTargetsCell.vue']
+const CELL_FILES = ['NodeStatusCell.vue']
 
 const read = (file: string): string => readFileSync(file, 'utf-8')
 
 describe('resource-cells 源码守卫', () => {
-  it('四个原语组件都存在', () => {
+  it('NodeStatusCell 原语存在（其余三个已随面板表格宿主退场删除）', () => {
     for (const name of CELL_FILES) {
       expect(() => read(join(CELLS_DIR, name)), `${name} 缺失`).not.toThrow()
     }
