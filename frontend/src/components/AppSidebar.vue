@@ -83,6 +83,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useThemeStore } from '@/stores/theme'
 import { useFeaturesStore } from '@/stores/features'
+import { resolveActiveRoute } from '@/utils/sidebarActive'
 import { getDatabaseStatus } from '@/api/database'
 import type { DbStatus } from '@/types/database'
 import logoIcon from '@/assets/icon.png'
@@ -455,6 +456,12 @@ const navSections = computed<NavSection[]>(() => {
   ]
 })
 
+// 激活判定（sidebar-active-route-derivation，2026-12-04）：菜单项路由全集 + 当前路径做最长前缀
+// 推导。原实现手抄 28 条 route.name 分支覆盖 32 个菜单项，漏掉 NodeList / ClickHouseConfig /
+// RelayGateways / AuditLog → 那 4 项点击后无高亮，且 activeSectionTitle() 连带失效（分组不自动展开）。
+const allItemRoutes = computed(() => navSections.value.flatMap((section) => section.items.map((item) => item.route)))
+const activeRoute = computed(() => resolveActiveRoute(allItemRoutes.value, route.path))
+
 // ── 分组折叠：状态持久化，活动项所在分组始终展开 ─────────────────────
 // 首次访问（无持久化记录）默认仅展开当前路由所在分组，缩短长列表；
 // 路由切换到折叠分组时自动展开，保证高亮菜单永远可见（配合 scrollIntoView 定位）。
@@ -531,37 +538,7 @@ watch(
 )
 
 function isActive(item: NavItem): boolean {
-  const name = route.name as string
-  if (item.route === '/') return name === 'Dashboard' || !name
-  if (item.route === '/central-management') return name === 'CentralManagement'
-  if (item.route === '/clusters') return name === 'ClusterList'
-  if (item.route === '/users') return name === 'Users'
-  if (item.route === '/edge-client') return name === 'EdgeClient'
-  if (item.route === '/edge-import') return name === 'EdgeImport'
-  if (item.route === '/tools') return name === 'Tools'
-  if (item.route === '/edge-autostart') return name === 'EdgeAutostart'
-  if (item.route === '/ansible-inventory') return name === 'AnsibleInventory'
-  if (item.route === '/plugin-switches') return name === 'PluginSwitches'
-  if (item.route === '/database-management') return name === 'DatabaseManagement'
-  if (item.route === '/db-migration') return name === 'DbMigration'
-  if (item.route === '/backup-management') return name === 'BackupManagement'
-  if (item.route === '/stream-proxies') return name === 'StreamProxyList'
-  if (item.route === '/dns-proxies') return name === 'DnsUdpProxyList'
-  if (item.route === '/edge-env') return name === 'EdgeEnv'
-  if (item.route === '/dns-queries') return name === 'DnsQueryList'
-  if (item.route === '/upstreams') return name === 'UpstreamList'
-  if (item.route === '/routes') return name === 'RouteList'
-  if (item.route === '/plugin-configs') return name === 'PluginConfigList'
-  if (item.route === '/global-rules') return name === 'GlobalRuleList'
-  if (item.route === '/plugin-metadata') return name === 'PluginMetadataList'
-  if (item.route === '/static-resources') return name === 'StaticResourceList'
-  if (item.route === '/ssl/ca') return name === 'CaCertList'
-  if (item.route === '/ssl/server') return name === 'ServerCertList'
-  if (item.route === '/metrics') return name === 'Metrics'
-  if (item.route === '/metrics/dashboard') return name === 'MetricsDashboard'
-  // 详情页（node-tasks/:id）保持列表项高亮
-  if (item.route === '/node-tasks') return name === 'NodeTaskCenter' || name === 'NodeTaskDetail'
-  return false
+  return activeRoute.value === item.route
 }
 </script>
 
