@@ -320,15 +320,6 @@ def _rotate_backups(directory: Path, keep: int) -> None:
         old.unlink(missing_ok=True)
 
 
-def _current_inventory_text() -> str:
-    """读取当前清单文件原文（不存在时返回空串）。"""
-    path = _inventory_path()
-    with ansible_service._inventory_lock:
-        if path.exists():
-            return path.read_text(encoding="utf-8")
-    return ""
-
-
 def save_inventory(new_text: str) -> None:
     """Persist *new_text* as the inventory file with safety rails.
 

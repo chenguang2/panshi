@@ -484,7 +484,7 @@ async def migrate_database_stream(
                 try:
                     maintenance.set_migration_in_progress(False)
                 except Exception:
-                    pass
+                    logger.warning("重置迁移进行中标志失败（迁移锁可能残留）", exc_info=True)
 
         _spawn_migration_bg_task(_finalize_migration())
         try:

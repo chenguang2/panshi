@@ -42,13 +42,6 @@ NODE_ALLOWED_SEARCH_FIELDS = {"name", "ip"}
 # ── request / response schemas ────────────────────────────────
 
 
-class NginxAction(str, Enum):
-    start = "start"
-    stop = "stop"
-    restart = "restart"
-    check = "check"
-
-
 class BatchAction(str, Enum):
     start = "start"
     stop = "stop"

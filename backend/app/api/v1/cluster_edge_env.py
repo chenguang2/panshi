@@ -40,19 +40,6 @@ router = APIRouter(tags=["edge-env"], dependencies=[Depends(require_permission('
 _ansible_service = get_ansible_runner_service()
 
 
-def _node_route_fields(ip: str) -> dict:
-    """节点执行路径字段（SSH 腿，与 HTTP 腿 route 契约对齐）。
-
-    与 ansible 注入同源（relay_registry.ssh_jump_for_ip），调用方须在发起
-    ansible 之前取一次。经中继时附 relay_via=跳板主机字符串，直连不含该键；
-    ssh_jump_for_ip 自带"跳板即自身"自跳守卫（返回 None=直连）。
-    """
-    jump = relay_registry.ssh_jump_for_ip(ip)
-    if jump:
-        return {"route": "relay", "relay_via": jump}
-    return {"route": "direct"}
-
-
 @router.get("/clusters/{cluster_id}/edge-env", response_model=EdgeEnvReadResponse,
             response_model_exclude_none=True)
 async def read_edge_env(
@@ -69,7 +56,7 @@ async def read_edge_env(
         raise HTTPException(status_code=404, detail="节点不存在或不属于该集群")
 
     # 节点执行路径：在发起 ansible 之前取一次（与部署同机时）。
-    route_fields = _node_route_fields(node.ip)
+    route_fields = relay_registry.node_route_fields(node.ip)
 
     try:
         result = await _ansible_service.generic_run(
@@ -197,7 +184,7 @@ async def deploy_edge_env(
             # 节点执行路径（与 HTTP 腿 route 契约对齐）：SSH 腿必须按跳板决策自行
             # 标注，且与 ansible 注入同源同机时（在本节点执行前取一次），不在结果
             # 回填时再查。
-            route_fields = _node_route_fields(node.ip)
+            route_fields = relay_registry.node_route_fields(node.ip)
 
             yield f"data: {json.dumps({'type': 'node_start', 'ip': node.ip, 'index': i, 'total': len(nodes), **route_fields})}\n\n"
 
@@ -337,7 +324,7 @@ async def read_edge_env_stream(
         raise HTTPException(status_code=404, detail="节点不存在或不属于该集群")
 
     # 节点执行路径：在发起 ansible 之前取一次（与部署同机时）。
-    route_fields = _node_route_fields(node.ip)
+    route_fields = relay_registry.node_route_fields(node.ip)
 
     async def event_stream():
         ansible_stdout = ""

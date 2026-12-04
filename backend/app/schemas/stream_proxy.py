@@ -2,6 +2,7 @@ import json as _json
 from pydantic import BaseModel, Field, field_validator
 from typing import Optional, List, Dict, Any, Literal
 from datetime import datetime
+from app.schemas._common import serialize_utc_datetime
 from app.schemas.publish_detail import PublishDetailField
 
 
@@ -84,9 +85,7 @@ class StreamProxyResponse(StreamProxyBase):
     @field_validator("created_at", "updated_at", "published_at", mode="before")
     @classmethod
     def convert_datetime(cls, v):
-        if isinstance(v, datetime):
-            return v.isoformat() + "Z"
-        return v
+        return serialize_utc_datetime(v)
 
     @field_validator("targets", mode="before")
     @classmethod

@@ -23,6 +23,19 @@ logger = logging.getLogger(__name__)
 TTL_SECONDS = 30.0
 AMBIGUOUS = "__ambiguous__"
 
+
+def node_route_fields(ip: str) -> dict[str, str]:
+    """节点 SSH 腿的路由字段（与 HTTP 腿 route 契约对齐）。
+
+    与 ansible 跳板注入同源（ssh_jump_for_ip），调用方须在发起 ansible 之前取一次；
+    经中继时附 relay_via=跳板主机字符串，直连不含该键。ssh_jump_for_ip 自带
+    "跳板即自身" 自跳守卫（返回 None=直连）。
+    """
+    jump = ssh_jump_for_ip(ip)
+    if jump:
+        return {"route": "relay", "relay_via": jump}
+    return {"route": "direct"}
+
 # 状态语义：active=经网关；disabled=区域被禁用（直连+提示）；none=无路由；
 # ambiguous=跨集群同 IP 歧义；off=总开关关闭
 State = str

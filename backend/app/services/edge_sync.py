@@ -60,6 +60,24 @@ async def verify_node(
     return await get_or_404(db, Node, id=node_id, cluster_id=cluster_id, detail="节点不存在")
 
 
+def restore_stream_proxy_common(target, cfg: dict) -> None:
+    """DNS 代理 / 四层代理回滚的公共字段恢复（单一事实源）。
+
+    两者共用 StreamProxy 表与快照类型；公共列（name/load_balance/scheme/
+    remote_addr/sni/status/targets/timeout/keepalive_pool）的恢复语义必须同源，
+    否则新增列时会漏改其一（AGENTS #18「同模型双形态」教训）。
+    域内差异由调用方补充：DNS 版另恢复 dns_config/checks；四层版保持已批的
+    D3 部分恢复语义（不恢复未列入白名单的列）。
+    """
+    for key in ("name", "load_balance", "scheme", "remote_addr", "sni", "status"):
+        if key in cfg:
+            setattr(target, key, cfg[key])
+    for json_key in ("targets", "timeout", "keepalive_pool"):
+        if json_key in cfg:
+            val = cfg[json_key]
+            setattr(target, json_key, json.dumps(val) if isinstance(val, (list, dict)) else val)
+
+
 async def rollback_resource(
     db: AsyncSession,
     model: type,

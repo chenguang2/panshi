@@ -7,9 +7,12 @@
 """
 
 import asyncio
+import logging
 import secrets
 from datetime import datetime
 from typing import Optional
+
+logger = logging.getLogger(__name__)
 
 import yaml
 from clickhouse_driver import Client
@@ -189,7 +192,7 @@ async def _try_connect(host: str, port: int, database: str, user: str,
                 try:
                     client.disconnect()
                 except Exception:
-                    pass
+                    logger.debug("ClickHouse 连接关闭失败（忽略）", exc_info=True)
 
     return await asyncio.to_thread(_run)
 

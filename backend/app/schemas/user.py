@@ -3,6 +3,7 @@ from typing import Optional, List
 from datetime import datetime
 import re
 
+from app.schemas._common import serialize_utc_datetime
 from app.core.security import SEED_DEFAULT_PASSWORD
 
 
@@ -54,9 +55,7 @@ class UserResponse(UserBase):
     @field_validator('created_at', mode='before')
     @classmethod
     def convert_datetime(cls, v):
-        if isinstance(v, datetime):
-            return v.isoformat()
-        return v
+        return serialize_utc_datetime(v)
 
     class Config:
         from_attributes = True

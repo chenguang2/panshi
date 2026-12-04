@@ -358,7 +358,7 @@ async def preview_publish_diff(db: AsyncSession, *, cluster_id: int,
     if resource is None:
         raise HTTPException(status_code=404, detail=f"{conf['label']}不存在")
 
-    candidate_config, candidate_edge = await build_candidate(db, resource_type, resource)
+    _, candidate_edge = await build_candidate(db, resource_type, resource)
     # 空插件配置 {} → 已知默认展开（equivalence_rules.yaml 单一事实源）：
     # Edge lua 对空插件补默认（如 log_process {} → {logs: logs/process.log}），
     # 此差异不是旁路修改，三个对比面（数据库对比/漂移/预览）统一等效。

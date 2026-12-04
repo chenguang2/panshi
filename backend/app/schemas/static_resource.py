@@ -1,4 +1,6 @@
 from pydantic import BaseModel, Field, field_validator
+
+from app.schemas._common import serialize_utc_datetime
 from typing import Optional, List, Any
 from datetime import datetime
 
@@ -57,9 +59,7 @@ class StaticResourceResponse(BaseModel):
     @field_validator('created_at', 'updated_at', 'last_published_at', mode='before')
     @classmethod
     def convert_datetime(cls, v):
-        if isinstance(v, datetime):
-            return v.isoformat() + 'Z'
-        return v
+        return serialize_utc_datetime(v)
 
 
 class StaticResourceListResponse(BaseModel):

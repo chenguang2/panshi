@@ -3,6 +3,7 @@ import re
 from pydantic import BaseModel, Field, field_validator
 from typing import Optional, List, Dict, Any
 from datetime import datetime
+from app.schemas._common import serialize_utc_datetime
 from app.schemas.publish_detail import PublishDetailField
 
 NAME_PATTERN = re.compile(r'^[a-z0-9]([a-z0-9-]*[a-z0-9])?$')
@@ -86,9 +87,7 @@ class ClusterResponse(BaseModel):
     @field_validator('created_at', mode='before')
     @classmethod
     def convert_datetime(cls, v):
-        if isinstance(v, datetime):
-            return v.isoformat() + 'Z'
-        return v
+        return serialize_utc_datetime(v)
 
     class Config:
         from_attributes = True
@@ -159,9 +158,7 @@ class UpstreamResponse(UpstreamBase):
     @field_validator('created_at', mode='before')
     @classmethod
     def convert_datetime(cls, v):
-        if isinstance(v, datetime):
-            return v.isoformat() + 'Z'
-        return v
+        return serialize_utc_datetime(v)
 
     @field_validator('checks', mode='before')
     @classmethod
@@ -379,9 +376,7 @@ class NodeResponse(NodeBase):
     @field_validator('created_at', mode='before')
     @classmethod
     def convert_datetime(cls, v):
-        if isinstance(v, datetime):
-            return v.isoformat() + 'Z'
-        return v
+        return serialize_utc_datetime(v)
 
     @field_validator('status_detail', mode='before')
     @classmethod
@@ -416,9 +411,7 @@ class ConfigVersionResponse(BaseModel):
     @field_validator('created_at', mode='before')
     @classmethod
     def convert_datetime(cls, v):
-        if isinstance(v, datetime):
-            return v.isoformat() + 'Z'
-        return v
+        return serialize_utc_datetime(v)
 
     class Config:
         from_attributes = True
@@ -463,9 +456,7 @@ class PluginConfigResponse(BaseModel):
     @field_validator('created_at', 'updated_at', mode='before')
     @classmethod
     def convert_datetime(cls, v):
-        if isinstance(v, datetime):
-            return v.isoformat() + 'Z'
-        return v
+        return serialize_utc_datetime(v)
 
     @field_validator('plugins', mode='before')
     @classmethod
@@ -512,9 +503,7 @@ class GlobalRuleResponse(BaseModel):
     @field_validator('created_at', 'updated_at', mode='before')
     @classmethod
     def convert_datetime(cls, v):
-        if isinstance(v, datetime):
-            return v.isoformat() + 'Z'
-        return v
+        return serialize_utc_datetime(v)
 
     @field_validator('plugins', mode='before')
     @classmethod

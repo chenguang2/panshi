@@ -36,9 +36,6 @@ DEPENDENCY_ORDER: list[tuple[str, ...]] = [
 # Reverse order for clearing child-first (FK-safe teardown).
 CLEAR_ORDER: list[tuple[str, ...]] = list(reversed(DEPENDENCY_ORDER))
 
-# Tables excluded from migration entirely (operational metadata).
-EXCLUDED_TABLES: frozenset[str] = frozenset({"ps_db_migration_log"})
-
 # Log/audit tables that may be skipped when "include logs" is unchecked.
 # 细分两类（迁移结果页据此分三组：业务表 / 审计与导入日志 / 任务日志）：
 AUDIT_LOG_TABLES: frozenset[str] = frozenset({"sys_audit_log", "ps_import_log"})

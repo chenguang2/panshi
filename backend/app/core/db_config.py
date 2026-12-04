@@ -16,10 +16,13 @@ Design (see openspec/changes/support-postgres-database/design.md):
 """
 
 import json
+import logging
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
+
+logger = logging.getLogger(__name__)
 
 from cryptography.fernet import Fernet, InvalidToken
 
@@ -43,7 +46,6 @@ DEFAULT_SQLITE_PATH = str(BACKEND_ROOT / "data" / "panshi.db")
 DEFAULT_SQLITE_STORED_PATH = "./data/panshi.db"  # cwd-relative-by-design（存储态）
 
 CONFIG_VERSION = 1
-MASKED_PASSWORD = "********"
 
 DEFAULT_ACTIVE_ID = "local_sqlite"
 
@@ -91,7 +93,7 @@ def _migrate_legacy_passwords(cfg: "DbConfig") -> bool:
             _fernet().decrypt(enc.encode("utf-8"))
             continue  # 新钥可解，无需迁移
         except Exception:
-            pass
+            logger.debug("新钥无法解密，尝试旧钥迁移", exc_info=True)
         try:
             plain = _legacy_fernet().decrypt(enc.encode("utf-8")).decode("utf-8")
         except Exception:

@@ -140,12 +140,3 @@ def execute_query(sql: str, params: dict | None = None) -> list[tuple] | None:
         return None
 
 
-def close_client() -> None:
-    # 仅断开当前线程的连接；工作线程的连接随线程结束/进程退出释放
-    client = getattr(_local, "client", None)
-    if client is not None:
-        try:
-            client.disconnect()
-        except Exception:
-            pass
-    _local.client = None

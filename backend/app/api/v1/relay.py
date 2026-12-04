@@ -280,7 +280,8 @@ async def _render_inventory(db: AsyncSession, exclude_code: str | None = None) -
             orphans = [o for o in orphans if o[0] != skip]
         gis.render_and_write(list(rows), orphan_groups=orphans)
     except Exception:
-        pass
+        # D3 契约：渲染失败不阻断保存；但必须可观测（inventory 与库不一致会导致 403）
+        logger.warning("网关清单重写失败，ansible/inventory/gateways 可能与库不一致", exc_info=True)
 
 
 @router.get("/gateways/inventory-status")
