@@ -4476,3 +4476,59 @@ th.resizable {
 .mig-desc > div:nth-last-child(-n + 2) {
   border-bottom: none;
 }
+
+/* ── 说明折叠壳（relay-action-guide-restyle D2，2026-12-04）────────────────────────
+   全站单一来源：CA 证书页安装指引（ca-install-guide-restyle D8 形态）与中继区域管理页
+   「三个写网关机动作」说明块共用。此前该壳只定义在 views/ssl-page-shared.css（`<style scoped src>`
+   仅 SSL/CA 两页引入），中继页同名 `<details class="install-guide">` 因取不到壳而渲染成
+   原生三角 + 纯文本。禁止在视图或页面 CSS 里再定义同名规则（守卫 relayActionGuide.source.test.ts）。 */
+.install-guide {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  margin-bottom: 16px;
+  overflow: hidden;
+}
+.install-guide > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 11px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  user-select: none;
+  transition: background 0.12s;
+}
+.install-guide > summary:hover {
+  background: var(--bg);
+}
+.install-guide > summary::-webkit-details-marker {
+  display: none;
+}
+/* 开合可发现性：28px 浅底圆角块内 14px chevron，展开旋转 90°（原生 details/summary 自带 button 语义） */
+.install-guide > summary .chev {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-md);
+  background: var(--accent-bg);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.install-guide > summary .chev svg {
+  transition: transform 0.15s;
+}
+.install-guide[open] > summary .chev svg {
+  transform: rotate(90deg);
+}
+.summary-hint {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 400;
+  margin-left: auto;
+}
