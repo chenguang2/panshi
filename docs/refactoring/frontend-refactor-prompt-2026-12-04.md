@@ -121,8 +121,9 @@
 
 ## 五、已知裁决与禁区（2026-12-02 用户逐项裁决，遇之直接跳过，勿当新缺陷重报）
 
-- **裁决不做**：① `api/v1/edge_client.py` 的 N+1；② 两个巨测试文件（RouteAdvancedMatch / NodeTaskCenter）内部重复；③ 构建 chunk 告警；④ `useClusterUtils.ts` 1479 行只观察；⑤ 巨文件/巨组件预防性拆分。
-- **已另行立项**（归入各自 openspec 变更，勿重复立项）：diff 镜像收编、63 个未用导出类型清点、表单校验双模式统一、内联弹窗 a11y。
+- **裁决不做**：① `api/v1/edge_client.py` 的 N+1；② 两个巨测试文件（RouteAdvancedMatch / NodeTaskCenter）内部重复；③ 构建 chunk 告警；④ `useClusterUtils.ts` 1479 行只观察（2026-12-04 盘点实测 1480 行，仍在 ~1500 触发线下）；⑤ 巨文件/巨组件预防性拆分。
+- **已实施归档**（2026-12-02/03 落地，勿当新缺陷重报，状态以 `openspec/changes/archive/` 现状为准）：diff 镜像收编（publish-preview-diff-primitives）、63 个未用导出类型清点（unused-export-types-cleanup）、表单校验双模式统一（node-form-modal-validation-unify）、内联弹窗 a11y（modal-a11y-shell）。
+- **维护约定**：本节裁决状态随时间漂移——恢复使用本提示词前，先以归档目录现状核对本节。
 
 ## 六、验证协议（每批必跑，证据随汇报附上；无证据 = 未完成）
 
