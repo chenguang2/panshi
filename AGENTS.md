@@ -280,6 +280,8 @@ openspec/        # 变更工件；openspec/specs/ = main specs
 
 100. **设计提案/调查类 HTML 示例页统一放 `docs/ui/tmp/`（2026-12-03 用户指定）** — openspec 立项**前**的设计提案、前后对照 mockup、测量脚本与普查数据等过程工件一律落 `docs/ui/tmp/`（命名 `<topic>-<form>.html`，如 `modal-scroll-redesign-mockups.html`），用户在该目录找提案；该目录不 gitignore、不主动 commit（随用户指令走）。与 #91 的关系：proposal-c 是**已批准的定稿基线**（一页一份、过程稿用完即删），`docs/ui/tmp/` 是**审批中的提案工作区**——提案获批后若升级为设计基线才进 proposal-c，否则留在 tmp 随变更归档。
 
+101. **前端色值一律走 CSS 变量 token，存量不专项清理（frontend-refactor-batch-a，2026-12-04）** — 生产代码新增颜色（背景/文字/边框/阴影/状态色等）SHALL 使用 `src/style.css` 的 CSS 变量 token（--accent/--border/--surface/--muted 及各语义变量）；**禁止新增硬编码 hex/rgb/oklch 色值**——例外仅限无 token 对应的静态字面量场景（SVG 图标 `fill`/`stroke`、已固化的 diff 配色等领域色板），且按「触碰才改」逐步收敛。存量 260 处 hex（证据与分布：`docs/refactoring/frontend-refactor-inventory-2026-12-04.md` P2-6）**不立专项批量替换**：全量回归 UI 的 ROI 为负（同 #27 模板 any 治理口径），触碰所在文件时顺手改 token 即可。
+
 ## 新增功能步骤
 
 1. 在 `backend/app/schemas/` 定义 Pydantic 模型

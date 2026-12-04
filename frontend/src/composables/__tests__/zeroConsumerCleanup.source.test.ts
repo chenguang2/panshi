@@ -89,4 +89,11 @@ describe('零消费残留守卫（2026-11-22 清理）', () => {
     expect(css, '空态动作区的 antd 按钮规则已随零消费清理删除').not.toMatch(/(^|\n)\.empty5 \.e-actions \.ant-btn/)
     expect(css).toMatch(/\.empty5 \.e-actions \{\n {2}display: flex;\n {2}gap: 8px;\n\}/)
   })
+
+  it('resource-cells 三个零消费原语已删除，src 生产源码零出现（frontend-refactor-batch-a）', () => {
+    // 面板表格宿主随 A 推广退场后失去全部生产消费方；此处钉死不得回流
+    expect(filesMentioning('IndexCell'), 'IndexCell 已删除，不得有消费方或注释回流').toEqual([])
+    expect(filesMentioning('RouteMethodsCell'), 'RouteMethodsCell 已删除，不得有消费方或注释回流').toEqual([])
+    expect(filesMentioning('UpstreamTargetsCell'), 'UpstreamTargetsCell 已删除，不得有消费方或注释回流').toEqual([])
+  })
 })
