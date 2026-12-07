@@ -121,7 +121,7 @@ fi
 BACKEND_LOG="${LAUNCH_ROOT}/backend.log"
 FRONTEND_LOG="${LAUNCH_ROOT}/frontend.log"
 
-cd "$LAUNCH_ROOT/backend" && $UV_BIN run --python "$PYTHON_311" uvicorn app.main:app --reload --port "$BACKEND_PORT" >> "$BACKEND_LOG" 2>&1 &
+cd "$LAUNCH_ROOT/backend" && $UV_BIN run --python "$PYTHON_311" uvicorn app.main:app --reload --reload-dir app --port "$BACKEND_PORT" >> "$BACKEND_LOG" 2>&1 &
 
 BACKEND_PID=$!
 echo "Backend started (PID: $BACKEND_PID)"
