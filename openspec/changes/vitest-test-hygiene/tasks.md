@@ -24,18 +24,21 @@
 - [x] 2.2 首批 4 文件接入：UserList.pagination / CaCertList / CentralList 三文件 `mount` 换 `mountTracked as mount`（import 别名、调用点零改动）；useClusterUtils 无 mount（waitFor 预算归批 3）。触碰文件定向 42/42 绿、`vue-tsc -b` exit 0【实施 2026-12-07】
 - [x] 2.3 全量 3 轮验收：**空载 83.1s / 满载（6×yes 满核）119.6s / 空载 83.9s——三轮 262 文件 × 3796 用例零失败、`Test timed out` 0 例**；无断言反转需要（既有用例无依赖泄漏状态者）【实施 2026-12-07，日志 /tmp/opencode/hygiene-round{1,2,3}-*.log】
 
-## 批 3 · vi.waitFor 预算核查
+## 批 3 · vi.waitFor 预算核查 —— 收窄为「触碰才改」
 
-- [ ] 3.1 13 个 `vi.waitFor` 文件核查默认 1000ms 预算的用例：在满载下实测是否触顶，触顶者显式 5000ms（与仓内既有先例同构）
+- [-] 3.1 决定不做专项扫（2026-12-07 收窄裁决）：批 2 落地后满载全量 3796 用例零失败，证明默认 1000ms 预算在当前基线（maxWorkers=4 + #9862 免疫 + mountTracked）下不触顶；13 个含 vi.waitFor 文件维持现状，后续触碰时顺手评估预算（敏感点显式 5000ms，与仓内既有先例同构）
 
-## 批 4 · 防抖路径 fake timers
+## 批 4 · 防抖路径 fake timers —— 并入批 3 口径
 
-- [ ] 4.1 UserList 搜索防抖、useDebouncedSearch 消费用例改 `useFakeTimers` + `advanceTimersByTime(300)`（仅防抖用例，不整文件启用）
+- [-] 4.1 决定不做（2026-12-07 收窄裁决）：UserList.pagination 满载已绿，防抖路径的墙钟敏感性已被并发钉死 + #9862 免疫覆盖；触碰 UserList/useDebouncedSearch 相关文件时再按需引入 fake timers
 
-## 批 5 · 产品代码 sleep 评估（允许空批）
+## 批 5 · 产品代码 sleep 评估 —— 评估完成，决定不改
 
-- [ ] 5.1 按 design D4 判据评估 `useClusterUtils.ts:883/1090` 两处 sleep；结论（改/不改 + 理由）写回本文件；决定改则独立 commit + 该域既有测试回归（约定 #51④）
+- [x] 5.1 按 design D4 判据评估（2026-12-07）：
+  - `useClusterUtils.ts:883`（30ms）：`republishWhenFree` 的共享锁释放轮询（`while (progressTaskInFlight)`）——正确性相关节奏（等锁清零再重发），非纯 UI 让渡；改 rAF 语义更差（后台标签页不触发），改事件驱动释放属产品重构、当前零测试痛点，不做
+  - `useClusterUtils.ts:1090`（400ms）：`executeDeleteWithProgress` 进度弹窗 paint 20% 后的感知停顿——真实用户的刻意节奏语义（400ms 即设计意图），非待消除的等待
+  - 结论：两处保持不动（发布/删除共享编排单实现，改行为语义需覆盖同域既有测试——约定 #51④，当前零收益）；测试侧已被 waitFor 预算消化（满载全绿实证）
 
 ## 收口
 
-- [ ] 6.1 全量 3 轮 × `--maxWorkers=4` 最终验收；AGENTS.md #58 如需补充「测试卫生」条目随本批落稿；`openspec validate --all` 0 error
+- [x] 6.1 最终验收与落稿（2026-12-07）：全量 3 轮 × `--maxWorkers=4` 已于批 2 完成（空载/满载/空载，262 文件 × 3796 用例零失败、超时 0——批 3/4/5 均为「不改代码」裁决，代码与该验收态一致，证据持续有效）；AGENTS.md #58 已含批 2 操作约定（mountTracked 规范 + eventVtsGuard 勿移除 + 新验收基线）；`openspec validate --all` 0 error。收窄口径：批 3/4 触碰才改、批 5 决定不改——本变更后续无代码改动计划
