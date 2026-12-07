@@ -61,4 +61,5 @@ dev = [
     "pytest-asyncio",
     "pytest-timeout",
     "vulture>=2.16",
+    "watchfiles>=1.0",
 ]
