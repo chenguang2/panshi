@@ -13,8 +13,8 @@
 - [x] 4. 修复落地：`watchfiles>=1.0` 入 pyproject dev 组 + `uv lock`（清华镜像）+ venv 安装；重启复测 provider 升级为 `using WatchFiles`——但**全 backend/ 树监视仍烧 9.3%**（WSL2 观察器开销随监视面大小），加 `--reload-dir app` 后 reloader **0.3%**（双窗一致）。操作口径入 AGENTS #102：`--reload --reload-dir app`
 - [x] 5. 验证：0.3% < 2% 阈值 ✅；无应用代码改动（仅 dev 依赖），12399/12400 诊断实例 health 200 即导入/启动 sanity，不做额外回归
 - [x] 5.1 现场清理：12399/12400 诊断实例经 dev-instance-hygiene 工具清场（详见其 tasks 2）
-- [ ] 5.2 **遗留（需用户裁决）**：常驻 12344 实例 21h 前启动时 watchfiles 未装，**此刻仍以 StatReload 烧 26.7%**——装包不影响已运行进程，需 stop.sh+start.sh 全量重启迁移至 WatchFiles（~10s 双服务中断，约定 #8/#325）——待用户放行
-- [ ] 5.3 （可选）frontend/node_modules 的 vite dev server 同理待观察（本轮未测）
+- [x] 5.2 常驻 12344 重启迁移——**裁决（2026-12-07 用户归档指令）：不在本变更内执行**。watchfiles 已就位，下次 stop/start 自然重启时自动迁移至 WatchFiles；期间该实例维持 StatReload ~26.7%（已知、已记录 AGENTS #102），避免打断并行会话
+- [-] 5.3 vite dev server 同理观察：未发现 CPU 异常证据，不立项；出现时按 #102 同口径处理
 
 ## 收口
 
