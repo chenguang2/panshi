@@ -8,7 +8,6 @@ from sqlalchemy import select, desc, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.config import MAX_PAGE_SIZE
 from app.models.cluster import Cluster, Node, ConfigVersion
 from app.schemas.edge_env import (
     EdgeEnvReadResponse,
@@ -34,7 +33,7 @@ logger = logging.getLogger(__name__)
 # 节点仍记 success 但附本 warning 文案（#21 输出标记扫描范式）。
 _RELOAD_WARNING_TEXT = "配置已写入且 init 通过，reload 异常——变更可能未完全生效，请检查节点日志"
 
-from app.core.deps import require_permission
+from app.core.deps import require_permission, page_size_param
 
 router = APIRouter(tags=["edge-env"], dependencies=[Depends(require_permission('edge_env'))])
 _ansible_service = get_ansible_runner_service()
@@ -272,7 +271,7 @@ async def deploy_edge_env(
 async def list_edge_env_versions(
     cluster_id: int,
     page: int = Query(1, ge=1),
-    page_size: int = Query(20, ge=1, le=MAX_PAGE_SIZE),
+    page_size: int = Depends(page_size_param),
     db: AsyncSession = Depends(get_db),
 ):
     cluster = await db.get(Cluster, cluster_id)

@@ -277,13 +277,9 @@
             </div>
           </div>
         </template>
-        <!-- 单页全量加载触顶提示（PAGE_SIZE_CARD_GRID=500） -->
-        <div
-          v-if="totalCount >= PAGE_SIZE_CARD_GRID"
-          class="text-sm text-muted"
-          style="width: 100%; text-align: center; padding: 12px 0"
-        >
-          仅显示前 {{ PAGE_SIZE_CARD_GRID }} 个静态资源，请使用搜索缩小范围
+        <!-- 数据量较大时的收窄提示（RENDER_HINT_THRESHOLD；数据已全部加载，不再是截断） -->
+        <div v-if="showRenderHint" class="text-sm text-muted" style="width: 100%; text-align: center; padding: 12px 0">
+          已全部加载（共 {{ totalCount }} 个静态资源）；数据量较大，建议用搜索或分组收窄
         </div>
       </div>
     </div>
@@ -345,9 +341,10 @@ import { useRoute } from 'vue-router'
 
 const route = useRoute()
 import { message } from 'ant-design-vue'
-import { PAGE_SIZE_CARD_GRID } from '@/constants'
+import { RENDER_HINT_THRESHOLD } from '@/constants'
 
 import api from '@/api'
+import { fetchAllApiPages } from '@/api/fullList'
 import type { Cluster } from '@/types'
 import PageHeader from '@/components/PageHeader.vue'
 import PageStatBadges from '@/components/PageStatBadges.vue'
@@ -377,6 +374,8 @@ import SearchInput from '@/components/SearchInput.vue'
 const resources = ref<any[]>([])
 const clusters = ref<any[]>([])
 const totalCount = ref(0)
+/** 收窄提示：数据已全部加载，条数达到渲染阈值时建议用户收窄（与分页上限解耦） */
+const showRenderHint = computed(() => totalCount.value >= RENDER_HINT_THRESHOLD)
 const loading = ref(false)
 const { searchText, onSearch: onDebouncedSearch, cancelSearch } = useDebouncedSearch()
 const clusterFilter = ref<string | number>('')
@@ -463,13 +462,16 @@ function onSearch() {
 async function loadResources() {
   loading.value = true
   try {
-    const params: any = { page_size: PAGE_SIZE_CARD_GRID, group_name: effectiveGroupName() }
+    const params: any = { group_name: effectiveGroupName() }
     const clusterId = effectiveClusterId()
     if (clusterId != null) params.cluster_id = clusterId
     if (searchText.value) params.search = searchText.value
-    const res = await api.get('/static_resources', { params })
-    resources.value = res.data.items || []
-    totalCount.value = res.data.total || 0
+    // 全量取数（page-size-policy P0）：单页 500 曾静默截断
+    const rows = await fetchAllApiPages('/static_resources', params, {
+      label: '静态资源清单',
+    })
+    resources.value = rows
+    totalCount.value = rows.length
   } catch {
     message.error('加载静态资源失败')
   } finally {
@@ -479,8 +481,7 @@ async function loadResources() {
 
 async function loadClusters() {
   try {
-    const res = await api.get('/clusters')
-    clusters.value = res.data?.items || res.data || []
+    clusters.value = await fetchAllApiPages('/clusters', {}, { label: '集群清单' })
   } catch {
     /* ignore */
   }

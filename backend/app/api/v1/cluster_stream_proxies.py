@@ -8,7 +8,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, or_
 
 from app.core.database import get_db
-from app.config import MAX_PAGE_SIZE
 from app.models.cluster import Cluster, StreamProxy, ConfigVersion, Node
 from app.schemas.stream_proxy import (
     StreamProxyCreate, StreamProxyUpdate, StreamProxyResponse,
@@ -23,7 +22,7 @@ from app.services import publish_preview
 from app.services.edge_client import EdgeClient
 from app.services.ansible_service import get_ansible_runner_service
 
-from app.core.deps import require_permission, require_any_permission
+from app.core.deps import require_permission, require_any_permission, page_size_param
 
 router = APIRouter(prefix="/clusters", tags=["stream-proxies"], dependencies=[Depends(require_permission('clusters'))])
 
@@ -98,7 +97,7 @@ async def list_stream_proxies(
     cluster_id: int,
     db: AsyncSession = Depends(get_db),
     page: int = Query(1, ge=1),
-    page_size: int = Query(20, ge=1, le=MAX_PAGE_SIZE),
+    page_size: int = Depends(page_size_param),
     search: Optional[str] = None,
 ):
     query = select(StreamProxy).where(
@@ -152,7 +151,7 @@ async def list_stream_proxies(
 async def list_all_stream_proxies(
     db: AsyncSession = Depends(get_db),
     page: int = Query(1, ge=1),
-    page_size: int = Query(20, ge=1, le=MAX_PAGE_SIZE),
+    page_size: int = Depends(page_size_param),
     group_name: str = Query("__all__"),
     search: Optional[str] = None,
     proxy_type: Optional[str] = Query(None, pattern="^(normal|dns)$"),

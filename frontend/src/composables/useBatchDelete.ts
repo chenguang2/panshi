@@ -16,8 +16,7 @@
  * - 删除结束刷新列表、清空选择、退出批量模式。
  */
 
-import { getClusterNodes } from '@/api/clusters'
-import { PAGE_SIZE_DROPDOWN } from '@/constants'
+import { fetchAllClusterNodes } from '@/composables/useClusterUtils'
 import { executeDeleteWithProgress, showDeleteConfirm } from '@/composables/useClusterUtils'
 
 interface BatchDeleteNode {
@@ -68,10 +67,16 @@ export async function fetchBatchDeleteNodes<T>(
   let nodes: BatchDeleteNode[] = []
   for (const cid of clusterIds) {
     try {
-      const res = await getClusterNodes(cid, { page: 1, page_size: PAGE_SIZE_DROPDOWN })
+      // 全量取数（page-size-policy P0）：删除确认必须列出全部节点，单页 500 曾静默截断
+      const rows = await fetchAllClusterNodes<{
+        id: number
+        ip: string
+        management_port: number
+        status?: number
+      }>(cid)
       const clusterName = opts.clusterNameOf ? opts.clusterNameOf(cid) : `集群 ${cid}`
       nodes = nodes.concat(
-        (res.data?.items || []).map((n: { id: number; ip: string; management_port: number; status?: number }) => ({
+        rows.map((n) => ({
           id: n.id,
           ip: n.ip,
           management_port: n.management_port,

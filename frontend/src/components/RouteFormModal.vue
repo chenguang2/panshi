@@ -210,7 +210,7 @@ import { ref, reactive, watch, computed } from 'vue'
 import ClusterSelect from '@/components/ClusterSelect.vue'
 import { message } from 'ant-design-vue'
 import api from '@/api'
-import { PAGE_SIZE_DROPDOWN } from '@/constants'
+import { fetchAllApiPages } from '@/api/fullList'
 import { getApiErrorMessage } from '@/utils/error'
 import { toUpstreamSelectOptions } from '@/utils/upstreamOptions'
 import RouteAdvancedMatch from '@/components/RouteAdvancedMatch.vue'
@@ -286,8 +286,7 @@ function toggleAllMethods() {
 
 async function loadUpstreams(cid: number) {
   try {
-    const res = await api.get(`/clusters/${cid}/upstreams`, { params: { page_size: PAGE_SIZE_DROPDOWN } })
-    upstreams.value = res.data.items || []
+    upstreams.value = await fetchAllApiPages(`/clusters/${cid}/upstreams`, {}, { label: '上游清单' })
   } catch (e: any) {
     upstreams.value = []
     console.error(`加载上游列表失败 (cluster ${cid}):`, e)
@@ -305,8 +304,7 @@ async function loadPlugins() {
 
 async function loadPluginGroups(cid: number) {
   try {
-    const res = await api.get(`/clusters/${cid}/plugin_configs`, { params: { page_size: PAGE_SIZE_DROPDOWN } })
-    clusterPluginGroups.value = res.data.items || []
+    clusterPluginGroups.value = await fetchAllApiPages(`/clusters/${cid}/plugin_configs`, {}, { label: '插件组清单' })
   } catch {
     clusterPluginGroups.value = []
   }

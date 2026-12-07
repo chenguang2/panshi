@@ -82,6 +82,10 @@ concurrency:
 # 提示：上限越大，单请求越可能被整体读入后端内存（上传腿按上限做防御读取）。
 limits:
   static_zip_max_mb: 32
+  # 分页单页上限（page-size-policy P1）：整数条，缺省 500，范围 100–5000，mtime 热加载。
+  # 它决定「一次请求最多返回多少行」，不是「数据总量」——前端需要全集时分页循环拉取。
+  # 发版级硬上限 PAGE_SIZE_HARD_MAX=5000（app/config/__init__.py）不受本配置放大。
+  page_size_max: 500
 # 外观基线（modal-universal-redesign）：部署级视觉选项，每实例一值，mtime 热加载
 # （前端页面刷新生效）。modal_header：通用弹窗头部形态——tint = 淡 accent 底（默认），
 # solid = 品牌色实底，white = 白底深字（原「方案 B 现代标准升级」头部）。

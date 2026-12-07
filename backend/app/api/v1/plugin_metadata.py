@@ -5,11 +5,10 @@ from sqlalchemy import select, func
 import json
 
 from app.core.database import get_db
-from app.config import MAX_PAGE_SIZE
 from app.models.cluster import PluginMetadata, Cluster
 from app.models.user import User, UserCluster
 from app.services import batch_delete, edge_sync
-from app.core.deps import require_permission
+from app.core.deps import require_permission, page_size_param
 from app.schemas.publish_detail import parse_publish_detail
 from app.schemas.cluster import BatchDeletePluginMetadataRequest
 
@@ -20,7 +19,7 @@ router = APIRouter(prefix="/plugin_metadata", tags=["plugin_metadata"])
 async def list_all_plugin_metadata(
     db: AsyncSession = Depends(get_db),
     page: int = Query(1, ge=1),
-    page_size: int = Query(20, ge=1, le=MAX_PAGE_SIZE),
+    page_size: int = Depends(page_size_param),
     group_name: str = Query("__all__"),
     search: Optional[str] = Query(None),
     cluster_id: Optional[int] = Query(None),

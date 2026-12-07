@@ -1,6 +1,7 @@
 import { h, render, type VNode } from 'vue'
 import { message } from 'ant-design-vue'
 import api from '@/api'
+import { fetchAllPages } from '@/utils/fetchAllPages'
 import AppModal from '@/components/AppModal.vue'
 import { getApiErrorMessage } from '@/utils/error'
 import { PAGE_SIZE_DROPDOWN } from '@/constants'
@@ -58,30 +59,20 @@ interface ClusterNodePageItem {
 
 /**
  * 全量拉取集群节点（route-management-ux-batch1 组2）：删除确认/发布确认/连接测试共用的单一实现。
- * 后端 page_size 上限 MAX_PAGE_SIZE=500，旧的单页 page_size=500 写法对 >500 节点集群会静默截断——
- * 本工具分页循环拉取（page=1..N）聚合全部节点：
+ * 实现委托 `utils/fetchAllPages`（page-size-policy 批 P0）：单页 batch 只是传输批量，全集由后端
+ * `total` 驱动逐页拉取 —— 旧写法「单页 page_size=500 充当全量」对超过上限的集群会静默截断。
  * - 任一页请求失败 → 原样抛错（调用方进各自错误态），绝不返回部分清单；
  * - 聚合数量与后端 total 不符 → 抛错（防静默截断）；
- * - 旧响应形状缺 total 时按单页处理（向后兼容，生产端点恒返回 total）。
+ * - 旧响应形状缺 total 时按空页/短页终止（向后兼容，生产端点恒返回 total）。
  */
 export async function fetchAllClusterNodes<T = ClusterNodePageItem>(clusterId: number): Promise<T[]> {
-  const all: T[] = []
-  let total: number | null = null
-  let page = 1
-  for (;;) {
-    const res = await api.get(`/clusters/${clusterId}/nodes`, {
-      params: { page, page_size: NODES_FETCH_PAGE_SIZE },
-    })
-    const items = (res.data?.items || []) as T[]
-    if (typeof res.data?.total === 'number') total = res.data.total
-    all.push(...items)
-    if (items.length === 0 || total === null || all.length >= total) break
-    page++
-  }
-  if (total !== null && all.length !== total) {
-    throw new Error(`节点清单拉取不完整（期望 ${total} 个，实际 ${all.length} 个），请重试`)
-  }
-  return all
+  return fetchAllPages<T>(
+    async (page, pageSize) => {
+      const res = await api.get(`/clusters/${clusterId}/nodes`, { params: { page, page_size: pageSize } })
+      return { items: (res.data?.items || []) as T[], total: res.data?.total }
+    },
+    { pageSize: NODES_FETCH_PAGE_SIZE, label: '节点清单' },
+  )
 }
 
 /** 删除确认「仅删平台记录」提示的资源中文名：按 apiEndpoint 资源段映射（cluster 根端点等多资源场景识别不了，走通用文案）。 */
@@ -1367,10 +1358,8 @@ export async function deleteClusterWithConfirm(
   let nodes: { id: number; ip: string; management_port: number }[] = []
   let nodesLoadFailed = false
   try {
-    const res = await api.get(`/clusters/${cluster.id}/nodes`, {
-      params: { page: 1, page_size: PAGE_SIZE_DROPDOWN },
-    })
-    nodes = res.data?.items || []
+    // 全量取数（page-size-policy P0）：单页曾静默截断节点明细
+    nodes = await fetchAllClusterNodes<{ id: number; ip: string; management_port: number }>(cluster.id)
   } catch (e) {
     nodesLoadFailed = true
     console.error('[删除集群] 节点明细加载失败（不阻断删除）:', e)

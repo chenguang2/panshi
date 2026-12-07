@@ -399,7 +399,8 @@ import { message } from 'ant-design-vue'
 import type { TableColumnsType } from 'ant-design-vue'
 import type { TablePaginationConfig } from 'ant-design-vue'
 import api from '@/api'
-import { PAGE_SIZE_TABLE, PAGE_SIZE_DROPDOWN } from '@/constants'
+import { fetchAllApiPages } from '@/api/fullList'
+import { PAGE_SIZE_TABLE } from '@/constants'
 import PageHeader from '@/components/PageHeader.vue'
 import RouteFormModal from '@/components/RouteFormModal.vue'
 import PublishStatusTag from '@/components/PublishStatusTag.vue'
@@ -961,8 +962,7 @@ async function loadRoutes() {
 
 async function loadClusters() {
   try {
-    const res = await api.get('/clusters')
-    clusters.value = res.data?.items || res.data || []
+    clusters.value = await fetchAllApiPages('/clusters', {}, { label: '集群清单' })
   } catch {
     /* ignore */
   }
@@ -974,8 +974,7 @@ async function loadUpstreams(cid?: number) {
     return
   }
   try {
-    const res = await api.get(`/clusters/${cid}/upstreams`, { params: { page_size: PAGE_SIZE_DROPDOWN } })
-    upstreams.value = res.data.items || []
+    upstreams.value = await fetchAllApiPages(`/clusters/${cid}/upstreams`, {}, { label: '上游清单' })
   } catch {
     upstreams.value = []
   }

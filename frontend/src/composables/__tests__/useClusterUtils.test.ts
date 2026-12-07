@@ -1553,7 +1553,7 @@ describe('fetchAllClusterNodes 全量拉取集群节点（route-management-ux-ba
     })
 
     await expect(fetchAllClusterNodes(7)).rejects.toThrow('节点清单拉取不完整')
-    await expect(fetchAllClusterNodes(7)).rejects.toThrow('期望 600 个，实际 550 个')
+    await expect(fetchAllClusterNodes(7)).rejects.toThrow('期望 600 条，实际 550 条')
   })
 
   it('旧响应形状缺 total：按单页处理不抛错（向后兼容）', async () => {

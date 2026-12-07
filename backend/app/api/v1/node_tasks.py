@@ -19,7 +19,6 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select, func, delete, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.config import MAX_PAGE_SIZE
 from app.core.database import get_db
 from app.models.cluster import Cluster
 from app.models.node_task import NodeTask, NodeTaskItem
@@ -33,7 +32,7 @@ from app.services.node_task_service import (
     get_node_task_service,
 )
 
-from app.core.deps import get_current_user, require_permission
+from app.core.deps import get_current_user, require_permission, page_size_param
 
 router = APIRouter(prefix="/clusters", tags=["node-tasks"], dependencies=[Depends(require_permission('clusters'))])
 
@@ -786,7 +785,7 @@ async def list_cluster_tasks(
     created_from: Optional[str] = Query(default=None, description="起始时间（YYYY-MM-DD 或 ISO 日期时间，含当日 00:00）"),
     created_to: Optional[str] = Query(default=None, description="结束时间（YYYY-MM-DD 或 ISO 日期时间，日期型含当日 23:59:59）"),
     page: int = Query(default=1, ge=1),
-    page_size: int = Query(default=20, ge=1, le=MAX_PAGE_SIZE),
+    page_size: int = Depends(page_size_param),
     db: AsyncSession = Depends(get_db),
 ):
     stmt = _task_list_stmt(
@@ -809,7 +808,7 @@ async def list_all_tasks(
     created_from: Optional[str] = Query(default=None, description="起始时间（YYYY-MM-DD 或 ISO 日期时间，含当日 00:00）"),
     created_to: Optional[str] = Query(default=None, description="结束时间（YYYY-MM-DD 或 ISO 日期时间，日期型含当日 23:59:59）"),
     page: int = Query(default=1, ge=1),
-    page_size: int = Query(default=20, ge=1, le=MAX_PAGE_SIZE),
+    page_size: int = Depends(page_size_param),
     db: AsyncSession = Depends(get_db),
 ):
     stmt = _task_list_stmt(

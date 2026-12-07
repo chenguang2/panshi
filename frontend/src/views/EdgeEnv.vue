@@ -316,13 +316,12 @@ import PageHeader from '@/components/PageHeader.vue'
 import StrokeIcon from '@/components/StrokeIcon.vue'
 import MonacoEditor from '@/components/MonacoEditor.vue'
 import VersionManagementModal from '@/components/VersionManagementModal.vue'
-import api from '@/api'
+import { fetchAllApiPages } from '@/api/fullList'
 import * as edgeEnvApi from '@/api/edgeEnv'
 import { useInstallStream } from '@/composables/useInstallStream'
 import { fetchAllClusterNodes, routeLabel } from '@/composables/useClusterUtils'
 import { renderUnifiedDiff, type UnifiedDiffView } from '@/utils/lineDiff'
 import type { Cluster } from '@/types'
-import { PAGE_SIZE_DROPDOWN } from '@/constants'
 import { validateEdgeEnvConfig } from '@/utils/edgeEnvValidate'
 import { ansiToHtml } from '@/utils/ansi'
 import { formatDateTime } from '@/utils/format'
@@ -535,8 +534,7 @@ onMounted(async () => {
 
 async function loadClusters() {
   try {
-    const res = await api.get('/clusters', { params: { page: 1, page_size: PAGE_SIZE_DROPDOWN } })
-    clusters.value = res.data.items || []
+    clusters.value = await fetchAllApiPages('/clusters', {}, { label: '集群清单' })
   } catch (e: any) {
     message.error('加载集群列表失败: ' + (e.response?.data?.detail || e.message))
   }

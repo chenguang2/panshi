@@ -495,8 +495,10 @@ import StrokeIcon from '@/components/StrokeIcon.vue'
 import { message } from 'ant-design-vue'
 import type { TableColumnsType } from 'ant-design-vue'
 import api from '@/api'
+import { fetchAllApiPages } from '@/api/fullList'
+import { fetchAllPages } from '@/utils/fetchAllPages'
 import { showDangerConfirm } from '@/composables/useOverlayModal'
-import { PAGE_SIZE_TABLE, PAGE_SIZE_DROPDOWN } from '@/constants'
+import { PAGE_SIZE_TABLE } from '@/constants'
 import PageHeader from '@/components/PageHeader.vue'
 import BadgeStatus from '@/components/BadgeStatus.vue'
 import NodeStatusCell from '@/components/resource-cells/NodeStatusCell.vue'
@@ -887,17 +889,23 @@ const { displayRows, sequenceOf, isRowSelectable, toggleFold, pageHasFolded, tog
 const statsNodes = ref<any[]>([])
 async function loadNodeStats() {
   try {
-    const res = await listNodes({
-      groupName: effectiveGroupName(),
-      page: 1,
-      pageSize: PAGE_SIZE_DROPDOWN, // MAX_PAGE_SIZE：全量一次取回（与节点规模匹配）
-      search: searchText.value || undefined,
-      // scoped（面板 Tab）= 当前集群：计数口径与列表同源（无 /nodes/stats 聚合端点，
-      // 运行态来自 status_detail JSON 也无法 SQL 聚合，故沿用「全量拉取后前端计数」）
-      clusterId: effectiveClusterId(),
-      status: undefined,
-    })
-    statsNodes.value = res.data.items || []
+    // 全量取数（page-size-policy P0）：计数必须覆盖全部节点，单页曾静默截断
+    statsNodes.value = await fetchAllPages(
+      async (page, pageSize) => {
+        const res = await listNodes({
+          groupName: effectiveGroupName(),
+          page,
+          pageSize,
+          search: searchText.value || undefined,
+          // scoped（面板 Tab）= 当前集群：计数口径与列表同源（无 /nodes/stats 聚合端点，
+          // 运行态来自 status_detail JSON 也无法 SQL 聚合，故沿用「全量拉取后前端计数」）
+          clusterId: effectiveClusterId(),
+          status: undefined,
+        })
+        return { items: res.data?.items || [], total: res.data?.total }
+      },
+      { label: '节点清单' },
+    )
   } catch {
     // 统计失败静默（保留上次计数）；列表加载失败由 loadNodes 自己提示
   }
@@ -1185,10 +1193,8 @@ async function loadNodes() {
   try {
     const hasStatus = !!statusFilter.value
     const loadAll = hasStatus // 仅 statusFilter 触发客户端过滤，group 过滤走服务端
-    const res = await listNodes({
+    const baseParams = {
       groupName: effectiveGroupName(),
-      page: loadAll ? 1 : page.value,
-      pageSize: loadAll ? PAGE_SIZE_DROPDOWN : pageSize.value,
       search: searchText.value || undefined,
       // scoped（面板 Tab）恒带当前集群；页面形态取筛选下拉
       clusterId: effectiveClusterId(),
@@ -1196,10 +1202,22 @@ async function loadNodes() {
       // 分组视图按组内固定序（IP），不参与服务端排序；scoped 恒平铺
       sortBy: sortBy.value && viewMode.value === 'flat' ? sortBy.value : undefined,
       sortOrder: sortBy.value && viewMode.value === 'flat' ? ((sortOrder.value || 'asc') as 'asc' | 'desc') : undefined,
-    })
-    nodes.value = res.data.items || []
-    // loadAll（状态筛选）模式：计数 = 过滤后全量（与「筛出 X 个」/页头徽标同口径，规格一致性）
-    totalCount.value = loadAll ? applyStatusFilter(nodes.value).length : res.data.total || 0
+    }
+    if (loadAll) {
+      // 全量取数（page-size-policy P0）：状态筛选需在客户端过滤全集，单页曾静默截断
+      nodes.value = await fetchAllPages(
+        async (page, size) => {
+          const res = await listNodes({ ...baseParams, page, pageSize: size })
+          return { items: res.data?.items || [], total: res.data?.total }
+        },
+        { label: '节点清单' },
+      )
+      totalCount.value = applyStatusFilter(nodes.value).length
+    } else {
+      const res = await listNodes({ ...baseParams, page: page.value, pageSize: pageSize.value })
+      nodes.value = res.data.items || []
+      totalCount.value = res.data.total || 0
+    }
   } catch (error: unknown) {
     message.error('加载节点列表失败: ' + getApiErrorMessage(error))
   } finally {
@@ -1209,8 +1227,7 @@ async function loadNodes() {
 
 async function loadClusters() {
   try {
-    const res = await api.get('/clusters')
-    clusters.value = res.data?.items || []
+    clusters.value = await fetchAllApiPages('/clusters', {}, { label: '集群清单' })
   } catch {
     // 筛选下拉静默为空会误导用户以为没有集群，至少给出一次提示
     message.warning('集群列表加载失败')

@@ -4,7 +4,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 
 from app.core.database import get_db
-from app.config import MAX_PAGE_SIZE
 from app.models.cluster import Cluster, ConfigVersion, Route
 from app.models.static_resource import StaticResource
 from app.models.user import User, UserCluster
@@ -12,7 +11,7 @@ from app.schemas.cluster import BatchDeleteStaticResourcesRequest
 from app.schemas.static_resource import StaticResourceResponse
 from app.api.v1.cluster_static_resources import _route_exists_map, _parse_publish_detail, _route_info_map
 from app.services import batch_delete
-from app.core.deps import require_permission
+from app.core.deps import require_permission, page_size_param
 
 router = APIRouter(prefix="/static_resources", tags=["static_resources"])
 
@@ -21,7 +20,7 @@ router = APIRouter(prefix="/static_resources", tags=["static_resources"])
 async def list_all_static_resources(
     db: AsyncSession = Depends(get_db),
     page: int = Query(1, ge=1),
-    page_size: int = Query(20, ge=1, le=MAX_PAGE_SIZE),
+    page_size: int = Depends(page_size_param),
     group_name: str = Query("__all__"),
     search: Optional[str] = Query(None),
     cluster_id: Optional[int] = Query(None),

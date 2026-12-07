@@ -531,6 +531,7 @@
 import { ref, reactive, computed, onMounted, watch, nextTick } from 'vue'
 import { message } from 'ant-design-vue'
 import PageHeader from '@/components/PageHeader.vue'
+import { fetchAllPages } from '@/utils/fetchAllPages'
 import PageStatBadges from '@/components/PageStatBadges.vue'
 import ClusterSelect from '@/components/ClusterSelect.vue'
 import ColumnConfigPopover from '@/components/ColumnConfigPopover.vue'
@@ -976,8 +977,14 @@ const { start, installing } = useInstallStream()
 
 async function loadClusters() {
   try {
-    const res = await listClusters()
-    clusters.value = res.data?.items || res.data || []
+    // 全量取数（page-size-policy P0）：经 api 模块调用（便于测试 mock），分页循环取全
+    clusters.value = await fetchAllPages(
+      async (page, pageSize) => {
+        const res = await listClusters({ page, page_size: pageSize })
+        return { items: res.data?.items || [], total: res.data?.total }
+      },
+      { label: '集群清单' },
+    )
   } catch {
     /* ignore */
   }

@@ -42,7 +42,7 @@ class TestLimitsDefaults:
 
         assert static_zip_max_mb() == 32
         # 缺省回写：GET /system/features 恒定透出完整键集
-        assert get_features()["limits"] == {"static_zip_max_mb": 32}
+        assert get_features()["limits"] == {"static_zip_max_mb": 32, "page_size_max": 500}
 
     def test_missing_key_inside_limits_falls_back_to_32(self, tmp_path, monkeypatch):
         cfg = tmp_path / "features.yaml"
@@ -58,7 +58,7 @@ class TestLimitsDefaults:
 
         with tempfile.TemporaryDirectory() as d:
             result = load_features(str(Path(d) / "nonexistent.yaml"))
-        assert result["limits"] == {"static_zip_max_mb": 32}
+        assert result["limits"] == {"static_zip_max_mb": 32, "page_size_max": 500}
 
     def test_configured_value_is_used(self, tmp_path, monkeypatch):
         cfg = tmp_path / "features.yaml"
@@ -164,3 +164,67 @@ class TestSystemFeaturesExposesLimits:
         resp = isolated_app.get("/api/v1/system/features")
         assert resp.status_code == 200
         assert resp.json()["limits"]["static_zip_max_mb"] == 64
+
+
+class TestPageSizeMax:
+    """page-size-policy P1：分页单页上限配置化（缺省 500，范围 100–5000）。"""
+
+    @pytest.fixture(autouse=True)
+    def reset_features(self):
+        import app.core.features as fmod
+
+        fmod._features = None
+        yield
+        fmod._features = None
+
+    def test_default_is_500(self, tmp_path, monkeypatch):
+        cfg = tmp_path / "features.yaml"
+        cfg.write_text(yaml.dump({"features": {"tools": True}}), encoding="utf-8")
+        _point_features_at(monkeypatch, cfg)
+
+        from app.core.features import page_size_max
+
+        assert page_size_max() == 500
+
+    def test_configured_value_is_used(self, tmp_path, monkeypatch):
+        cfg = tmp_path / "features.yaml"
+        cfg.write_text(yaml.dump({"limits": {"page_size_max": 800}}), encoding="utf-8")
+        _point_features_at(monkeypatch, cfg)
+
+        from app.core.features import page_size_max
+
+        assert page_size_max() == 800
+
+    def test_boundaries_accepted(self, tmp_path, monkeypatch):
+        import app.core.features as fmod
+
+        for value in (100, 5000):
+            cfg = tmp_path / f"ps_{value}.yaml"
+            cfg.write_text(yaml.dump({"limits": {"page_size_max": value}}), encoding="utf-8")
+            _point_features_at(monkeypatch, cfg)
+            assert fmod.page_size_max() == value
+
+    @pytest.mark.parametrize("bad", [99, 5001, 0, -1, "500", True, 500.0])
+    def test_invalid_values_exit(self, tmp_path, monkeypatch, bad):
+        import app.core.features as fmod
+
+        cfg = tmp_path / "features_bad.yaml"
+        cfg.write_text(yaml.dump({"limits": {"page_size_max": bad}}), encoding="utf-8")
+        _point_features_at(monkeypatch, cfg)
+        with pytest.raises(SystemExit):
+            fmod.load_features(str(cfg))
+
+    def test_hot_reload_after_edit(self, tmp_path, monkeypatch):
+        """改文件即生效（mtime 热加载），与 static_zip_max_mb 同机制。"""
+        import os
+
+        import app.core.features as fmod
+
+        cfg = tmp_path / "features.yaml"
+        cfg.write_text(yaml.dump({"limits": {"page_size_max": 600}}), encoding="utf-8")
+        _point_features_at(monkeypatch, cfg)
+        assert fmod.page_size_max() == 600
+
+        cfg.write_text(yaml.dump({"limits": {"page_size_max": 900}}), encoding="utf-8")
+        os.utime(cfg, (cfg.stat().st_atime, cfg.stat().st_mtime + 5))
+        assert fmod.page_size_max() == 900

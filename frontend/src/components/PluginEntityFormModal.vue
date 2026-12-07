@@ -77,7 +77,7 @@ import { ref, reactive, watch, nextTick, computed } from 'vue'
 import ClusterSelect from '@/components/ClusterSelect.vue'
 import { message } from 'ant-design-vue'
 import api from '@/api'
-import { PAGE_SIZE_DROPDOWN } from '@/constants'
+import { fetchAllApiPages } from '@/api/fullList'
 import { toUpstreamSelectOptions } from '@/utils/upstreamOptions'
 import PluginSelector from '@/components/PluginSelector.vue'
 import { showOverlayModal } from '@/composables/useOverlayModal'
@@ -154,8 +154,7 @@ const pluginUpstreams = ref<any[]>([])
 const pluginUpstreamOptions = computed(() => toUpstreamSelectOptions(pluginUpstreams.value))
 async function loadPluginUpstreams(cid: number) {
   try {
-    const res = await api.get(`/clusters/${cid}/upstreams`, { params: { page_size: PAGE_SIZE_DROPDOWN } })
-    pluginUpstreams.value = res.data.items || []
+    pluginUpstreams.value = await fetchAllApiPages(`/clusters/${cid}/upstreams`, {}, { label: '上游清单' })
   } catch {
     pluginUpstreams.value = []
   }

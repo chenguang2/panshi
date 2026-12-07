@@ -6,7 +6,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, or_
 
 from app.core.database import get_db
-from app.config import MAX_PAGE_SIZE
 from app.models.cluster import Upstream, UpstreamTarget, ConfigVersion, Node, Route
 from app.models.user import User
 from app.schemas.cluster import (
@@ -19,21 +18,28 @@ from app.services.edge_client import EdgeClient, EdgeConnectionError, EdgeAPIErr
 from app.services.audit import enrich_audit
 from app.services import edge_sync
 from app.services import publish_preview
-from app.core.deps import require_permission
+from app.core.deps import require_permission, page_size_param
+from app.core.features import page_size_max
 
 router = APIRouter(prefix="/clusters", tags=["clusters"], dependencies=[Depends(require_permission('clusters'))])
 
 UPSTREAM_ALLOWED_SORT_FIELDS = {"name", "load_balance", "description", "created_at"}
 UPSTREAM_ALLOWED_SEARCH_FIELDS = {"name", "description"}
-# 引用查询单次上限（与全站 MAX_PAGE_SIZE 同量级：足够覆盖一次整页批量勾选）
-UPSTREAM_REFERENCES_MAX_IDS = MAX_PAGE_SIZE
+def upstream_references_max_ids() -> int:
+    """引用查询单次 ids 上限（page-size-policy P1）：跟随部署的单页上限配置。
+
+    与分页上限同源的理由：前端「全选本页/筛选结果」一次最多给出一个页面的条数，
+    批量引用的合理规模天然等于单页上限。改 features.yaml 即生效。
+    """
+    return page_size_max()
 
 
 def _parse_upstream_ids(raw: str) -> list[int]:
     """解析 `ids=1,2,3`（引用查询用）：空串/非整数一律 400，去重保序。
 
-    上限 500 与全站 `MAX_PAGE_SIZE` 对齐：超限说明调用方在拼异常大的批量请求，
-    直接拒绝而不是静默截断（静默截断会让前端漏检被引用上游 → 删到一半失败）。
+    上限取部署的单页上限（`features.yaml limits.page_size_max`，缺省 500）：
+    超限说明调用方在拼异常大的批量请求，直接拒绝而不是静默截断
+    （静默截断会让前端漏检被引用上游 → 删到一半失败）。
     """
     parts = [p.strip() for p in raw.split(",")]
     if not parts or all(p == "" for p in parts):
@@ -47,10 +53,11 @@ def _parse_upstream_ids(raw: str) -> list[int]:
         except ValueError:
             raise HTTPException(status_code=400, detail=f"ids 格式不正确：{raw}")
     deduped = list(dict.fromkeys(parsed))
-    if len(deduped) > UPSTREAM_REFERENCES_MAX_IDS:
+    limit = upstream_references_max_ids()
+    if len(deduped) > limit:
         raise HTTPException(
             status_code=400,
-            detail=f"单次最多查询 {UPSTREAM_REFERENCES_MAX_IDS} 条上游",
+            detail=f"单次最多查询 {limit} 条上游",
         )
     return deduped
 
@@ -60,7 +67,7 @@ async def list_upstreams(
     cluster_id: int,
     db: AsyncSession = Depends(get_db),
     page: int = 1,
-    page_size: int = Query(20, ge=1, le=MAX_PAGE_SIZE),
+    page_size: int = Depends(page_size_param),
     sort_by: Optional[str] = None,
     sort_order: Optional[str] = "asc",
     search: Optional[str] = None,

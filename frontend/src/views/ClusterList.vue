@@ -232,6 +232,7 @@ import ClusterBand from '@/components/ClusterBand.vue'
 import StrokeIcon from '@/components/StrokeIcon.vue'
 import { useCardClusterGrouping } from '@/composables/useCardClusterGrouping'
 import api from '@/api'
+import { fetchAllApiPages } from '@/api/fullList'
 import { useAuthStore } from '@/stores/auth'
 import { useClusterRouteBadge } from '@/composables/useClusterRouteBadge'
 import {
@@ -241,7 +242,6 @@ import {
   exportClusterExcel,
 } from '@/composables/useClusterUtils'
 import type { Cluster } from '@/types'
-import { PAGE_SIZE_DROPDOWN } from '@/constants'
 import SearchInput from '@/components/SearchInput.vue'
 import { useModalA11y } from '@/composables/useModalA11y'
 
@@ -373,8 +373,8 @@ async function loadClusters() {
   loading.value = true
   try {
     const endpoint = authStore.user?.role === 'admin' ? '/clusters' : '/clusters/my'
-    const res = await api.get(endpoint, { params: { page: 1, page_size: PAGE_SIZE_DROPDOWN } })
-    clusters.value = res.data.items || []
+    // 全量取数（page-size-policy P0）：单页曾静默截断（后端默认 200 / 上限 500）
+    clusters.value = await fetchAllApiPages(endpoint, {}, { label: '集群清单' })
     for (const c of clusters.value) {
       const key = c.group_name || ''
       if (!(key in expandedGroups.value)) expandedGroups.value[key] = true

@@ -13,9 +13,8 @@ from openpyxl import Workbook
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.config import MAX_PAGE_SIZE
 from app.core.database import get_db
-from app.core.deps import get_current_admin_user, require_permission
+from app.core.deps import get_current_admin_user, require_permission, page_size_param
 from app.core.features import get_features, feature_enabled
 from app.models.system import AuditLog
 from app.models.user import User
@@ -212,7 +211,7 @@ def _category_condition(category: str):
 async def list_recent_operations(
     request: Request,
     page: int = 1,
-    page_size: int = Query(20, ge=1, le=MAX_PAGE_SIZE),
+    page_size: int = Depends(page_size_param),
     user: str | None = None,
     action: str | None = None,
     resource: str | None = None,

@@ -136,8 +136,10 @@
         </button>
         <button class="link-btn" @click="clearSelection">清除选择</button>
       </div>
-      <!-- 7.5：超卡片网格单次取数上限截断提示（Dashboard 先例） -->
-      <div v-if="rulesTruncated" class="gr-truncate-notice">仅显示前 500 条，请用筛选缩小范围</div>
+      <!-- 7.5：数据量较大时的收窄提示（数据已全部加载；RENDER_HINT_THRESHOLD 与分页上限解耦） -->
+      <div v-if="showRenderHint" class="gr-truncate-notice">
+        已全部加载（共 {{ totalCount }} 条）；数据量较大，建议用筛选缩小范围
+      </div>
 
       <div v-if="loading" class="loading-state">加载中...</div>
       <!-- 7.6 空态两分支：无数据给行动入口，有筛选无结果给清空筛选 -->
@@ -336,8 +338,11 @@ import ClusterSelect from '@/components/ClusterSelect.vue'
 
 const route = useRoute()
 import { message } from 'ant-design-vue'
-import { PAGE_SIZE_CARD_GRID, PAGE_SIZE_DROPDOWN } from '@/constants'
+import { RENDER_HINT_THRESHOLD } from '@/constants'
 import { listGlobalRules } from '@/api/globalRules'
+import { fetchAllPages } from '@/utils/fetchAllPages'
+import { fetchAllApiPages } from '@/api/fullList'
+import { fetchAllClusterNodes } from '@/composables/useClusterUtils'
 import { listBuiltinPlugins } from '@/api/pluginMetadata'
 import { listClusters, getClusterNodes } from '@/api/clusters'
 import PageHeader from '@/components/PageHeader.vue'
@@ -452,8 +457,8 @@ const displayedRules = computed(() => {
 // ── 2.5 工具栏计数（D9：本地统计，不发新请求；截断时基于已加载数据） ──
 const unpublishedCount = computed(() => rules.value.filter((r) => !r.current_version).length)
 const pendingCount = computed(() => rules.value.filter((r) => r.pending_publish === true).length)
-/** 7.5 截断提示：列表达到卡片网格单次取数上限（软措辞兜住恰好 500 的假阳性，Dashboard 先例） */
-const rulesTruncated = computed(() => rules.value.length >= PAGE_SIZE_CARD_GRID)
+/** 7.5 收窄提示：全量加载后条数达到渲染提示阈值（数据已全部加载，不再表达「截断」） */
+const showRenderHint = computed(() => totalCount.value >= RENDER_HINT_THRESHOLD)
 
 /** 7.6 空态两分支判定：搜索词 / 分组 / 集群任一筛选生效即为「有匹配条件」 */
 const hasActiveFilters = computed(
@@ -527,14 +532,21 @@ function onSearch() {
 async function loadRules() {
   loading.value = true
   try {
-    const params: any = { page_size: PAGE_SIZE_CARD_GRID, group_name: effectiveGroupName() }
+    const params: any = { group_name: effectiveGroupName() }
     const clusterId = effectiveClusterId()
     if (clusterId != null) params.cluster_id = clusterId
     if (searchText.value) params.search = searchText.value
     if (pluginFilter.value) params.plugin = pluginFilter.value
-    const res = await listGlobalRules(params)
-    rules.value = res.data.items || []
-    totalCount.value = res.data.total || 0
+    // 全量取数（page-size-policy P0）：单页 500 曾静默截断
+    const rows = await fetchAllPages(
+      async (page, pageSize) => {
+        const res = await listGlobalRules({ ...params, page, page_size: pageSize })
+        return { items: res.data?.items || [], total: res.data?.total }
+      },
+      { label: '全局规则清单' },
+    )
+    rules.value = rows
+    totalCount.value = rows.length
   } catch (error: unknown) {
     // 7.2：错误经 getApiErrorMessage 透出后端原因
     message.error(`加载全局规则失败：${getApiErrorMessage(error)}`)
@@ -545,8 +557,7 @@ async function loadRules() {
 
 async function loadClusters() {
   try {
-    const res = await listClusters()
-    clusters.value = res.data?.items || res.data || []
+    clusters.value = await fetchAllApiPages('/clusters', {}, { label: '集群清单' })
   } catch {
     /* ignore */
   }
@@ -609,11 +620,10 @@ function viewRule(pc: any) {
 }
 
 async function deleteRule(pc: any) {
-  // 5.1（M4）：删除链路节点取数显式全量（对齐删集群先例 page_size=PAGE_SIZE_DROPDOWN）
+  // 5.1（M4）：删除链路节点取数显式全量（page-size-policy P0：分页循环，禁止单页当全量）
   let nodes: { id: number; ip: string; management_port: number }[] = []
   try {
-    const res = await getClusterNodes(pc.cluster_id, { page: 1, page_size: PAGE_SIZE_DROPDOWN })
-    nodes = res.data?.items || []
+    nodes = (await fetchAllClusterNodes<{ id: number; ip: string; management_port: number }>(pc.cluster_id)) || []
   } catch {
     /* ignore */
   }

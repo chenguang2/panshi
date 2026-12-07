@@ -21,6 +21,9 @@ const routerMock = { replace: vi.fn() }
 vi.mock('vue-router', () => ({
   useRoute: () => routeMock,
   useRouter: () => routerMock,
+  // @/api 的模块级依赖链会加载 @/router（createRouter/createWebHistory），mock 里需补齐
+  createRouter: () => ({ beforeEach: () => {}, addRoute: () => {} }),
+  createWebHistory: () => ({}),
 }))
 
 import { getMetricTimeSeries, getMetricSummary, getAvgLatencySeries, getFastRatioSeries } from '@/api/metrics'

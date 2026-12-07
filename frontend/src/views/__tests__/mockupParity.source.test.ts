@@ -507,7 +507,8 @@ describe('mockup-parity r9（filter-architecture 方案甲：状态 chips / 方�
       // upstream_count 缺失时返回 []，意图不变——至多 1 项）
       const start = s.indexOf('const headerStatItems')
       expect(start, f).toBeGreaterThan(-1)
-      const block = s.slice(start, s.indexOf('\nconst statusCounts', start))
+      // 只统计 headerStatItems 声明本体（切到下一个空行；此前切到 statusCounts 会吞入其它 label）
+      const block = s.slice(start, s.indexOf('\n\n', start))
       expect(block.match(/label:/g)?.length ?? 0, `${f} 页头徽标应至多 1 项`).toBeLessThanOrEqual(1)
     }
   })

@@ -30,6 +30,8 @@ vi.mock('@/composables/useClusterUtils', () => ({
   showDeleteConfirm: vi.fn(),
   executeDeleteWithProgress: vi.fn().mockResolvedValue(undefined),
   deletePluginConfigWithReferenceCheck: vi.fn(),
+  // page-size-policy P0：删除链路的节点清单改走共享全量工具；具体行为由用例注入
+  fetchAllClusterNodes: vi.fn(async () => []),
 }))
 
 const stubs = {
@@ -183,31 +185,25 @@ describe('GlobalRuleList.vue', () => {
     groupParamAssert: 'defined',
   })
 
-  it('does not conditionally display count on group filter — always uses totalCount from server', async () => {
+  it('分组筛选后计数与卡片数跟随筛选结果（page-size-policy P0：全量取数后 total ≡ 行数）', async () => {
     mockApiGet.mockImplementation((url: string, config?: any) => {
       if (url === '/global_rules') {
         const groupName = config?.params?.group_name
         if (groupName && groupName !== '__all__') {
-          return Promise.resolve({
-            data: {
-              total: 99,
-              page: 1,
-              page_size: 20,
-              items: [
-                {
-                  id: 1,
-                  name: 'filtered-rule',
-                  cluster_id: 1,
-                  cluster_name: '生产集群',
-                  description: '',
-                  plugins: {},
-                  current_version: null,
-                },
-              ],
+          const filtered = [
+            {
+              id: 1,
+              name: 'filtered-rule',
+              cluster_id: 1,
+              cluster_name: '生产集群',
+              description: '',
+              plugins: {},
+              current_version: null,
             },
-          })
+          ]
+          return Promise.resolve({ data: { total: filtered.length, page: 1, page_size: 20, items: filtered } })
         }
-        return Promise.resolve({ data: MOCK_DATA })
+        return Promise.resolve({ data: { ...MOCK_DATA, total: MOCK_DATA.items.length } })
       }
       if (url === '/clusters') {
         return Promise.resolve({
@@ -230,8 +226,8 @@ describe('GlobalRuleList.vue', () => {
     await groupSelect.setValue('线上')
     await flushPromises()
 
-    expect(wrapper.text()).toContain('99')
     expect(wrapper.findAll('.gr-card').length).toBe(1)
+    expect(wrapper.text()).toContain('1')
   })
 
   // ── 2.2/2.6 发布状态四态接线与双显移除 ──
@@ -306,8 +302,8 @@ describe('GlobalRuleList.vue', () => {
     expect(chipText).toContain('待发布1')
   })
 
-  it('7.5 超 500 条截断提示「仅显示前 500 条，请用筛选缩小范围」', async () => {
-    const items = Array.from({ length: 500 }, (_, i) => ({
+  it('7.5 数据量达渲染阈值提示「已全部加载（共 N 条）」（page-size-policy P0：不再是截断文案）', async () => {
+    const items = Array.from({ length: 800 }, (_, i) => ({
       id: i + 1,
       name: `gr-${i}`,
       cluster_id: 1,
@@ -316,12 +312,13 @@ describe('GlobalRuleList.vue', () => {
       current_version: null,
     }))
     const w = await mountWithItems(items)
-    expect(w.text()).toContain('仅显示前 500 条，请用筛选缩小范围')
+    expect(w.text()).toContain('已全部加载（共 800 条）')
+    expect(w.text()).not.toContain('仅显示前')
   })
 
-  it('未达上限不显示截断提示', async () => {
+  it('未达渲染阈值不显示提示', async () => {
     const w = await mountWithItems(MOCK_DATA.items)
-    expect(w.text()).not.toContain('仅显示前 500 条')
+    expect(w.text()).not.toContain('已全部加载')
   })
 
   // ── 7.6 空态两分支 ──
@@ -401,7 +398,12 @@ describe('GlobalRuleList.vue', () => {
     w.unmount()
   })
 
-  it('删除链路：节点取数传 page_size 全量，删除确认携带集群级 extraWarning', async () => {
+  it('删除链路：节点清单走共享全量工具（分页批量 500），删除确认携带集群级 extraWarning', async () => {
+    const { fetchAllClusterNodes } = await import('@/composables/useClusterUtils')
+    ;(fetchAllClusterNodes as unknown as ReturnType<typeof vi.fn>).mockImplementation(async (cid: number) => {
+      await mockApiGet(`/clusters/${cid}/nodes`, { params: { page: 1, page_size: 500 } })
+      return []
+    })
     const w = await mountWithItems(MOCK_DATA.items)
     const card = cardByName(w, 'global-rate-limit')!
     await card.find('.op-btn').trigger('click')

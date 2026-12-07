@@ -364,8 +364,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { message } from 'ant-design-vue'
 import ClusterSelect from '@/components/ClusterSelect.vue'
-import api from '@/api'
-import { PAGE_SIZE_CARD_GRID } from '@/constants'
+import { fetchAllApiPages } from '@/api/fullList'
 import PageHeader from '@/components/PageHeader.vue'
 import PageStatBadges from '@/components/PageStatBadges.vue'
 import DnsQueryFormModal from '@/components/DnsQueryFormModal.vue'
@@ -391,7 +390,6 @@ import { useBatchDelete } from '@/composables/useBatchDelete'
 import { useRepublishFailedNodes, noticeTextFromPublishDetail } from '@/composables/useRepublishFailedNodes'
 import { clusterHueClass } from '@/utils/clusterHue'
 import { getClusterNodes } from '@/api/clusters'
-import { PAGE_SIZE_DROPDOWN } from '@/constants'
 import { useModalA11y } from '@/composables/useModalA11y'
 
 const route = useRoute()
@@ -499,15 +497,17 @@ async function loadRoutes() {
   loading.value = true
   try {
     const params: Record<string, any> = {
-      page_size: PAGE_SIZE_CARD_GRID,
       plugin: 'dns_upstream',
       group_name: groupFilter.value,
     }
     if (clusterFilter.value) params.cluster_id = clusterFilter.value
     if (searchText.value) params.search = searchText.value
-    const res = await api.get('/routes', { params })
-    routes.value = res.data.items || []
-    totalCount.value = res.data.total || 0
+    // 全量取数（page-size-policy P0）：单页 500 曾静默截断
+    const rows = await fetchAllApiPages('/routes', params, {
+      label: 'DNS 代理清单',
+    })
+    routes.value = rows
+    totalCount.value = rows.length
   } catch (e: any) {
     const detail = e?.response?.data?.detail
     const msg = typeof detail === 'string' ? detail : e?.message || '加载 DNS 代理路由失败'
@@ -519,7 +519,7 @@ async function loadRoutes() {
 
 async function loadClusters() {
   try {
-    const res = await api.get('/clusters')
+    const res = { data: { items: await fetchAllApiPages('/clusters', {}, { label: '集群清单' }) } }
     clusters.value = res.data?.items || res.data || []
   } catch {
     /* ignore */
