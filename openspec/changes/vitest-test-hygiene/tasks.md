@@ -20,9 +20,9 @@
 
 > 批 1 定因升级本批范围：helper 除清理外新增 `primeEventInvokers`（mount 后遍历元素 `_vei` Symbol 表、归零各 invoker 的 `attached`，抵消 Vue #9862 守卫对同 tick 点击的静默跳过——机制见批 1.1）。
 
-- [ ] 2.1 新增 `src/__tests__/helpers/`：①`cleanupAfterEach`（登记式 wrapper 收集 + afterEach unmount + `vi.restoreAllMocks()`）；②`primeEventInvokers(wrapper)`（归零 attached，附机制注释指向批 1.1）
-- [ ] 2.2 首批 4 文件接入 helper；单次-flush 断言点改 `vi.waitFor` 条件等待（敏感点显式 `timeout: 5000`）
-- [ ] 2.3 逐文件跑绿 + 全量 3 轮验收（空载与满载各一轮）；断言反转清单更新（如有既有断言依赖泄漏状态被暴露）
+- [x] 2.1 新增 `src/__tests__/helpers/`：①`cleanupAfterEach.ts`（`mountTracked` 登记式 wrapper 收集 + 文件级 afterEach unmount + `vi.restoreAllMocks()`）；②**升级为全局 setupFile** `src/__tests__/setup/eventVtsGuard.ts`（对派发事件预盖未来 `_vts` 使 #9862 守卫恒不触发——比逐 mount 调 `primeEventInvokers` 覆盖全部 260 文件，批 2 验收「全量 3 轮零轮换」必须全覆盖；配套确定性守卫测试 `eventVtsGuard.test.ts` 冻结 `Date.now` 复现同 tick 场景，守卫被移除必红）【实施 2026-12-07】
+- [x] 2.2 首批 4 文件接入：UserList.pagination / CaCertList / CentralList 三文件 `mount` 换 `mountTracked as mount`（import 别名、调用点零改动）；useClusterUtils 无 mount（waitFor 预算归批 3）。触碰文件定向 42/42 绿、`vue-tsc -b` exit 0【实施 2026-12-07】
+- [x] 2.3 全量 3 轮验收：**空载 83.1s / 满载（6×yes 满核）119.6s / 空载 83.9s——三轮 262 文件 × 3796 用例零失败、`Test timed out` 0 例**；无断言反转需要（既有用例无依赖泄漏状态者）【实施 2026-12-07，日志 /tmp/opencode/hygiene-round{1,2,3}-*.log】
 
 ## 批 3 · vi.waitFor 预算核查
 

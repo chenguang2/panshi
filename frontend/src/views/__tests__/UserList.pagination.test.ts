@@ -12,7 +12,8 @@
  * （真实响应无 page/page_size 字段，故不虚构）。
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { mount, flushPromises } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
+import { mountTracked as mount } from '@/__tests__/helpers/cleanupAfterEach'
 import { setActivePinia, createPinia } from 'pinia'
 import { useAuthStore } from '@/stores/auth'
 
