@@ -448,6 +448,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue'
+import { fetchAllApiPages } from '@/api/fullList'
 import StrokeIcon from '@/components/StrokeIcon.vue'
 import { message } from 'ant-design-vue'
 import { formatDate } from '@/utils/format'
@@ -1134,9 +1135,13 @@ function buildListParams(): ListUsersParams {
 async function loadUsers() {
   loading.value = true
   try {
-    const [userRes, clusterRes] = await Promise.all([
+    const [userRes, clusterRows] = await Promise.all([
       isAdmin.value ? listUsers(buildListParams()) : getMyProfile(),
-      listClusters().catch(() => ({ data: { items: [] } })),
+      fetchAllApiPages<{ id: number; name: string; display_name?: string; group_name?: string }>(
+        '/clusters',
+        {},
+        { label: '集群清单' },
+      ).catch(() => [] as { id: number; name: string; display_name?: string; group_name?: string }[]),
     ])
     const userData = userRes.data
     if ('items' in userData) {
@@ -1146,7 +1151,7 @@ async function loadUsers() {
       users.value = [userData]
       totalCount.value = 1
     }
-    clusters.value = clusterRes.data.items || []
+    clusters.value = clusterRows
   } catch {
     message.error('加载用户列表失败，请刷新重试；持续失败请检查后端服务')
   } finally {

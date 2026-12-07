@@ -170,7 +170,7 @@ describe('UpstreamList.vue', () => {
     const wrapper = mount(UpstreamList, { global: { stubs } })
     await flushPromises()
     await wrapper.vm.$nextTick()
-    expect(mockApiGet).toHaveBeenCalledWith('/clusters', { params: {} })
+    expect(mockApiGet).toHaveBeenCalledWith('/clusters', { params: { page: 1, page_size: 500 } })
   })
 
   it('工具栏不再渲染计数（filter-architecture 决策 G2：总数只留 chips「全部 N」+ 分页条）', async () => {

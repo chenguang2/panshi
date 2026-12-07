@@ -4,11 +4,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, or_
 
 from app.core.database import get_db
-from app.config import MAX_PAGE_SIZE
 from app.models.cluster import Node, Cluster
 from app.models.user import User, UserCluster
 from app.schemas.cluster import NodeResponse
-from app.core.deps import require_permission
+from app.core.deps import require_permission, page_size_param
 from app.services import edge_sync
 from app.services.ansible_service import ip_sort_key
 
@@ -22,7 +21,7 @@ ALLOWED_SEARCH_FIELDS = {"ip"}
 async def list_or_find_nodes(
     # Pagination
     page: int = Query(1, ge=1),
-    page_size: int = Query(20, ge=1, le=MAX_PAGE_SIZE),
+    page_size: int = Depends(page_size_param),
     sort_by: Optional[str] = Query(None, description="Sort field: ip | cluster"),
     sort_order: Optional[str] = Query("asc", pattern="^(asc|desc)$"),
     # Filters

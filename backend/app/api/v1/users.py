@@ -3,9 +3,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, delete, func
 from typing import Optional
 
-from app.config import MAX_PAGE_SIZE
 from app.core.database import get_db
-from app.core.deps import get_current_user, get_current_admin_user
+from app.core.deps import get_current_user, get_current_admin_user, page_size_param
 from app.core.security import hash_password
 from app.models.user import User, UserPermission, UserCluster
 from app.schemas.user import UserCreate, UserUpdate, UserResponse, UserListResponse, PasswordResetRequest, ClusterAssignRequest
@@ -29,7 +28,7 @@ async def list_users(
     role: Optional[str] = None,
     status: Optional[int] = Query(default=None),
     page: int = Query(default=1, ge=1),
-    page_size: int = Query(default=20, ge=1, le=MAX_PAGE_SIZE),
+    page_size: int = Depends(page_size_param),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_admin_user)
 ):

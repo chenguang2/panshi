@@ -101,7 +101,6 @@
               <span v-if="summaryFailed" class="dc-badge dc-bad">检测失败 {{ summaryFailed }}</span>
             </span>
           </div>
-          <div v-if="nodesTruncated" class="truncate-notice">节点数超过明细上限，失败清单可能不完整</div>
           <table v-if="dashboardNodeRows.length">
             <tbody>
               <tr v-for="n in dashboardNodeRows" :key="n.id">
@@ -193,10 +192,11 @@ import { computed, onMounted, ref } from 'vue'
 import StrokeIcon from '@/components/StrokeIcon.vue'
 import { useRouter } from 'vue-router'
 import api from '@/api'
+import { fetchAllApiPages } from '@/api/fullList'
+import { fetchAllPages } from '@/utils/fetchAllPages'
 import PageHeader from '@/components/PageHeader.vue'
 import BadgeStatus from '@/components/BadgeStatus.vue'
 import { listNodes } from '@/api/nodes'
-import { PAGE_SIZE_CARD_GRID } from '@/constants'
 import { formatMonthDayTime } from '@/utils/format'
 import { useAuthStore } from '@/stores/auth'
 import { useFeaturesStore } from '@/stores/features'
@@ -439,9 +439,6 @@ const summaryFailed = computed(() => Math.max(0, stats.value.nodes - stats.value
 const nodeSubtitle = computed(() =>
   statsLoaded.value ? `健康 ${stats.value.nodes_online} · 离线 ${summaryFailed.value}` : '加载中…',
 )
-/** 明细截断：listNodes 达分页上限时失败清单可能不完整（软措辞兜住恰好 500 的假阳性） */
-const nodesTruncated = computed(() => nodes.value.length >= PAGE_SIZE_CARD_GRID)
-
 /** 卡内明细行（21.10 设计稿混排：失败节点在前、通过节点补齐，上限 8 行——失败永远可见） */
 const dashboardNodeRows = computed(() => {
   const failed = nodes.value.filter((n) => n.status !== 1)
@@ -469,13 +466,19 @@ async function loadStats() {
 }
 
 async function loadClusters() {
-  const res = await api.get<{ items: ClusterRow[] }>('/clusters')
-  clusterStatus.value = res.data.items || []
+  // 全量取数（page-size-policy P0）：后端默认 200 条，超限静默截断
+  clusterStatus.value = await fetchAllApiPages<ClusterRow>('/clusters', {}, { label: '集群清单' })
 }
 
 async function loadNodes() {
-  const res = await listNodes({ pageSize: PAGE_SIZE_CARD_GRID })
-  nodes.value = res.data.items || []
+  // 全量取数（page-size-policy P0）：单页 500 曾静默截断
+  nodes.value = await fetchAllPages(
+    async (page, pageSize) => {
+      const res = await listNodes({ page, pageSize })
+      return { items: res.data?.items || [], total: res.data?.total }
+    },
+    { label: '节点清单' },
+  )
   nodesLoaded.value = true
 }
 

@@ -68,7 +68,7 @@ BRANDING_DEFAULTS: dict[str, str] = {
     "version": "v1.0",
 }
 
-# 体积上限命名空间（static-zip-limit-config）：部署级容量策略，每实例一值。
+# 容量上限命名空间（static-zip-limit-config / page-size-policy）：部署级策略，每实例一值。
 # 语义与 `concurrency` 同款：未知键 / bool / 非 int / 越界 → 启动报错退出；
 # 未配置 → 校验阶段回写缺省值（GET /system/features 恒定透出完整键集）。
 # 调大 `static_zip_max_mb` 前必须同步调大 nginx 侧上限，否则上传能过、发布 413：
@@ -76,15 +76,26 @@ BRANDING_DEFAULTS: dict[str, str] = {
 #   直连发布腿   → 各 Edge 节点 edge.env 的 `client_max_body_size`（未配置时 nginx 默认 1m）。
 KNOWN_LIMIT_KEYS: frozenset[str] = frozenset({
     "static_zip_max_mb",
+    "page_size_max",
 })
 
 LIMIT_DEFAULTS: dict[str, int] = {
     "static_zip_max_mb": 32,
+    # 分页单页上限（page-size-policy P1）：部署可调，缺省沿用历史值 500
+    "page_size_max": 500,
 }
 
-# 各键合法区间（闭区间，整数 MB）
+# 各键合法区间（闭区间）
 LIMIT_RANGES: dict[str, tuple[int, int]] = {
     "static_zip_max_mb": (1, 2048),
+    # 低于 100 会让表格分页不可用；高于 5000 与发版级硬上限 PAGE_SIZE_HARD_MAX 冲突
+    "page_size_max": (100, 5000),
+}
+
+# 各键单位（错误提示用）
+LIMIT_UNITS: dict[str, str] = {
+    "static_zip_max_mb": "MB",
+    "page_size_max": "条",
 }
 
 # 外观命名空间（modal-universal-redesign）：部署级外观基线，每实例一值。
@@ -183,6 +194,20 @@ def get_concurrency(name: str, default: int) -> int:
 def get_branding() -> dict[str, str]:
     """Return the branding dict with all 4 keys (defaults filled in at load time)."""
     return get_features().get("branding") or dict(BRANDING_DEFAULTS)
+
+
+def page_size_max() -> int:
+    """分页单页上限（page-size-policy P1 唯一读取点）。
+
+    mtime 热加载：改 features.yaml 即生效免重启。未配置/缺键回落 500
+    （load_features 已在校验阶段回写缺省，此处兜底防御）。硬上限
+    `app.config.PAGE_SIZE_HARD_MAX` 是发版级防线，不在此处收紧。
+    """
+    limits = get_features().get("limits")
+    if not isinstance(limits, dict):
+        return LIMIT_DEFAULTS["page_size_max"]
+    value = limits.get("page_size_max", LIMIT_DEFAULTS["page_size_max"])
+    return int(value)
 
 
 def static_zip_max_mb() -> int:
@@ -402,7 +427,7 @@ def _validate_limits(config: dict) -> None:
         low, high = LIMIT_RANGES[key]
         if isinstance(val, bool) or not isinstance(val, int) or not (low <= val <= high):
             print(
-                f"错误: features.yaml 中 'limits.{key}' 必须是 {low}-{high} 的整数（MB），"
+                f"错误: features.yaml 中 'limits.{key}' 必须是 {low}-{high} 的整数（{LIMIT_UNITS.get(key, '')}），"
                 f" 当前值: {val} (类型: {type(val).__name__})",
                 file=sys.stderr,
             )

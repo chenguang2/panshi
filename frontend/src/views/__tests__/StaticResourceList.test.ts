@@ -155,7 +155,8 @@ describe('StaticResourceList.vue', () => {
         if (groupName && groupName !== '__all__') {
           return Promise.resolve({
             data: {
-              total: 99,
+              // page-size-policy P0：全量取数后 total ≡ 行数（fixture 与真实后端同形）
+              total: 1,
               page: 1,
               page_size: 20,
               items: [
@@ -203,7 +204,7 @@ describe('StaticResourceList.vue', () => {
     await groupSelect!.setValue('线上')
     await flushPromises()
     await wrapper.vm.$nextTick()
-    expect(allChip!.text()).toContain('99')
+    expect(allChip!.text()).toContain('1')
   })
 
   it('status chips aggregate the five dispatch states and filter rows', async () => {

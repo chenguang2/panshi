@@ -289,6 +289,7 @@
           />
         </template>
       </div>
+      <RenderHint :total="totalCount" unit="张" />
     </div>
 
     <SslViewDrawer v-model:visible="viewDrawerVisible" :cert="viewingCert" :cluster-label="viewingClusterLabel" />
@@ -305,14 +306,14 @@
 <script setup lang="ts">
 import { ref, computed, nextTick, onMounted } from 'vue'
 import { message } from 'ant-design-vue'
-import { PAGE_SIZE_CARD_GRID } from '@/constants'
 import ClusterSelect from '@/components/ClusterSelect.vue'
 import TableToolbar from '@/components/TableToolbar.vue'
 import ClusterBand from '@/components/ClusterBand.vue'
 import StrokeIcon from '@/components/StrokeIcon.vue'
 import { useCardClusterGrouping } from '@/composables/useCardClusterGrouping'
-import api from '@/api'
+import { fetchAllApiPages } from '@/api/fullList'
 import PageHeader from '@/components/PageHeader.vue'
+import RenderHint from '@/components/RenderHint.vue'
 import PageStatBadges from '@/components/PageStatBadges.vue'
 import SslCertCard from '@/components/SslCertCard.vue'
 import SslViewDrawer from '@/components/SslViewDrawer.vue'
@@ -436,11 +437,11 @@ function clusterLabelOf(cert: any): { display_name?: string; cluster_id: number 
 async function loadCerts() {
   loading.value = true
   try {
-    const params: any = { page_size: PAGE_SIZE_CARD_GRID, group_name: groupFilter.value }
+    const params: any = { group_name: groupFilter.value }
     if (clusterFilter.value) params.cluster_id = clusterFilter.value
     if (searchText.value) params.search = searchText.value
-    const res = await api.get('/ssl', { params })
-    const items = res.data.items || []
+    // 全量取数（page-size-policy P0）：单页 500 曾静默截断，超过上限的证书会整批消失
+    const items = await fetchAllApiPages('/ssl', params, { label: '证书清单' })
     const clusterMap = new Map(clusters.value.map((c: any) => [c.id, c]))
     const resolved = items
       .filter((c: any) => c.is_ca)
@@ -465,8 +466,7 @@ async function loadCerts() {
 
 async function loadClusters() {
   try {
-    const res = await api.get('/clusters')
-    clusters.value = res.data?.items || res.data || []
+    clusters.value = await fetchAllApiPages('/clusters', {}, { label: '集群清单' })
   } catch {
     /* ignore */
   }
@@ -539,8 +539,8 @@ async function deleteCert(cert: any) {
   // P2-5：删除 CA 前统计同集群引用它的服务器证书数（软提示，不阻断）
   let refCount = 0
   try {
-    const res = await api.get('/ssl', { params: { cluster_id: cert.cluster_id, page_size: PAGE_SIZE_CARD_GRID } })
-    refCount = (res.data.items || []).filter((c: any) => !c.is_ca && c.ca_cert_id === cert.id).length
+    const rows = await fetchAllApiPages('/ssl', { cluster_id: cert.cluster_id }, { label: '证书清单' })
+    refCount = rows.filter((c: any) => !c.is_ca && c.ca_cert_id === cert.id).length
   } catch {
     /* 统计失败不阻断删除 */
   }

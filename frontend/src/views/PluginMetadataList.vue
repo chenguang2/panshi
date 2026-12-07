@@ -297,6 +297,7 @@
           </div>
         </template>
       </div>
+      <RenderHint :total="totalCount" unit="条" />
     </div>
 
     <!-- 添加插件元数据（B2c：与统一管理面板共用创建弹窗；页面形态集群可改，scoped 由 Tab 上下文锁定） -->
@@ -386,10 +387,12 @@ import ClusterSelect from '@/components/ClusterSelect.vue'
 
 const route = useRoute()
 import { message } from 'ant-design-vue'
-import { PAGE_SIZE_CARD_GRID } from '@/constants'
 import { listGlobalPluginMetadata, listBuiltinPlugins, updateClusterPluginMetadata } from '@/api/pluginMetadata'
+import { fetchAllPages } from '@/utils/fetchAllPages'
+import { fetchAllApiPages } from '@/api/fullList'
 import { listClusters, getClusterNodes } from '@/api/clusters'
 import PageHeader from '@/components/PageHeader.vue'
+import RenderHint from '@/components/RenderHint.vue'
 import PageStatBadges from '@/components/PageStatBadges.vue'
 import PluginEditorDrawer from '@/components/PluginEditorDrawer.vue'
 import PluginMetadataCreateModal from '@/components/PluginMetadataCreateModal.vue'
@@ -575,14 +578,21 @@ const pluginFilterOptions = computed(() =>
 async function loadItems() {
   loading.value = true
   try {
-    const params: any = { page_size: PAGE_SIZE_CARD_GRID, group_name: effectiveGroupName() }
+    const params: any = { group_name: effectiveGroupName() }
     const clusterId = effectiveClusterId()
     if (clusterId != null) params.cluster_id = clusterId
     if (pluginFilter.value) params.plugin_name = pluginFilter.value
     if (searchText.value) params.search = searchText.value
-    const res = await listGlobalPluginMetadata(params)
-    items.value = res.data.items || []
-    totalCount.value = res.data.total || 0
+    // 全量取数（page-size-policy P0）：单页 500 曾静默截断
+    const rows = await fetchAllPages(
+      async (page, pageSize) => {
+        const res = await listGlobalPluginMetadata({ ...params, page, page_size: pageSize })
+        return { items: res.data?.items || [], total: res.data?.total }
+      },
+      { label: '插件元数据清单' },
+    )
+    items.value = rows
+    totalCount.value = rows.length
   } catch {
     message.error('加载插件元数据失败')
   } finally {
@@ -592,8 +602,7 @@ async function loadItems() {
 
 async function loadClusters() {
   try {
-    const res = await listClusters()
-    clusters.value = res.data?.items || res.data || []
+    clusters.value = await fetchAllApiPages('/clusters', {}, { label: '集群清单' })
   } catch {
     /* ignore */
   }

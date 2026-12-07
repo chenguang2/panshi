@@ -334,6 +334,7 @@
 <script setup lang="ts">
 import { LOAD_BALANCE_DISPLAY_LABELS } from '@/utils/loadBalanceLabel'
 import { ref, computed, h, onMounted, onUnmounted } from 'vue'
+import { fetchAllApiPages } from '@/api/fullList'
 import { useDebouncedSearch } from '@/composables/useDebouncedSearch'
 import { useColumnConfig, resolveOrderedColumns, applyColumnWidths } from '@/composables/useColumnConfig'
 import { useColumnDragColumns } from '@/composables/useColumnDragColumns'
@@ -876,7 +877,7 @@ async function loadUpstreams() {
 
 async function loadClusters() {
   try {
-    const res = await listClusters()
+    const res = { data: { items: await fetchAllApiPages('/clusters', {}, { label: '集群清单' }) } }
     clusters.value = res.data?.items || res.data || []
   } catch {
     /* ignore */

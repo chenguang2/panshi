@@ -5,12 +5,13 @@
 """
 from typing import Optional
 
-from fastapi import Depends, Header, HTTPException, Request, status
+from fastapi import Depends, Header, HTTPException, Query, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.core.features import is_default_password_guard_enabled
+from app.config import PAGE_SIZE_HARD_MAX
+from app.core.features import is_default_password_guard_enabled, page_size_max
 from app.core.security import decode_access_token, password_version
 from app.models.user import User, UserPermission
 
@@ -35,6 +36,29 @@ def _backfill_audit_user(request: Request | None, user: User) -> None:
     if audit is not None:
         audit.user_id = user.id
         audit.username = user.username
+
+
+async def page_size_param(page_size: int = Query(20, ge=1, le=PAGE_SIZE_HARD_MAX)) -> int:
+    """分页单页上限（page-size-policy P1）：全站唯一校验点。
+
+    两层防线：
+    1. 静态硬上限 `PAGE_SIZE_HARD_MAX`（5000）—— 发版级，防滥用 / 防误配把单页放大到内存失控；
+    2. 部署配置上限 `features.yaml limits.page_size_max`（缺省 500，100–5000，mtime 热加载）——
+       请求期读取，改配置即生效免重启。
+
+    超配置上限返回 422，detail 明示当前部署上限与配置项名（前端可提示运维调配置）。
+    历史写法 `Query(20, ge=1, le=MAX_PAGE_SIZE)` 在导入期求值，读不到热加载配置，故统一改本依赖。
+    """
+    limit = page_size_max()
+    if page_size > limit:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"page_size 最大 {limit}（当前部署上限，见 features.yaml limits.page_size_max）；"
+                f"请求值 {page_size}"
+            ),
+        )
+    return page_size
 
 
 async def get_current_user(

@@ -134,6 +134,7 @@
           />
         </template>
       </div>
+      <RenderHint :total="totalCount" unit="张" />
     </div>
 
     <SslFormDrawer
@@ -214,9 +215,10 @@ import ClusterBand from '@/components/ClusterBand.vue'
 import StrokeIcon from '@/components/StrokeIcon.vue'
 import { useCardClusterGrouping } from '@/composables/useCardClusterGrouping'
 import { useRepublishFailedNodes, noticeTextFromPublishDetail } from '@/composables/useRepublishFailedNodes'
-import { PAGE_SIZE_CARD_GRID } from '@/constants'
 import api from '@/api'
+import { fetchAllApiPages } from '@/api/fullList'
 import PageHeader from '@/components/PageHeader.vue'
+import RenderHint from '@/components/RenderHint.vue'
 import PageStatBadges from '@/components/PageStatBadges.vue'
 import SslCertCard from '@/components/SslCertCard.vue'
 import SslFormDrawer from '@/components/SslFormDrawer.vue'
@@ -406,11 +408,11 @@ function clusterLabelOf(cert: any): { display_name?: string; cluster_id: number 
 async function loadCerts() {
   loading.value = true
   try {
-    const params: any = { page_size: PAGE_SIZE_CARD_GRID, group_name: groupFilter.value }
+    const params: any = { group_name: groupFilter.value }
     if (clusterFilter.value) params.cluster_id = clusterFilter.value
     if (searchText.value) params.search = searchText.value
-    const res = await api.get('/ssl', { params })
-    const items = res.data.items || []
+    // 全量取数（page-size-policy P0）：单页 500 曾静默截断
+    const items = await fetchAllApiPages('/ssl', params, { label: '证书清单' })
     const clusterMap = new Map(clusters.value.map((c: any) => [c.id, c]))
     const resolved = items.map((cert: any) => ({
       ...cert,
@@ -435,8 +437,7 @@ async function loadCerts() {
 
 async function loadClusters() {
   try {
-    const res = await api.get('/clusters')
-    clusters.value = res.data?.items || res.data || []
+    clusters.value = await fetchAllApiPages('/clusters', {}, { label: '集群清单' })
   } catch {
     /* ignore */
   }

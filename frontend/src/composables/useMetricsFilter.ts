@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { listClusters } from '@/api/clusters'
+import { fetchAllPages } from '@/utils/fetchAllPages'
 import { fetchAllClusterNodes } from '@/composables/useClusterUtils'
 
 interface SelectOption {
@@ -47,8 +48,16 @@ export function useMetricsFilter(adapter: MetricsFilterAdapter) {
 
   async function loadClusterOptions(): Promise<void> {
     try {
-      const res = await listClusters({ page: 1, page_size: 500 })
-      const items = ((res.data?.items ?? []) as { id: number; name: string }[]).filter((c) => c.id != null)
+      // 全量取数（page-size-policy P0）：经 api 模块（便于测试 mock）分页循环取全
+      const items = (
+        await fetchAllPages(
+          async (page, pageSize) => {
+            const res = await listClusters({ page, page_size: pageSize })
+            return { items: res.data?.items || [], total: res.data?.total }
+          },
+          { pageSize: 500, label: '集群清单' },
+        )
+      ).filter((c: { id: number }) => c.id != null)
       clusterOptions.value = items.map((c) => ({ value: c.id, label: c.name }))
     } catch {
       // 集群清单拉取失败不阻塞页面（下拉仅缺选项，全部视角仍可用）

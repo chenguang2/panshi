@@ -12,7 +12,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.features import static_zip_max_mb
-from app.config import MAX_PAGE_SIZE
 from app.models.cluster import Cluster, Node, ConfigVersion, Route, RoutePlugin
 from app.models.static_resource import StaticResource
 from app.schemas.static_resource import (
@@ -26,7 +25,7 @@ from app.schemas.cluster import DeleteClusterRequest, PublishRequest
 from app.services.edge_client import EdgeClient, EdgeConnectionError, EdgeAPIError
 from app.services.edge_logger import get_edge_logger
 
-from app.core.deps import require_permission
+from app.core.deps import require_permission, page_size_param
 
 router = APIRouter(prefix="/clusters/{cluster_id}/static-resources", tags=["static-resources"], dependencies=[Depends(require_permission('clusters'))])
 
@@ -169,7 +168,7 @@ async def list_static_resources(
     cluster_id: int,
     db: AsyncSession = Depends(get_db),
     page: int = Query(1, ge=1),
-    page_size: int = Query(20, ge=1, le=MAX_PAGE_SIZE),
+    page_size: int = Depends(page_size_param),
     sort_by: Optional[str] = Query(None),
     sort_order: Optional[str] = Query("asc", pattern="^(asc|desc)$"),
     search: Optional[str] = Query(None),

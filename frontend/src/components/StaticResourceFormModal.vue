@@ -91,8 +91,8 @@
 import { reactive, ref, computed, watch } from 'vue'
 import { message } from 'ant-design-vue'
 import api from '@/api'
+import { fetchAllApiPages } from '@/api/fullList'
 import ClusterSelect from '@/components/ClusterSelect.vue'
-import { PAGE_SIZE_DROPDOWN } from '@/constants'
 import { getApiErrorMessage } from '@/utils/error'
 import { showDangerConfirm } from '@/composables/useOverlayModal'
 import {
@@ -180,8 +180,8 @@ async function loadRoutes(clusterId: number | string): Promise<void> {
   }
   routesLoading.value = true
   try {
-    const res = await api.get(`/clusters/${clusterId}/routes`, { params: { page_size: PAGE_SIZE_DROPDOWN } })
-    routes.value = res.data?.items || []
+    // 全量取数（page-size-policy P0）：单页 500 曾静默只给前 500 条路由（集群 1 实测 1406 条）
+    routes.value = await fetchAllApiPages(`/clusters/${clusterId}/routes`, {}, { label: '路由清单' })
   } catch {
     routes.value = []
   } finally {

@@ -143,7 +143,7 @@ describe('NodeList.vue', () => {
         return Promise.resolve({ data: MOCK_NODES })
       }
       if (url === '/clusters') {
-        return Promise.resolve({ data: { total: 2, items: MOCK_CLUSTERS } })
+        return Promise.resolve({ data: { total: MOCK_CLUSTERS.length, items: MOCK_CLUSTERS } })
       }
       if (url.startsWith('/clusters/') && url.endsWith('/stats')) {
         return Promise.resolve({ data: { routes: 20, upstreams: 10, plugin_configs: 5, global_rules: 2 } })
@@ -196,7 +196,7 @@ describe('NodeList.vue', () => {
     const NodeList = (await import('../NodeList.vue')).default
     mount(NodeList, { global: { stubs } })
     await flushPromises()
-    expect(mockApiGet).toHaveBeenCalledWith('/clusters')
+    expect(mockApiGet).toHaveBeenCalledWith('/clusters', expect.any(Object))
   })
 
   it('has reload button inline', async () => {
@@ -302,32 +302,39 @@ describe('NodeList.vue 搜索 / 清空 / 页码重置链路', () => {
     },
   }
 
-  const pageNodes = (ids: number[]) => ({
-    total: 60,
-    page: 1,
-    page_size: 20,
-    items: ids.map((id) => ({
-      id,
-      cluster_id: 1,
-      cluster_name: '生产集群',
-      ip: `10.0.0.${id}`,
-      service_port: 80,
-      management_port: 9180,
-      edge_path: '/usr/local/edge',
-      status: 1,
-      status_detail: {},
-      created_at: '2024-01-01T00:00:00Z',
-    })),
+  /** 与真实后端一致的分页响应：共 60 条，按 page/page_size 切片（page-size-policy P0 后全量取数会校验 total） */
+  const TOTAL_NODES = 60
+  const nodeRow = (id: number) => ({
+    id,
+    cluster_id: 1,
+    cluster_name: '生产集群',
+    ip: `10.0.0.${id}`,
+    service_port: 80,
+    management_port: 9180,
+    edge_path: '/usr/local/edge',
+    status: id === 1 ? 1 : 0,
+    status_detail: {},
+    created_at: '2024-01-01T00:00:00Z',
   })
+  const pageNodes = (page = 1, pageSize = 20) => {
+    const start = (page - 1) * pageSize
+    const ids = Array.from({ length: Math.min(pageSize, Math.max(0, TOTAL_NODES - start)) }, (_, i) => start + i + 1)
+    return { total: TOTAL_NODES, page, page_size: pageSize, items: ids.map(nodeRow) }
+  }
 
   beforeEach(() => {
     setActivePinia(createPinia())
     vi.clearAllMocks()
     responses.clear()
     // mock 数据形状取自本文件 MOCK_NODES（真实 /nodes 响应结构）
-    responses.set('/nodes', { data: pageNodes([1, 2]) })
     responses.set('/clusters', { data: { total: 1, items: [MOCK_CLUSTERS[0]] } })
-    mockApiGet.mockImplementation((url: string) => {
+    mockApiGet.mockImplementation((url: string, cfg?: { params?: Record<string, number> }) => {
+      // /nodes 走分页切片（全量取数腿会按 total 续拉，fixture 必须与真实后端同形）
+      if (url === '/nodes') {
+        return Promise.resolve({
+          data: pageNodes(Number(cfg?.params?.page ?? 1), Number(cfg?.params?.page_size ?? 20)),
+        })
+      }
       const hit = responses.get(url)
       if (!hit) return Promise.reject(new Error(`unexpected GET: ${url}`))
       return Promise.resolve(hit)
@@ -376,7 +383,8 @@ describe('NodeList.vue 搜索 / 清空 / 页码重置链路', () => {
     await gotoPage(wrapper, '3')
     await flushPromises()
     expect(lastParams().page).toBe(3)
-    expect(wrapper.findAll('tbody tr').length).toBe(2)
+    // 第 3 页 20 行（分页切片后与真实后端同形；行计数不含组头）
+    expect(wrapper.findAll('tbody tr').length).toBe(20)
     wrapper.unmount()
   })
 
@@ -431,7 +439,7 @@ describe('NodeList.vue - XSS 渲染转义哨兵（SEC-04）', () => {
     poisoned.items[0].cluster_name = payload
     mockApiGet.mockImplementation((url: string) => {
       if (url === '/nodes') return Promise.resolve({ data: poisoned })
-      if (url === '/clusters') return Promise.resolve({ data: { total: 2, items: MOCK_CLUSTERS } })
+      if (url === '/clusters') return Promise.resolve({ data: { total: MOCK_CLUSTERS.length, items: MOCK_CLUSTERS } })
       if (url.startsWith('/clusters/') && url.endsWith('/stats')) {
         return Promise.resolve({ data: { routes: 20, upstreams: 10, plugin_configs: 5, global_rules: 2 } })
       }
@@ -457,7 +465,7 @@ describe('NodeList.vue batch1 快修', () => {
     vi.clearAllMocks()
     mockApiGet.mockImplementation((url: string) => {
       if (url === '/nodes') return Promise.resolve({ data: MOCK_NODES })
-      if (url === '/clusters') return Promise.resolve({ data: { total: 2, items: MOCK_CLUSTERS } })
+      if (url === '/clusters') return Promise.resolve({ data: { total: MOCK_CLUSTERS.length, items: MOCK_CLUSTERS } })
       if (url.startsWith('/clusters/') && url.endsWith('/stats')) {
         return Promise.resolve({ data: { routes: 20, upstreams: 10, plugin_configs: 5, global_rules: 2 } })
       }
@@ -561,7 +569,7 @@ describe('NodeList.vue batch1 快修', () => {
           },
         })
       }
-      if (url === '/clusters') return Promise.resolve({ data: { total: 2, items: MOCK_CLUSTERS } })
+      if (url === '/clusters') return Promise.resolve({ data: { total: MOCK_CLUSTERS.length, items: MOCK_CLUSTERS } })
       return Promise.reject(new Error('unknown url: ' + url))
     })
     await mountPage()
@@ -587,7 +595,7 @@ describe('NodeList.vue batch1 快修', () => {
     }
     mockApiGet.mockImplementation((url: string) => {
       if (url === '/nodes') return Promise.resolve({ data: statusNodes })
-      if (url === '/clusters') return Promise.resolve({ data: { total: 2, items: MOCK_CLUSTERS } })
+      if (url === '/clusters') return Promise.resolve({ data: { total: MOCK_CLUSTERS.length, items: MOCK_CLUSTERS } })
       if (url.startsWith('/clusters/') && url.endsWith('/stats')) {
         return Promise.resolve({ data: { routes: 20, upstreams: 10, plugin_configs: 5, global_rules: 2 } })
       }
@@ -666,7 +674,7 @@ describe('NodeList.vue batch2 运行态三态徽章', () => {
     vi.clearAllMocks()
     mockApiGet.mockImplementation((url: string) => {
       if (url === '/nodes') return Promise.resolve({ data: { total: 0, items: [] } })
-      if (url === '/clusters') return Promise.resolve({ data: { total: 2, items: MOCK_CLUSTERS } })
+      if (url === '/clusters') return Promise.resolve({ data: { total: MOCK_CLUSTERS.length, items: MOCK_CLUSTERS } })
       return Promise.reject(new Error('unknown url: ' + url))
     })
   })
@@ -674,7 +682,7 @@ describe('NodeList.vue batch2 运行态三态徽章', () => {
   async function mountWithNodes(items: unknown[]) {
     mockApiGet.mockImplementation((url: string) => {
       if (url === '/nodes') return Promise.resolve({ data: { total: items.length, items } })
-      if (url === '/clusters') return Promise.resolve({ data: { total: 2, items: MOCK_CLUSTERS } })
+      if (url === '/clusters') return Promise.resolve({ data: { total: MOCK_CLUSTERS.length, items: MOCK_CLUSTERS } })
       return Promise.reject(new Error('unknown url: ' + url))
     })
     const NodeList = (await import('../NodeList.vue')).default
@@ -777,7 +785,7 @@ describe('NodeList.vue batch2 检测时效展示', () => {
     vi.clearAllMocks()
     mockApiGet.mockImplementation((url: string) => {
       if (url === '/nodes') return Promise.resolve({ data: { total: 0, items: [] } })
-      if (url === '/clusters') return Promise.resolve({ data: { total: 2, items: MOCK_CLUSTERS } })
+      if (url === '/clusters') return Promise.resolve({ data: { total: MOCK_CLUSTERS.length, items: MOCK_CLUSTERS } })
       return Promise.reject(new Error('unknown url: ' + url))
     })
   })
@@ -803,7 +811,7 @@ describe('NodeList.vue batch2 检测时效展示', () => {
   async function mountWithNode(node: unknown) {
     mockApiGet.mockImplementation((url: string) => {
       if (url === '/nodes') return Promise.resolve({ data: { total: 1, items: [node] } })
-      if (url === '/clusters') return Promise.resolve({ data: { total: 2, items: MOCK_CLUSTERS } })
+      if (url === '/clusters') return Promise.resolve({ data: { total: MOCK_CLUSTERS.length, items: MOCK_CLUSTERS } })
       return Promise.reject(new Error('unknown url: ' + url))
     })
     const NodeList = (await import('../NodeList.vue')).default
@@ -839,7 +847,7 @@ describe('NodeList.vue batch2 刷新按钮', () => {
     vi.clearAllMocks()
     mockApiGet.mockImplementation((url: string) => {
       if (url === '/nodes') return Promise.resolve({ data: { total: 0, items: [] } })
-      if (url === '/clusters') return Promise.resolve({ data: { total: 2, items: MOCK_CLUSTERS } })
+      if (url === '/clusters') return Promise.resolve({ data: { total: MOCK_CLUSTERS.length, items: MOCK_CLUSTERS } })
       return Promise.reject(new Error('unknown url: ' + url))
     })
   })
@@ -866,7 +874,7 @@ describe('NodeList.vue batch2 状态筛选三态', () => {
     vi.clearAllMocks()
     mockApiGet.mockImplementation((url: string) => {
       if (url === '/nodes') return Promise.resolve({ data: { total: 0, items: [] } })
-      if (url === '/clusters') return Promise.resolve({ data: { total: 2, items: MOCK_CLUSTERS } })
+      if (url === '/clusters') return Promise.resolve({ data: { total: MOCK_CLUSTERS.length, items: MOCK_CLUSTERS } })
       return Promise.reject(new Error('unknown url: ' + url))
     })
   })
@@ -921,7 +929,7 @@ describe('NodeList.vue batch2 状态筛选三态', () => {
     }
     mockApiGet.mockImplementation((url: string) => {
       if (url === '/nodes') return Promise.resolve({ data: nodes })
-      if (url === '/clusters') return Promise.resolve({ data: { total: 2, items: MOCK_CLUSTERS } })
+      if (url === '/clusters') return Promise.resolve({ data: { total: MOCK_CLUSTERS.length, items: MOCK_CLUSTERS } })
       return Promise.reject(new Error('unknown url: ' + url))
     })
     const wrapper = await mountPage()
@@ -941,7 +949,7 @@ describe('NodeList.vue batch2 动作确认弹窗', () => {
     vi.clearAllMocks()
     mockApiGet.mockImplementation((url: string) => {
       if (url === '/nodes') return Promise.resolve({ data: { total: 0, items: [] } })
-      if (url === '/clusters') return Promise.resolve({ data: { total: 2, items: MOCK_CLUSTERS } })
+      if (url === '/clusters') return Promise.resolve({ data: { total: MOCK_CLUSTERS.length, items: MOCK_CLUSTERS } })
       return Promise.reject(new Error('unknown url: ' + url))
     })
     mockApiPost.mockResolvedValue({ data: { rc: 0, stdout: '', stderr: '', command: 'cmd' } })
@@ -989,7 +997,7 @@ describe('NodeList.vue batch2 动作流不确定态', () => {
     vi.clearAllMocks()
     mockApiGet.mockImplementation((url: string) => {
       if (url === '/nodes') return Promise.resolve({ data: { total: 0, items: [] } })
-      if (url === '/clusters') return Promise.resolve({ data: { total: 2, items: MOCK_CLUSTERS } })
+      if (url === '/clusters') return Promise.resolve({ data: { total: MOCK_CLUSTERS.length, items: MOCK_CLUSTERS } })
       return Promise.reject(new Error('unknown url: ' + url))
     })
   })
@@ -1040,7 +1048,7 @@ describe('NodeList.vue batch2 详情统计归属', () => {
     vi.clearAllMocks()
     mockApiGet.mockImplementation((url: string) => {
       if (url === '/nodes') return Promise.resolve({ data: { total: 0, items: [] } })
-      if (url === '/clusters') return Promise.resolve({ data: { total: 2, items: MOCK_CLUSTERS } })
+      if (url === '/clusters') return Promise.resolve({ data: { total: MOCK_CLUSTERS.length, items: MOCK_CLUSTERS } })
       if (url.startsWith('/clusters/') && url.endsWith('/stats')) {
         return Promise.resolve({ data: { routes: 20, upstreams: 10, plugin_configs: 5, global_rules: 2 } })
       }
@@ -1327,7 +1335,7 @@ describe('NodeList.vue 批量删除（批量条入口）', () => {
     document.body.innerHTML = ''
     mockApiGet.mockImplementation((url: string) => {
       if (url === '/nodes') return Promise.resolve({ data: nodes })
-      if (url === '/clusters') return Promise.resolve({ data: { total: 2, items: MOCK_CLUSTERS } })
+      if (url === '/clusters') return Promise.resolve({ data: { total: MOCK_CLUSTERS.length, items: MOCK_CLUSTERS } })
       return Promise.reject(new Error('unknown url: ' + url))
     })
     mockApiDelete.mockResolvedValue(deleteResponse([]))
@@ -1953,7 +1961,7 @@ describe('NodeList.vue 集群分组与双模式（list-pages-console-restyle）'
     vi.clearAllMocks()
     mockApiGet.mockImplementation((url: string) => {
       if (url === '/nodes') return Promise.resolve({ data: groupNodes })
-      if (url === '/clusters') return Promise.resolve({ data: { total: 2, items: MOCK_CLUSTERS } })
+      if (url === '/clusters') return Promise.resolve({ data: { total: MOCK_CLUSTERS.length, items: MOCK_CLUSTERS } })
       return Promise.reject(new Error('unknown url: ' + url))
     })
   })

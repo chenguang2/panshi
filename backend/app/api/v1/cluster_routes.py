@@ -6,7 +6,6 @@ import json
 import uuid
 
 from app.core.database import get_db
-from app.config import MAX_PAGE_SIZE
 from app.models.cluster import Cluster, Route, RoutePlugin, ConfigVersion, Upstream, Node
 from app.models.static_resource import StaticResource
 from app.schemas.publish_detail import parse_publish_detail
@@ -16,7 +15,7 @@ from app.services import batch_delete, edge_sync
 from app.services import publish_preview
 from app.services.edge_client import EdgeClient, EdgeConnectionError, EdgeAPIError
 
-from app.core.deps import require_permission
+from app.core.deps import require_permission, page_size_param
 
 router = APIRouter(prefix="/clusters/{cluster_id}/routes", tags=["routes"], dependencies=[Depends(require_permission('clusters'))])
 
@@ -69,7 +68,7 @@ async def list_routes(
     cluster_id: int,
     db: AsyncSession = Depends(get_db),
     page: int = Query(1, ge=1, description="Page number"),
-    page_size: int = Query(20, ge=1, le=MAX_PAGE_SIZE, description="Items per page"),
+    page_size: int = Depends(page_size_param),
     sort_by: Optional[str] = Query(None, description=f"Sort field. Allowed: {', '.join(ALLOWED_SORT_FIELDS)}"),
     sort_order: Optional[str] = Query("asc", pattern="^(asc|desc)$", description="Sort order: asc or desc"),
     search: Optional[str] = Query(None, description="Search keyword"),

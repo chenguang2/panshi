@@ -1515,6 +1515,7 @@ import { paginationProps } from '@/composables/usePagination'
 import { PAGE_SIZE_TABLE } from '@/constants'
 import { WarningOutlined } from '@ant-design/icons-vue'
 import api from '@/api'
+import { fetchAllApiPages } from '@/api/fullList'
 import PageHeader from '@/components/PageHeader.vue'
 import RouteAdvancedMatch from '@/components/RouteAdvancedMatch.vue'
 import { useProgressModal } from '@/composables/useProgressModal'
@@ -1769,7 +1770,7 @@ const pluginMetadataForm = reactive({
 
 const loadClusters = async () => {
   try {
-    const res = await api.get('/clusters')
+    const res = { data: { items: await fetchAllApiPages('/clusters', {}, { label: '集群清单' }) } }
     clusters.value = res.data?.items || []
   } catch (error: any) {
     message.error('加载集群列表失败: ' + (error.response?.data?.detail || error.message))

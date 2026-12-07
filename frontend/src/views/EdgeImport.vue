@@ -397,6 +397,7 @@ import ClusterSelect from '@/components/ClusterSelect.vue'
 import { message } from 'ant-design-vue'
 import { useRouter } from 'vue-router'
 import api from '@/api'
+import { fetchAllApiPages } from '@/api/fullList'
 import { testConnection, getPreview, executeImport } from '@/api/edgeImport'
 import PageHeader from '@/components/PageHeader.vue'
 import { showOverlayModal } from '@/composables/useOverlayModal'
@@ -597,7 +598,7 @@ function setAllSections(v: boolean): void {
 const loadClusters = async () => {
   loadingClusters.value = true
   try {
-    const res = await api.get('/clusters')
+    const res = { data: { items: await fetchAllApiPages('/clusters', {}, { label: '集群清单' }) } }
     clusters.value = res.data?.items || []
   } catch (error: any) {
     message.error('加载集群列表失败: ' + (error.response?.data?.detail || error.message))

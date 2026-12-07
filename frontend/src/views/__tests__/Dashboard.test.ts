@@ -694,7 +694,8 @@ describe('Dashboard - 卡片解剖细节（dashboard-cluster-parity）', () => {
     expect(rows[1].text()).toContain('检测通过')
   })
 
-  it('节点明细上限 8 行：失败优先保留（500 全失败 → 仅前 8 行 + 截断提示）', async () => {
+  it('节点明细上限 8 行：失败优先保留（全失败 → 仅前 8 行，无「明细不全」提示）', async () => {
+    // page-size-policy P0：节点改为分页循环全量取数，明细不再因单页上限而残缺 → 该提示退场
     okApiMock(
       Array.from({ length: 500 }, (_, i) => nodeItem(i + 1, 0, { last_status: 'failed' })),
       { nodes: 600, nodes_online: 500, nodes_untested: 0 },
@@ -702,9 +703,7 @@ describe('Dashboard - 卡片解剖细节（dashboard-cluster-parity）', () => {
     const { wrapper } = await mountDashboard()
     const card = cardByTitle(wrapper, '节点连通状态')
     expect(card.findAll('tbody tr').length).toBe(8)
-    const notice = wrapper.find('.truncate-notice')
-    expect(notice.exists()).toBe(true)
-    expect(notice.text()).toBe('节点数超过明细上限，失败清单可能不完整')
+    expect(wrapper.find('.truncate-notice').exists()).toBe(false)
   })
 
   it('最近路由卡：名称 + URI mono 胶囊 + 发布徽标（vN / 未发布）', async () => {

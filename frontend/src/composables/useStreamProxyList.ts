@@ -1,7 +1,6 @@
 import { ref, computed, type Ref } from 'vue'
 import { message } from 'ant-design-vue'
-import api from '@/api'
-import { PAGE_SIZE_CARD_GRID } from '@/constants'
+import { fetchAllApiPages } from '@/api/fullList'
 import { getApiErrorMessage } from '@/utils/error'
 import type { Cluster, StreamProxy } from '@/types'
 
@@ -138,16 +137,18 @@ export function useStreamProxyList(proxyType: Ref<'normal' | 'dns'>) {
     loading.value = true
     try {
       const params: Record<string, string | number> = {
-        page_size: PAGE_SIZE_CARD_GRID,
         group_name: groupFilter.value,
         proxy_type: proxyType.value,
       }
       if (clusterFilter.value) params.cluster_id = clusterFilter.value
       if (searchText.value) params.search = searchText.value
       if (schemeFilter.value) params.scheme = schemeFilter.value
-      const res = await api.get('/stream-proxies', { params })
-      proxies.value = res.data.items || []
-      totalCount.value = res.data.total || 0
+      // 全量取数（page-size-policy P0）：单页 500 曾静默截断
+      const rows = await fetchAllApiPages<StreamProxyItem>('/stream-proxies', params, {
+        label: '代理清单',
+      })
+      proxies.value = rows
+      totalCount.value = rows.length
     } catch (e: unknown) {
       message.error(getApiErrorMessage(e))
     } finally {
@@ -157,8 +158,7 @@ export function useStreamProxyList(proxyType: Ref<'normal' | 'dns'>) {
 
   async function loadClusters() {
     try {
-      const res = await api.get('/clusters')
-      clusters.value = res.data?.items || res.data || []
+      clusters.value = await fetchAllApiPages('/clusters', {}, { label: '集群清单' })
     } catch {
       /* ignore */
     }

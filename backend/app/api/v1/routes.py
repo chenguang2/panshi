@@ -5,13 +5,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, or_, exists
 
 from app.core.database import get_db
-from app.config import MAX_PAGE_SIZE
 from app.models.cluster import Cluster, Route, RoutePlugin, ConfigVersion, Upstream
 from app.models.user import User, UserCluster
 from app.schemas.cluster import BatchDeleteRoutesRequest
 from app.schemas.route import RouteListResponse, RouteResponse
 from app.api.v1.cluster_routes import route_to_response
-from app.core.deps import require_permission
+from app.core.deps import require_permission, page_size_param
 from app.services import batch_delete, edge_sync
 from app.services.status_counts import publish_status_counts, latest_publish_subquery
 
@@ -93,7 +92,7 @@ async def _allowed_cluster_ids(db: AsyncSession, current_user: User) -> Optional
 async def list_all_routes(
     db: AsyncSession = Depends(get_db),
     page: int = Query(1, ge=1),
-    page_size: int = Query(20, ge=1, le=MAX_PAGE_SIZE),
+    page_size: int = Depends(page_size_param),
     group_name: str = Query("__all__"),
     search: Optional[str] = Query(None),
     cluster_id: Optional[int] = Query(None),

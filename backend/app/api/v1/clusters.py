@@ -8,9 +8,8 @@ from sqlalchemy import select, func, or_
 from typing import Optional, List
 from pydantic import BaseModel
 
-from app.config import MAX_PAGE_SIZE
 from app.core.database import get_db
-from app.core.deps import require_permission
+from app.core.deps import require_permission, page_size_param
 from app.models.cluster import Cluster, Upstream, UpstreamTarget, Route, RoutePlugin, Node, ConfigVersion, PluginConfig, GlobalRule, PluginMetadata, StreamProxy
 from app.models.static_resource import StaticResource
 from app.models.ssl import SslCertificate
@@ -30,7 +29,7 @@ router = APIRouter(prefix="/clusters", tags=["clusters"])
 @router.get("/my", response_model=ClusterListResponse)
 async def list_my_clusters(
     page: int = 1,
-    page_size: int = Query(200, ge=1, le=MAX_PAGE_SIZE),
+    page_size: int = Depends(page_size_param),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission('clusters'))
 ):
@@ -75,7 +74,7 @@ async def list_my_clusters(
 async def list_clusters(
     keyword: Optional[str] = None,
     page: int = 1,
-    page_size: int = Query(200, ge=1, le=MAX_PAGE_SIZE),
+    page_size: int = Depends(page_size_param),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission('clusters')),
 ):
