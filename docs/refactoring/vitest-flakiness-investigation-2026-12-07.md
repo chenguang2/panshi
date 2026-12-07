@@ -58,5 +58,28 @@
 
 ## 七、遗留观察项（不当缺陷、不重复上报）
 
-- 空闲 uvicorn 生存期均值 CPU 35–43% 偏高（ps 均值非瞬时值；瞬时占用待清理后复测）——若清理后瞬时仍高，另立项查应用内轮询/reload watcher。
+- ~~空闲 uvicorn 生存期均值 CPU 35–43% 偏高~~ **已立项 `backend-idle-cpu-audit`**（清理后实测保留的年轻实例空闲态仍各烧 ~25% CPU 瞬时值，候选热源待排除法定位）
 - ~~`CaCertList` 剪贴板用例的精确竞态机制未逐行定论~~ **已定因（2026-12-07 探针解剖）**：Vue 3.5 事件 invoker 的 #9862 时间戳去重守卫（`e._vts <= invoker.attached` 静默跳过 handler）在「mount→flushPromises→click」窗口内的墙钟同 tick/回跳时丢点击——非 CaCertList 缺陷；详见 `openspec/changes/vitest-test-hygiene/tasks.md` 批 1.1，修复随其批 2 helper。
+
+## 八、未查/未解决问题清单（2026-12-07 排查全程盘点）
+
+> 按严重度分组；「触碰才改」项的触发条件与口径见 `openspec/changes/archive/2026-12-07-vitest-test-hygiene/tasks.md` 批 3/4。
+
+### 环境类（建议立项）
+
+1. **应用自身空转烧 CPU——已定因并修复（2026-12-07，`backend-idle-cpu-audit`）**：热源 = uvicorn `--reload` 监督进程，**非应用代码**。venv 无 watchfiles 时退化为 StatReload（每秒对 backend/ 全树 `os.stat`，恒烧 ~27% CPU/实例）；装 watchfiles 后全树监视仍 9.3%（WSL2 观察器开销随监视面），`--reload-dir app` 后 **0.3%**（无 reload 对照 0.1–0.2%，app worker 0.2%）。修复 = watchfiles 入 dev 组 + AGENTS #102 口径（`--reload --reload-dir app`）。生产链无 `--reload` 不受影响；常驻 12344 实例（21h 前启动）仍在烧，待重启迁移。
+2. **`yes` 进程来源未溯源**：4 个满核进程跑了 10.5h 后被直接清理，属哪次会话/什么命令泄漏已无现场。机制预防已入 AGENTS #58（全量验证前 loadavg>3 先清场）；复发再查。
+3. **并行会话僵尸开发实例机制未根治**（已立项 `dev-instance-hygiene`）：随机端口临时实例 setsid 脱离后随会话结束存活（曾堆积 10 个 / 10–21h ≈ 4–5 核）；缺「用完即清」约定与清场工具。
+
+### 测试卫生残余（已裁决触碰才改）
+
+4. 泄漏挂载存量面：260 文件仅 25 个有 afterEach，`mountTracked` 已接入 3 个；其余文件的幽灵定时器机制仍在（被 maxWorkers=4 + #9862 免疫压住症状）。同文件内轮换红时优先怀疑。
+5. 13 个 vi.waitFor 文件默认 1000ms 预算未逐个核查（满载全绿证明当前不触顶）。
+6. 纯时序断言（等真实定时器落地类）在其他文件仍存在——#9862 免疫只覆盖「点击丢 handler」类，等定时器类靠并发钉死缓解。
+7. `mountTracked` 覆盖边界：`shallowMount`/未别名接入的 `mount` 不受追踪（纯记录）。
+
+### 范围外同型风险（未查，提示）
+
+8. E2E（Playwright）层时序敏感面未审视（`waitForTimeout`/动画等待跑在更重的浏览器进程上）。
+9. 后端 pytest 波动特性未审计（有 `--timeout=90` + 全局 DB 隔离；历史 PG 模式出现过 1 例并发时序 flake）。
+10. WSL2 时钟粗粒度/回跳未量化——前端测试已免疫（eventVtsGuard），但机器上其他墙钟依赖面（日志时序推断等）理论暴露；是否量化取决于风险接受度。

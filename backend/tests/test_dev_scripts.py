@@ -618,3 +618,68 @@ class TestShInvocationGuard:
                 ["sh", str(STOP_SH)], env=env, stdout=fo, stderr=fe, timeout=60
             )
         assert proc.returncode == 0, err_file.read_text()
+
+
+# ---------------------------------------------------------------------------
+# dev-instances.sh（dev-instance-hygiene，2026-12-07）
+# ---------------------------------------------------------------------------
+
+DEV_INSTANCES_SH = REPO_ROOT / "develop" / "linux" / "dev-instances.sh"
+
+
+class TestDevInstancesScript:
+    """清场工具：list 发现面 + 白名单保护 + dry-run 无副作用。
+
+    只跑 list 与 --dry-run（绝不真杀）——本机常驻 12344/12345（约定 #8）与并行
+    会话的临时实例可能同时在册，真杀路径的真机验证由运维手工完成。
+    """
+
+    def _run(self, *args: str) -> str:
+        proc = subprocess.run(
+            ["bash", str(DEV_INSTANCES_SH), *args],
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        assert proc.returncode == 0, proc.stdout + proc.stderr
+        return proc.stdout
+
+    def test_list_finds_dummy_and_marks_standing_whitelisted(self):
+        dummy = subprocess.Popen(
+            ["bash", "-c",
+             'exec -a python python3 -c "import time; time.sleep(60)" '
+             "uvicorn app.main:app --port 17999"],
+        )
+        try:
+            time.sleep(0.8)
+            out = self._run()
+            # 发现面：cmdline 匹配（哑实例 cmdline 含 uvicorn app.main:app --port 17999）
+            dummy_rows = [ln for ln in out.splitlines() if "17999" in ln]
+            assert dummy_rows, f"哑实例未被列出:\n{out}"
+            assert "否" in dummy_rows[0], f"临时实例应标非白名单:\n{dummy_rows[0]}"
+            # 常驻服务在册且标白名单（约定 #8）
+            wl_rows = [ln for ln in out.splitlines() if "12344" in ln]
+            assert wl_rows and all("是" in ln for ln in wl_rows), (
+                f"12344 行必须存在且标白名单（勿误杀）:\n{wl_rows}"
+            )
+        finally:
+            dummy.terminate()
+            dummy.wait(timeout=10)
+
+    def test_dry_run_reports_without_killing(self):
+        dummy = subprocess.Popen(
+            ["bash", "-c",
+             'exec -a python python3 -c "import time; time.sleep(60)" '
+             "uvicorn app.main:app --port 17998"],
+        )
+        try:
+            time.sleep(0.8)
+            out = self._run("--kill-stale", "0", "--dry-run")
+            assert "[DRY-RUN]" in out and "17998" in out, out
+            assert dummy.poll() is None, "dry-run 不得击杀任何进程"
+            # 常驻服务绝不进清理目标
+            tail = out.split("[DRY-RUN]")[1]
+            assert "12344" not in tail and "12345" not in tail, tail
+        finally:
+            dummy.terminate()
+            dummy.wait(timeout=10)
