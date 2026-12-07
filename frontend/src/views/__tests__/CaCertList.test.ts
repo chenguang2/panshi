@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
+import { mountTracked as mount } from '@/__tests__/helpers/cleanupAfterEach'
 
 const mockGet = vi.fn()
 
