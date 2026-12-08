@@ -41,18 +41,8 @@ enabled_plugins:
   - monitor
   - dns_upstream
   - redirect
-# 品牌信息（branding-configuration）：登录页主品牌/页脚、侧边栏文案与版本徽标、
-# 浏览器标签页标题均消费此处配置；mtime 热加载，改完切回页面即生效。
-# 未配置整个命名空间或单个 key 时回落内置默认值（= 下方示例值，现状行为）。
-branding:
-  system_name: 磐石                    # 系统短名：浏览器标签页标题
-  brand_name: 磐石 Gateway             # 品牌名：登录页主品牌 + 侧边栏文案
-  product_name: Panshi Gateway Admin   # 产品英文全名：登录页页脚前缀
-  version: v3.1                        # 版本号：登录页页脚后缀 + 侧边栏徽标
-  # system_name: Bedrock                    # 系统短名：浏览器标签页标题
-  # brand_name: Bedrock Gateway             # 品牌名：登录页主品牌 + 侧边栏文案
-  # product_name: Bedrock Gateway Admin   # 产品英文全名：登录页页脚前缀
-  # version: v3.1                        # 版本号：登录页页脚后缀 + 侧边栏徽标  
+
+
 # 全局规则两入口可用插件清单（与 enabled_plugins 同级；空/未配置 = 不限制，
 # 目录全量可选）。后续调整只改本清单，mtime 热加载、免改代码免重启。
 global_rule_plugins:
@@ -65,32 +55,45 @@ global_rule_plugins:
 plugin_metadata_plugins:
   - data_center
   - log_process
-# 并发参数：batch_action 为前端批量节点操作并发，max_playbooks 为后端全局
-# ansible 并发上限。前端实际并发为 min(batch_action, max_playbooks)，建议两值联动。
-# ⚠ 生效时机不同（R2-04）：batch_action 前端调用时读取 → 改完即时生效；
-#   max_playbooks 在后端 AnsibleRunnerService 单例构造时读一次（信号量）→ **需重启后端生效**。
-#   不重启时前端会按新值放行、后端仍按旧值排队，属预期而非缺陷。
+
 concurrency:
+  # 并发参数：batch_action 为前端批量节点操作并发，max_playbooks 为后端全局
+  # ansible 并发上限。前端实际并发为 min(batch_action, max_playbooks)，建议两值联动。
+  # ⚠ 生效时机不同（R2-04）：batch_action 前端调用时读取 → 改完即时生效；
+  #   max_playbooks 在后端 AnsibleRunnerService 单例构造时读一次（信号量）→ **需重启后端生效**。
+  #   不重启时前端会按新值放行、后端仍按旧值排队，属预期而非缺陷。
   max_playbooks: 5
   batch_action: 5
-# 体积上限（static-zip-limit-config）：部署级容量策略，每实例一值，mtime 热加载。
-# static_zip_max_mb：静态资源 zip 上限（整数 MB，缺省 32，范围 1–2048）。
-# ⚠ 调大它之前必须先调大 nginx 侧上限，否则「上传能过、发布 413」：
-#   - 经中继发布腿 → 区域网关 nginx 的 client_max_body_size（当前部署 32m）；
-#   - 直连发布腿   → 各 Edge 节点 edge.env 的 client_max_body_size
-#                    （实测为注释态时 nginx 默认 1m，超过即直连发布 413）。
-# 提示：上限越大，单请求越可能被整体读入后端内存（上传腿按上限做防御读取）。
+
 limits:
+  # 体积上限（static-zip-limit-config）：部署级容量策略，每实例一值，mtime 热加载。
+  # static_zip_max_mb：静态资源 zip 上限（整数 MB，缺省 32，范围 1–2048）。
+  # ⚠ 调大它之前必须先调大 nginx 侧上限，否则「上传能过、发布 413」：
+  #   - 经中继发布腿 → 区域网关 nginx 的 client_max_body_size（当前部署 32m）；
+  #   - 直连发布腿   → 各 Edge 节点 edge.env 的 client_max_body_size
+  #                    （实测为注释态时 nginx 默认 1m，超过即直连发布 413）。
+  # 提示：上限越大，单请求越可能被整体读入后端内存（上传腿按上限做防御读取）。
   static_zip_max_mb: 32
   # 分页单页上限（page-size-policy P1）：整数条，缺省 500，范围 100–5000，mtime 热加载。
   # 它决定「一次请求最多返回多少行」，不是「数据总量」——前端需要全集时分页循环拉取。
   # 发版级硬上限 PAGE_SIZE_HARD_MAX=5000（app/config/__init__.py）不受本配置放大。
   page_size_max: 500
-# 外观基线（modal-universal-redesign）：部署级视觉选项，每实例一值，mtime 热加载
-# （前端页面刷新生效）。modal_header：通用弹窗头部形态——tint = 淡 accent 底（默认），
-# solid = 品牌色实底，white = 白底深字（原「方案 B 现代标准升级」头部）。
-# 未配置整个命名空间或单个 key 时回落默认值。
+
+
+# 品牌信息（branding-configuration）：登录页主品牌/页脚、侧边栏文案与版本徽标、
+# 浏览器标签页标题均消费此处配置；mtime 热加载，改完切回页面即生效。
+# 未配置整个命名空间或单个 key 时回落内置默认值（= 下方示例值，现状行为）。
+branding:
+  system_name: 磐石                    # 系统短名：浏览器标签页标题
+  brand_name: 磐石 Gateway             # 品牌名：登录页主品牌 + 侧边栏文案
+  product_name: Panshi Gateway Admin   # 产品英文全名：登录页页脚前缀
+  version: v3.1                        # 版本号：登录页页脚后缀 + 侧边栏徽标
+
 appearance:
+  # 外观基线（modal-universal-redesign）：部署级视觉选项，每实例一值，mtime 热加载
+  # （前端页面刷新生效）。modal_header：通用弹窗头部形态——tint = 淡 accent 底（默认），
+  # solid = 品牌色实底，white = 白底深字（原「方案 B 现代标准升级」头部）。
+  # 未配置整个命名空间或单个 key 时回落默认值。
   modal_header: tint
   # 品牌色相预设（accent-preset-theme）：cyan（标准青·默认）/ cyan-deep（深青）/
   # cyan-mist（浅蓝青）/ ocean（企业蓝）/ slate（灰青·低饱和）。候选画廊
@@ -98,3 +101,16 @@ appearance:
   # 前端经 /system/features 读取后同步切换自绘组件（CSS 变量）与 antd 原生组件
   # 主色；派生档（描边线/淡底等）自动跟随。
   accent: cyan
+
+  # 登录页分屏布局（login_layout: split）的品牌面能力介绍：可选；未配置用内置三条
+  # （多集群统一纳管 / 发布先看差异 / 待发布一站审阅）。条目 = {icon?, title, desc?}，
+  # title 必填（缺失条目被忽略）。示例：
+  # login_features:
+  #   - { icon: "◈", title: "多集群统一纳管", desc: "集群 / 节点 / 上游 / 路由一站式配置管理" }
+  #   - { icon: "⇄", title: "发布先看差异", desc: "保存 ≠ 发布：变更先预览，版本可回滚" }
+  #   - { icon: "✓", title: "待发布一站审阅", desc: "跨集群待发布内容集中核对与发布" }
+  login_layout: split
+  login_features:
+    - { icon: "◈", title: "多集群统一纳管", desc: "集群 / 节点 / 上游 / 路由一站式配置管理" }
+    - { icon: "⇄", title: "发布先看差异", desc: "保存 ≠ 发布：变更先预览，版本可回滚" }
+    - { icon: "✓", title: "待发布一站审阅", desc: "跨集群待发布内容集中核对与发布" }    

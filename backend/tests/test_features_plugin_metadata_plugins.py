@@ -112,7 +112,7 @@ class TestSystemFeaturesExposure:
             "plugin_metadata_plugins": ["log_process", "data_center"],
         }))
         self._orig_load = fmod.load_features
-        fmod.load_features = lambda path=None: self._orig_load(str(cfg))  # noqa: ARG005
+        fmod.load_features = lambda path=None, **_: self._orig_load(str(cfg))  # noqa: ARG005
         yield
         fmod.load_features = self._orig_load
         fmod._features = None
