@@ -1,9 +1,21 @@
 <template>
-  <div class="empty5">
-    <div class="e-icon"><StrokeIcon :name="icon" :size="20" /></div>
+  <div class="empty5" role="status">
+    <div class="e-icon">
+      <slot name="icon"><StrokeIcon :name="icon" :size="20" /></slot>
+    </div>
     <div class="e-title">{{ title }}</div>
     <div v-if="description" class="e-sub">{{ description }}</div>
     <div v-if="hasActions" class="e-actions"><slot /></div>
+    <div v-else-if="ctaText" class="e-actions">
+      <button
+        class="btn"
+        :class="ctaVariant === 'primary' ? 'btn-primary' : 'btn-secondary'"
+        type="button"
+        @click="$emit('action')"
+      >
+        {{ ctaText }}
+      </button>
+    </div>
   </div>
 </template>
 
@@ -12,14 +24,18 @@ import { computed, useSlots } from 'vue'
 import StrokeIcon, { type StrokeIconName } from './StrokeIcon.vue'
 
 /**
- * 全站空态单点（central-management-parity 批次 C）。
+ * 全站空态单点（central-management-parity 批次 C 建立；feedback-components 批次②扩展）。
  *
  * 解剖 = 设计原语 `.empty5`（docs/ui/Live-Artifact-5/proposal-c/theme.css:2345-2349）：
- * 52px 虚线圆图标 → 13px/600 标题 → 12px muted 说明 → 动作区（gap 8）。
- * **数值不在本组件重复声明**——`src/style.css` 的 `.empty5` 是该原语的唯一实现
- * （独立列表页 NodeList/UpstreamList/RouteList 已在消费），此处只补两处组件级差异：
- * ① 占满空态容器（卡片网格 / 表格占位格）；② 图标颜色取 `var(--muted)`。
- * 设计页暂不画空态（各页展示为有数据态），新增页面直接引本组件。
+ * 52px 虚线圆图标 → 13px/600 标题 → 12.5px muted 说明 → 动作区（gap 8）。
+ * **数值不在本组件重复声明**——`src/style.css` 的 `.empty5` 是该原语的唯一实现，
+ * 此处只补两处组件级差异：① 占满空态容器（卡片网格 / 表格占位格）；② 图标颜色取 `var(--muted)`。
+ *
+ * 批次②扩展（feedback-components G9）：
+ * - `ctaText` + `action` 事件：单按钮 CTA 快捷形态（默认 .btn-secondary，`ctaVariant: 'primary'` 切主按钮）；
+ * - `#icon` 具名槽：自定义图标宿主（如 StreamProxyList 的箱体 SVG）替换默认 StrokeIcon；
+ * - `role="status"`：读屏播报空态。
+ * default 插槽仍是动作区的唯一入口（多按钮双形态宿主沿用）。
  */
 withDefaults(
   defineProps<{
@@ -29,9 +45,15 @@ withDefaults(
     description?: string
     /** 图标名（StrokeIcon 既有图标名，默认 inbox） */
     icon?: StrokeIconName
+    /** 单按钮 CTA 文案（与 default 插槽动作区互斥：有 default 插槽时忽略） */
+    ctaText?: string
+    /** CTA 按钮档位（默认 secondary） */
+    ctaVariant?: 'primary' | 'secondary'
   }>(),
-  { icon: 'inbox' },
+  { icon: 'inbox', ctaVariant: 'secondary' },
 )
+
+defineEmits<{ action: [] }>()
 
 const slots = useSlots()
 
