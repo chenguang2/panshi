@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
@@ -225,5 +227,29 @@ describe('Login.vue 默认口令守卫：强制改密分支（default-password-g
     expect(localStorage.getItem('token')).toBe('tok-new')
     expect(routerPush).toHaveBeenCalledWith('/')
     wrapper.unmount()
+  })
+})
+
+// ── 表现层契约（frontend-page-skeleton-modernization D2）──
+describe('Login.vue 表现层（批次④重建）', () => {
+  it('装饰性元素清零：无 Bearer 密钥点行、无下划线式忘记密码（改 accent 弱链接）', () => {
+    const src = readFileSync(resolve(process.cwd(), 'src/views/Login.vue'), 'utf-8')
+    expect(src).not.toContain('login-token-hint')
+    expect(src).not.toContain('token-dot')
+    expect(src).not.toContain('Bearer')
+  })
+
+  it('聚焦光晕与 40px 输入形态存在（accent 边框 + 3px accent-bg 光晕）', () => {
+    const src = readFileSync(resolve(process.cwd(), 'src/views/Login.vue'), 'utf-8')
+    expect(src).toMatch(/\.login-input-wrap:focus-within/)
+    expect(src).toMatch(/box-shadow: 0 0 0 3px var\(--accent-bg\)/)
+    expect(src).toMatch(/height: 40px/)
+  })
+
+  it('认证契约仍在：#username/#password id + 强制改密弹窗挂载点', () => {
+    const src = readFileSync(resolve(process.cwd(), 'src/views/Login.vue'), 'utf-8')
+    expect(src).toContain('id="username"')
+    expect(src).toContain('id="password"')
+    expect(src).toContain('ForceChangePasswordDialog')
   })
 })

@@ -16,8 +16,8 @@ describe('L1 登录页标点与聚焦', () => {
     expect(src('views', 'Login.vue')).toContain('忘记密码？')
     expect(src('views', 'Login.vue')).not.toContain('忘记密码?')
   })
-  it('用户名输入框自动聚焦（保留 id 选择器）', () => {
-    const m = src('views', 'Login.vue').match(/<a-input[^>]*id="username"[^>]*>/)
+  it('用户名输入框自动聚焦（保留 id 选择器；批次④重建后为原生 input）', () => {
+    const m = src('views', 'Login.vue').match(/<input[^>]*id="username"[^>]*>/)
     expect(m, '需存在 #username 输入框').toBeTruthy()
     expect(m![0]).toContain('autofocus')
   })

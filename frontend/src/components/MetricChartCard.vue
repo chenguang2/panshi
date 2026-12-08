@@ -217,6 +217,9 @@ const chartOption = computed(() => {
   font-weight: 700;
   color: var(--fg);
   font-family: var(--font-mono);
+  /* 数字三件套（批次④实装）：跨行小数点对齐 + 收字距（已批示例 modernization-metrics-preview） */
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
 }
 
 .chart-unit-label {
