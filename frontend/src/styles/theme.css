@@ -44,9 +44,33 @@
   --space-xl: 20px;
   --space-2xl: 24px;
 
-  --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', system-ui, sans-serif;
-  --font-body: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --font-display:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei',
+    'Noto Sans CJK SC', system-ui, sans-serif;
+  --font-body:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei',
+    'Noto Sans CJK SC', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', 'IBM Plex Mono', 'SF Mono', ui-monospace, Menlo, monospace;
+
+  /* 排版音阶五档（frontend-token-foundation：15 个离散值 → 5 档；
+     归并映射 9/10/10.5/11.5→11、12→12.5、14→15、16→17，13/15/18/20/22/36 展示档保留） */
+  --fs-label: 11px; /* mono 标签/徽标/序号 */
+  --fs-body: 12.5px; /* 正文/卡片行（中文可读性触底） */
+  --fs-table: 13px; /* 表格/工具条 */
+  --fs-title: 15px; /* 卡片标题/强调 */
+  --fs-head: 17px; /* 页头 */
+
+  /* 浮层层级四档（#94 阶梯的 token 化，语义不变；style.css 消费 var 形态） */
+  --z-modal: 1000;
+  --z-antd-float: 2000;
+  --z-antd-popup: 2100;
+  --z-toast: 3000;
+
+  /* 动效分级（Geist 口径：快 150 / 基准 200 / 慢 300）+ 统一缓动 */
+  --dur-fast: 150ms;
+  --dur-base: 200ms;
+  --dur-slow: 300ms;
+  --ease: cubic-bezier(0.175, 0.885, 0.32, 1.1);
 
   --radius-sm: 4px;
   --radius-md: 6px;
@@ -58,6 +82,41 @@
 
   --sidebar-w: 240px;
   --header-h: 56px;
+}
+
+/* ===========================
+   暗色值集（frontend-token-foundation · D-1：本期只做 token 层就绪，无 UI 开关；
+   根元素挂 data-theme="dark" 即生效；派生档 color-mix 族自动跟随。
+   亮色 = 产品现值（31 页 parity 验收资产，不动）。
+   语义色整体 +10 明度点保暗底对比；accent 提亮至 68%。）
+   =========================== */
+[data-theme='dark'] {
+  --bg: oklch(16% 0.01 250);
+  --surface: oklch(21% 0.012 250);
+  --fg: oklch(88% 0.01 250);
+  --muted: oklch(62% 0.015 250);
+  --border: oklch(30% 0.01 250);
+  --accent: oklch(68% 0.14 210);
+  --accent-hover: oklch(74% 0.13 210);
+  --accent-active: oklch(80% 0.12 210);
+  --accent-bg: oklch(68% 0.14 210 / 12%);
+
+  --sidebar-bg: oklch(13% 0.012 250);
+  --sidebar-fg: oklch(75% 0.01 250);
+  --sidebar-active: oklch(68% 0.14 210);
+  --sidebar-hover: oklch(24% 0.012 250);
+
+  --success: oklch(65% 0.14 145);
+  --success-bg: oklch(65% 0.14 145 / 14%);
+  --warning: oklch(72% 0.14 85);
+  --warning-bg: oklch(72% 0.14 85 / 14%);
+  --danger: oklch(65% 0.17 28);
+  --danger-bg: oklch(65% 0.17 28 / 12%);
+  --info: oklch(65% 0.11 240);
+
+  --shadow-sm: 0 1px 2px oklch(0% 0 0 / 40%);
+  --shadow-md: 0 4px 12px oklch(0% 0 0 / 50%);
+  --shadow-lg: 0 8px 24px oklch(0% 0 0 / 60%);
 }
 
 /* ===========================

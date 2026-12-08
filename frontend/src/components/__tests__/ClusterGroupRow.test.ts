@@ -93,8 +93,8 @@ describe.each([
   ['style.css（实现单点）', chipSegment(STYLE_CSS)],
   ['theme.css（设计基准）', chipSegment(THEME_CSS)],
 ])('组头统计芯片方案 C 解剖同值（%s）', (_label, segment) => {
-  it('全部芯片 12px / 600 / mono，数量档前景色 + 22% 边框 + 12% 底', () => {
-    expect(segment).toContain('font-size: 12px')
+  it('全部芯片 12.5px / 600 / mono，数量档前景色 + 22% 边框 + 12% 底', () => {
+    expect(segment).toContain('font-size: 12.5px')
     expect(segment).toContain('font-weight: 600')
     expect(segment).toContain('var(--font-mono)')
     expect(segment).toContain('border: 1px solid oklch(50% 0.018 240 / 22%)')
