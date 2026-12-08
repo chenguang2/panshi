@@ -6,7 +6,11 @@ and plugin whitelisting throughout the application.
 Design decisions:
 - Features not listed in features.yaml default to enabled (opt-out model).
 - enabled_plugins: empty list = no restriction, non-empty = hard whitelist.
-- On parse/validation error, sys.exit(1) with a clear message.
+- On parse/validation error, raises FeaturesConfigError with a clear message
+  (already printed to stderr at the exact failure site).
+- Hot reload (get_features/get_branding with a last-good config in memory)
+  degrades on failure: warn once + keep serving the previous valid config
+  (features-hot-reload-hardening). First load stays fail-fast (sys.exit).
 """
 
 import sys
@@ -106,21 +110,38 @@ LIMIT_UNITS: dict[str, str] = {
 KNOWN_APPEARANCE_KEYS: frozenset[str] = frozenset({
     "modal_header",
     "accent",
+    "login_layout",
+    "login_features",
 })
 
-APPEARANCE_DEFAULTS: dict[str, str] = {
+APPEARANCE_DEFAULTS: dict[str, object] = {
     "modal_header": "tint",
     "accent": "cyan",
+    # 登录页布局（login-layout-variants）：classic = 原版精修单卡（默认）/ split = 分屏叙事
+    "login_layout": "classic",
+    # 登录页分屏布局品牌面能力介绍：未配置用内置三条（均无门控能力，避开「可观测」类
+    # 特性门控项）；条目 = {icon?, title, desc?}。与 login_layout 同居 appearance，
+    # 登录页两处旋钮一处找（2026-12-08 用户实测两次错置后裁决迁移）。
+    "login_features": [
+        {"icon": "◈", "title": "多集群统一纳管", "desc": "集群 / 节点 / 上游 / 路由一站式配置管理"},
+        {"icon": "⇄", "title": "发布先看差异", "desc": "保存 ≠ 发布：变更先预览，版本可回滚"},
+        {"icon": "✓", "title": "待发布一站审阅", "desc": "跨集群待发布内容集中核对与发布"},
+    ],
 }
 
 APPEARANCE_ENUMS: dict[str, frozenset[str]] = {
     "modal_header": frozenset({"solid", "tint", "white"}),
     "accent": frozenset({"cyan", "cyan-deep", "cyan-mist", "ocean", "slate"}),
+    "login_layout": frozenset({"classic", "split"}),
 }
 
 # ── Module-level cache with mtime-based invalidation ──────────────────
 _features: dict | None = None
 _features_mtime: float = 0.0
+
+
+class FeaturesConfigError(RuntimeError):
+    """features.yaml 解析/校验失败（具体原因已在失败点打印到 stderr）。"""
 
 # T4/M6：锚定 backend 根，与进程 CWD 无关（features.yaml 位于 backend/ 下）
 _FEATURES_PATH = Path(__file__).resolve().parents[2] / "features.yaml"
@@ -138,10 +159,11 @@ def get_features() -> dict:
     except OSError:
         current_mtime = 0.0
     if _features is None or current_mtime != _features_mtime:
-        _features = None  # force reload
         # 注意：必须显式传 p——load_features 的默认参数在定义时绑定，
-        # 与 _FEATURES_PATH 脱节会导致"stat 一个文件、重载另一个文件"
-        return load_features(str(p))
+        # 与 _FEATURES_PATH 脱节会导致"stat 一个文件、重载另一个文件"。
+        # strict 仅在首载（无可用配置）时为 True；热加载失败沿用 last-good
+        # （features-hot-reload-hardening），不再置空 _features 强制重载。
+        return load_features(str(p), strict=_features is None)
     return _features
 
 
@@ -226,12 +248,17 @@ def static_zip_max_mb() -> int:
 # ── Loading & validation ──────────────────────────────────────────────
 
 
-def load_features(path: str = "features.yaml") -> dict:
+def load_features(path: str = "features.yaml", *, strict: bool = True) -> dict:
     """Read and validate *path*, then cache and return the result.
 
     Rules:
     - File not found → default config (all enabled, no plugin restrictions).
-    - Malformed YAML / invalid structure / unknown keys → sys.exit(1).
+    - Malformed YAML / invalid structure / unknown keys → 校验点打印具体原因并 raise
+      FeaturesConfigError。
+    - strict=True（缺省，启动/首载）：捕获后 sys.exit(1)——fail-fast 防拼写错误。
+    - strict=False（热加载，features-hot-reload-hardening）：打印告警后**沿用内存中
+      的上一份可用配置**（_features 不动），并把失败文件的 mtime 记入缓存——同一份
+      坏文件不逐请求重试告警，文件再次修改后自动恢复重载。
     """
     global _features, _features_mtime
 
@@ -250,15 +277,44 @@ def load_features(path: str = "features.yaml") -> dict:
 
     try:
         raw = yaml.safe_load(p.read_text(encoding="utf-8"))
+        _validate(raw)
+        _validate_concurrency(raw)
+        _validate_branding(raw)
+        _validate_limits(raw)
+        _validate_appearance(raw)
+    except FeaturesConfigError:
+        if strict:
+            sys.exit(1)
+        print(
+            "错误: features.yaml 热加载失败，沿用上一份可用配置"
+            "（修正 features.yaml 后将自动恢复重载）",
+            file=sys.stderr,
+        )
+        if _features is not None:
+            # 失败 mtime 记账：同一份坏文件不逐请求重试告警；文件再改即自然重试
+            try:
+                _features_mtime = p.stat().st_mtime
+            except OSError:
+                _features_mtime = 0.0
+            return _features
+        raise
     except yaml.YAMLError as exc:
         print(f"错误: features.yaml 格式解析失败: {exc}", file=sys.stderr)
-        sys.exit(1)
+        if strict:
+            sys.exit(1)
+        print(
+            "错误: features.yaml 热加载失败，沿用上一份可用配置"
+            "（修正 features.yaml 后将自动恢复重载）",
+            file=sys.stderr,
+        )
+        if _features is not None:
+            try:
+                _features_mtime = p.stat().st_mtime
+            except OSError:
+                _features_mtime = 0.0
+            return _features
+        raise FeaturesConfigError("features.yaml 格式解析失败")
 
-    _validate(raw)
-    _validate_concurrency(raw)
-    _validate_branding(raw)
-    _validate_limits(raw)
-    _validate_appearance(raw)
     _features = raw  # type: ignore[assignment]
     try:
         _features_mtime = p.stat().st_mtime
@@ -271,12 +327,12 @@ def _validate(config: dict) -> None:
     """Validate structure & values; prints error and exits on failure."""
     if not isinstance(config, dict):
         print("错误: features.yaml 必须是一个字典结构", file=sys.stderr)
-        sys.exit(1)
+        raise FeaturesConfigError("features.yaml 校验失败")
 
     features = config.get("features", {})
     if not isinstance(features, dict):
         print("错误: features.yaml 中 'features' 必须是映射（字典）", file=sys.stderr)
-        sys.exit(1)
+        raise FeaturesConfigError("features.yaml 校验失败")
 
     unknown = [k for k in features if k not in KNOWN_FEATURES]
     if unknown:
@@ -285,7 +341,7 @@ def _validate(config: dict) -> None:
             f" 允许的功能名: {sorted(KNOWN_FEATURES)}",
             file=sys.stderr,
         )
-        sys.exit(1)
+        raise FeaturesConfigError("features.yaml 校验失败")
 
     for key, val in features.items():
         if not isinstance(val, bool):
@@ -294,14 +350,14 @@ def _validate(config: dict) -> None:
                 f" 当前值: {val} (类型: {type(val).__name__})",
                 file=sys.stderr,
             )
-            sys.exit(1)
+            raise FeaturesConfigError("features.yaml 校验失败")
 
     plugins = config.get("enabled_plugins", [])
     if plugins is None:
         config["enabled_plugins"] = []
     elif not isinstance(plugins, list):
         print("错误: features.yaml 中 'enabled_plugins' 必须是列表", file=sys.stderr)
-        sys.exit(1)
+        raise FeaturesConfigError("features.yaml 校验失败")
 
     # 顶层专用清单 key（global-rule-ux-close-loop D8）：与 enabled_plugins 同级，
     # 非列表显式报错退出；未配置/None 归一为 []（= 不限制）。
@@ -311,7 +367,7 @@ def _validate(config: dict) -> None:
         config["global_rule_plugins"] = []
     elif not isinstance(global_rule_plugins, list):
         print("错误: features.yaml 中 'global_rule_plugins' 必须是列表", file=sys.stderr)
-        sys.exit(1)
+        raise FeaturesConfigError("features.yaml 校验失败")
 
     # 顶层专用清单 key（plugin-metadata-plugins-config）：同 global_rule_plugins
     # 形态校验；约束插件元数据两添加入口（旧写死字段 enable_metadata 已退役）。
@@ -320,7 +376,7 @@ def _validate(config: dict) -> None:
         config["plugin_metadata_plugins"] = []
     elif not isinstance(plugin_metadata_plugins, list):
         print("错误: features.yaml 中 'plugin_metadata_plugins' 必须是列表", file=sys.stderr)
-        sys.exit(1)
+        raise FeaturesConfigError("features.yaml 校验失败")
 
 
 def _validate_concurrency(config: dict) -> None:
@@ -331,7 +387,7 @@ def _validate_concurrency(config: dict) -> None:
         return
     if not isinstance(cc, dict):
         print("错误: features.yaml 中 'concurrency' 必须是映射（字典）", file=sys.stderr)
-        sys.exit(1)
+        raise FeaturesConfigError("features.yaml 校验失败")
 
     unknown = [k for k in cc if k not in KNOWN_CONCURRENCY_KEYS]
     if unknown:
@@ -340,7 +396,7 @@ def _validate_concurrency(config: dict) -> None:
             f" 允许的参数名: {sorted(KNOWN_CONCURRENCY_KEYS)}",
             file=sys.stderr,
         )
-        sys.exit(1)
+        raise FeaturesConfigError("features.yaml 校验失败")
 
     for key, val in cc.items():
         if isinstance(val, bool) or not isinstance(val, int) or not (1 <= val <= 50):
@@ -349,7 +405,7 @@ def _validate_concurrency(config: dict) -> None:
                 f" 当前值: {val} (类型: {type(val).__name__})",
                 file=sys.stderr,
             )
-            sys.exit(1)
+            raise FeaturesConfigError("features.yaml 校验失败")
 
 
 def _validate_branding(config: dict) -> None:
@@ -370,7 +426,7 @@ def _validate_branding(config: dict) -> None:
             f" 当前值: {branding} (类型: {type(branding).__name__})",
             file=sys.stderr,
         )
-        sys.exit(1)
+        raise FeaturesConfigError("features.yaml 校验失败")
 
     unknown = [k for k in branding if k not in KNOWN_BRANDING_KEYS]
     if unknown:
@@ -379,7 +435,7 @@ def _validate_branding(config: dict) -> None:
             f" 允许的配置项: {sorted(KNOWN_BRANDING_KEYS)}",
             file=sys.stderr,
         )
-        sys.exit(1)
+        raise FeaturesConfigError("features.yaml 校验失败")
 
     for key, val in branding.items():
         if not isinstance(val, str):
@@ -388,7 +444,7 @@ def _validate_branding(config: dict) -> None:
                 f" 当前值: {val} (类型: {type(val).__name__})",
                 file=sys.stderr,
             )
-            sys.exit(1)
+            raise FeaturesConfigError("features.yaml 校验失败")
 
     merged = dict(BRANDING_DEFAULTS)
     merged.update(branding)
@@ -412,7 +468,7 @@ def _validate_limits(config: dict) -> None:
             f" 当前值: {limits} (类型: {type(limits).__name__})",
             file=sys.stderr,
         )
-        sys.exit(1)
+        raise FeaturesConfigError("features.yaml 校验失败")
 
     unknown = [k for k in limits if k not in KNOWN_LIMIT_KEYS]
     if unknown:
@@ -421,7 +477,7 @@ def _validate_limits(config: dict) -> None:
             f" 允许的配置项: {sorted(KNOWN_LIMIT_KEYS)}",
             file=sys.stderr,
         )
-        sys.exit(1)
+        raise FeaturesConfigError("features.yaml 校验失败")
 
     for key, val in limits.items():
         low, high = LIMIT_RANGES[key]
@@ -431,7 +487,7 @@ def _validate_limits(config: dict) -> None:
                 f" 当前值: {val} (类型: {type(val).__name__})",
                 file=sys.stderr,
             )
-            sys.exit(1)
+            raise FeaturesConfigError("features.yaml 校验失败")
 
     merged = dict(LIMIT_DEFAULTS)
     merged.update(limits)
@@ -455,7 +511,7 @@ def _validate_appearance(config: dict) -> None:
             f" 当前值: {appearance} (类型: {type(appearance).__name__})",
             file=sys.stderr,
         )
-        sys.exit(1)
+        raise FeaturesConfigError("features.yaml 校验失败")
 
     unknown = [k for k in appearance if k not in KNOWN_APPEARANCE_KEYS]
     if unknown:
@@ -464,9 +520,30 @@ def _validate_appearance(config: dict) -> None:
             f" 允许的配置项: {sorted(KNOWN_APPEARANCE_KEYS)}",
             file=sys.stderr,
         )
-        sys.exit(1)
+        raise FeaturesConfigError("features.yaml 校验失败")
 
     for key, val in appearance.items():
+        if key == "login_features":
+            # login-layout-variants：能力介绍数组——list[dict{icon?, title, desc?}]，
+            # title 必填字符串，缺 title / 非 dict 条目跳过；其余键维持枚举断言
+            if not isinstance(val, list):
+                print(
+                    f"错误: features.yaml 中 'appearance.login_features' 必须是列表，"
+                    f" 当前值: {val} (类型: {type(val).__name__})",
+                    file=sys.stderr,
+                )
+                raise FeaturesConfigError("features.yaml 校验失败")
+            cleaned: list[dict[str, str]] = []
+            for item in val:
+                if not isinstance(item, dict) or not isinstance(item.get("title"), str) or not item["title"]:
+                    continue
+                entry = {"title": item["title"]}
+                for opt in ("icon", "desc"):
+                    if isinstance(item.get(opt), str):
+                        entry[opt] = item[opt]
+                cleaned.append(entry)
+            appearance["login_features"] = cleaned
+            continue
         if not isinstance(val, str) or val not in APPEARANCE_ENUMS[key]:
             allowed = "/".join(sorted(APPEARANCE_ENUMS[key]))
             print(
@@ -474,7 +551,7 @@ def _validate_appearance(config: dict) -> None:
                 f" 当前值: {val} (类型: {type(val).__name__})",
                 file=sys.stderr,
             )
-            sys.exit(1)
+            raise FeaturesConfigError("features.yaml 校验失败")
 
     merged = dict(APPEARANCE_DEFAULTS)
     merged.update(appearance)

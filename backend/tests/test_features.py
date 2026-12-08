@@ -401,7 +401,9 @@ class TestBrandingConfig:
         cfg = tmp_path / "features.yaml"
         cfg.write_text(yaml.dump({"features": {}, "branding": configured}))
         _point_features_at(monkeypatch, cfg)
-        assert get_branding() == configured
+        branding = get_branding()
+        for key, val in configured.items():
+            assert branding[key] == val
 
     def test_branding_partial_config_merges_defaults(self, tmp_path: Path, monkeypatch):
         """部分 key 缺失时，缺失 key 回落默认值（合并而非整组覆盖）。"""
@@ -456,6 +458,109 @@ class TestBrandingConfig:
         with pytest.raises(SystemExit):
             load_features(str(cfg))
 
+    # ── login-layout-variants（as-built：login_layout 与 login_features 均在 appearance）──
+
+    def test_branding_login_features_unknown_key_raises_systemexit(self, tmp_path: Path):
+        """login_features 已迁出 branding：误放 branding 应按未知键 SystemExit（用户实测两次踩坑后迁移）。"""
+        from app.core.features import load_features
+
+        cfg = tmp_path / "features.yaml"
+        cfg.write_text(yaml.dump({"features": {}, "branding": {"login_features": []}}))
+
+        with pytest.raises(SystemExit):
+            load_features(str(cfg))
+
+
+    # ── features-hot-reload-hardening：热加载失败降级 ──
+
+    def test_hot_reload_invalid_keeps_last_good(self, tmp_path: Path, monkeypatch, capsys):
+        """运行中改坏文件 → get_features 不退出、返回 last-good、stderr 告警一次。"""
+        import app.core.features as fmod
+
+        cfg = tmp_path / "features.yaml"
+        cfg.write_text(yaml.dump({"features": {}, "appearance": {"login_layout": "split"}}))
+        _point_features_at(monkeypatch, cfg)
+        old = fmod.get_features()
+        assert old["appearance"]["login_layout"] == "split"
+
+        # 改坏：appearance 混入未知键
+        cfg.write_text(yaml.dump({"features": {}, "appearance": {"login_layout": "split", "oops": 1}}))
+        result = fmod.get_features()
+        assert result is old, "应沿用内存中的上一份可用配置"
+        assert result["appearance"]["login_layout"] == "split"
+        err = capsys.readouterr().err
+        assert "沿用上一份可用配置" in err
+
+    def test_hot_reload_no_retry_spam(self, tmp_path: Path, monkeypatch, capsys):
+        """坏文件期间连续多次 get_features，告警仅一次（失败 mtime 记账）。"""
+        import app.core.features as fmod
+
+        cfg = tmp_path / "features.yaml"
+        cfg.write_text(yaml.dump({"features": {}}))
+        _point_features_at(monkeypatch, cfg)
+        fmod.get_features()
+        capsys.readouterr()
+
+        cfg.write_text(yaml.dump({"features": {}, "appearance": {"oops": 1}}))
+        fmod.get_features()
+        fmod.get_features()
+        fmod.get_features()
+        err = capsys.readouterr().err
+        assert err.count("沿用上一份可用配置") == 1
+
+    def test_hot_reload_recovers_after_fix(self, tmp_path: Path, monkeypatch):
+        """坏文件修正保存后 get_features 自动恢复新配置（免重启）。"""
+        import app.core.features as fmod
+
+        cfg = tmp_path / "features.yaml"
+        cfg.write_text(yaml.dump({"features": {}}))
+        _point_features_at(monkeypatch, cfg)
+        fmod.get_features()
+
+        cfg.write_text(yaml.dump({"features": {}, "appearance": {"oops": 1}}))
+        fmod.get_features()  # 降级
+        cfg.write_text(yaml.dump({"features": {}, "appearance": {"login_layout": "split"}}))
+        result = fmod.get_features()
+        assert result["appearance"]["login_layout"] == "split"
+
+    def test_hot_reload_malformed_yaml_keeps_last_good(self, tmp_path: Path, monkeypatch):
+        """YAML 语法错误（非校验错误）同降级。"""
+        import app.core.features as fmod
+
+        cfg = tmp_path / "features.yaml"
+        cfg.write_text(yaml.dump({"features": {}, "branding": {"brand_name": "旧名"}}))
+        _point_features_at(monkeypatch, cfg)
+        old = fmod.get_features()
+
+        cfg.write_text("features: {broken: [")
+        result = fmod.get_features()
+        assert result is old
+        assert result["branding"]["brand_name"] == "旧名"
+
+    def test_first_load_invalid_still_exits(self, tmp_path: Path, monkeypatch):
+        """首载（内存无可用配置）+ 坏文件 → SystemExit（D1 严格锚点，fail-fast 不回退）。"""
+        import app.core.features as fmod
+
+        cfg = tmp_path / "features.yaml"
+        cfg.write_text(yaml.dump({"features": {}, "appearance": {"oops": 1}}))
+        _point_features_at(monkeypatch, cfg)
+        assert fmod._features is None
+
+        with pytest.raises(SystemExit):
+            fmod.get_features()
+
+    def test_get_branding_hot_reload_keeps_last_good(self, tmp_path: Path, monkeypatch):
+        """branding 链路（get_features 同源）：坏文件期间 get_branding 沿用 last-good。"""
+        from app.core.features import get_branding
+
+        cfg = tmp_path / "features.yaml"
+        cfg.write_text(yaml.dump({"features": {}, "branding": {"brand_name": "旧名"}}))
+        _point_features_at(monkeypatch, cfg)
+        assert get_branding()["brand_name"] == "旧名"
+
+        cfg.write_text(yaml.dump({"features": {}, "branding": {"brand_name": "新名", "bad_key": 1}}))
+        assert get_branding()["brand_name"] == "旧名"
+
     # ── mtime 热加载 ─────────────────────────────────────
 
     def test_branding_reloads_on_file_change(self, tmp_path: Path, monkeypatch):
@@ -491,7 +596,10 @@ class TestAppearanceConfig:
         _point_features_at(monkeypatch, cfg)
 
         result = fmod.get_features()
-        assert result["appearance"] == {"modal_header": "tint", "accent": "cyan"}
+        assert result["appearance"]["modal_header"] == "tint"
+        assert result["appearance"]["accent"] == "cyan"
+        assert result["appearance"]["login_layout"] == "classic"
+        assert result["appearance"]["login_features"] == fmod.APPEARANCE_DEFAULTS["login_features"]
 
     def test_appearance_tint_configured(self, tmp_path: Path, monkeypatch):
         """合法枚举 tint 应被接受并透出。"""
@@ -500,8 +608,13 @@ class TestAppearanceConfig:
         cfg = tmp_path / "features.yaml"
         cfg.write_text(yaml.dump({"features": {}, "appearance": {"modal_header": "tint"}}))
 
+        from app.core import features as fmod
+
         result = load_features(str(cfg))
-        assert result["appearance"] == {"modal_header": "tint", "accent": "cyan"}
+        assert result["appearance"]["modal_header"] == "tint"
+        assert result["appearance"]["accent"] == "cyan"
+        assert result["appearance"]["login_layout"] == "classic"
+        assert result["appearance"]["login_features"] == fmod.APPEARANCE_DEFAULTS["login_features"]
 
     def test_appearance_invalid_enum_raises_systemexit(self, tmp_path: Path):
         """枚举外值（如 blue）应 SystemExit。"""
@@ -550,8 +663,12 @@ class TestAppearanceConfig:
         cfg = tmp_path / "features.yaml"
         cfg.write_text(yaml.dump({"features": {}, "appearance": {"modal_header": "solid"}}))
 
+        from app.core import features as fmod
+
         result = load_features(str(cfg))
-        assert result["appearance"] == {"modal_header": "solid", "accent": "cyan"}
+        assert result["appearance"]["modal_header"] == "solid"
+        assert result["appearance"]["accent"] == "cyan"
+        assert result["appearance"]["login_layout"] == "classic"
 
     def test_appearance_not_dict_raises_systemexit(self, tmp_path: Path):
         """appearance 不是映射应 SystemExit。"""

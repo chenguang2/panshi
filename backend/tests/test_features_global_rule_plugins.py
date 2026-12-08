@@ -104,7 +104,7 @@ class TestSystemFeaturesExposure:
             "global_rule_plugins": ["traceid", "monitor"],
         }))
         self._orig_load = fmod.load_features
-        fmod.load_features = lambda path=None: self._orig_load(str(cfg))  # noqa: ARG005
+        fmod.load_features = lambda path=None, **_: self._orig_load(str(cfg))  # noqa: ARG005
         yield
         fmod.load_features = self._orig_load
         fmod._features = None
