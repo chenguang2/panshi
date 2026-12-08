@@ -162,7 +162,9 @@
         </button>
       </div>
 
+      <TableSkeleton v-if="firstLoading" :cols="6" />
       <a-table
+        v-else
         :data-source="displayRows"
         :columns="visibleColumns"
         :row-key="rowKeyOf"
@@ -319,18 +321,11 @@
         </template>
 
         <template #emptyText>
-          <div class="empty5">
-            <div class="e-icon">◇</div>
-            <div class="e-title">
-              <!-- 7.2：空态双形态——无筛选引导新建，有筛选引导清空（含分组重置，C8） -->
-              <template v-if="hasActiveFilters">没有符合条件路由</template>
-              <template v-else>尚未创建路由</template>
-            </div>
-            <div class="e-actions">
-              <button v-if="hasActiveFilters" class="btn btn-secondary" @click="clearFilters">清空筛选</button>
-              <button v-else class="btn btn-primary" @click="openCreateModal">新建路由</button>
-            </div>
-          </div>
+          <!-- feedback-components G9：空态三件套组件化；7.2 双形态逻辑保留在宿主 -->
+          <EmptyState icon="swap" :title="hasActiveFilters ? '没有符合条件路由' : '尚未创建路由'">
+            <button v-if="hasActiveFilters" class="btn btn-secondary" @click="clearFilters">清空筛选</button>
+            <button v-else class="btn btn-primary" @click="openCreateModal">新建路由</button>
+          </EmptyState>
         </template>
       </a-table>
       <ListPager :page="page" :page-size="pageSize" :total="totalCount" unit="条路由" @change="handlePagerChange" />
@@ -395,6 +390,8 @@ import { formatDateOnly as formatDate } from '@/utils/format'
 import ClusterSelect from '@/components/ClusterSelect.vue'
 import ColumnConfigPopover from '@/components/ColumnConfigPopover.vue'
 import StrokeIcon from '@/components/StrokeIcon.vue'
+import EmptyState from '@/components/EmptyState.vue'
+import TableSkeleton from '@/components/TableSkeleton.vue'
 import { message } from 'ant-design-vue'
 import type { TableColumnsType } from 'ant-design-vue'
 import type { TablePaginationConfig } from 'ant-design-vue'
@@ -468,6 +465,8 @@ function effectiveGroupName(): string {
 }
 
 const loading = ref(false)
+/** 首次加载契约（feedback-components D-2）：数据空 + loading 才用骨架替换表格；翻页/刷新保持表格 */
+const firstLoading = computed(() => loading.value && routes.value.length === 0)
 const routes = ref<any[]>([])
 const clusters = ref<any[]>([])
 const upstreams = ref<any[]>([])

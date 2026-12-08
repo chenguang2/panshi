@@ -4565,3 +4565,103 @@ th.resizable {
 .tnum {
   font-variant-numeric: tabular-nums;
 }
+
+/* ── 骨架屏基元（feedback-components G7）：pulse 1.6s 环境节奏（非交互过渡三档）；
+   占位底色 color-mix 挂 --muted（暗色自动跟随）；prefers-reduced-motion 静态降级。
+   几何：.trow 10px 内距 + 19px 条 = 39px ≈ 真实表格行 39.5px（±2px 容差）。 ── */
+@keyframes feedback-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+.skel {
+  display: inline-block;
+  background: color-mix(in oklch, var(--muted), transparent 82%);
+  border-radius: var(--radius-sm);
+  animation: feedback-pulse 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skel {
+    animation: none;
+  }
+}
+.tbl-sk {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.tbl-sk .thead {
+  display: flex;
+  gap: 14px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in oklch, var(--muted), transparent 94%);
+}
+.tbl-sk .trow {
+  display: flex;
+  gap: 14px;
+  padding: 10px 12px;
+  border-bottom: 1px dashed var(--border);
+  align-items: center;
+}
+.tbl-sk .trow:last-child {
+  border-bottom: none;
+}
+.tbl-sk .trow .skel {
+  height: 19px;
+}
+.tbl-sk .thead .skel {
+  height: 11px;
+}
+/* 卡片壳骨架（CardGridSkeleton）：头部双条 + 两行内容条 */
+.sk-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  background: var(--surface);
+}
+.sk-card .sk-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.sk-card .sk-card-line {
+  display: block;
+  margin-bottom: 8px;
+  height: 13px;
+}
+/* 指标壳骨架（StatSkeleton）：容器复用宿主 .dash-stats 网格 */
+.sk-stat {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  background: var(--surface);
+}
+.sk-stat .skel {
+  display: block;
+  margin-bottom: 8px;
+}
+
+/* ── 空态原语数值单一来源 = 上方 `.empty5` 块（EmptyState 组件消费，NotFoundView 同款）。
+   feedback-components 批次②的 EmptyState 组件扩展（ctaText/#icon/role=status）见组件本体。 ── */
+
+/* ── 全局键盘焦点环（feedback-components G8）：:focus-visible 仅键盘聚焦命中
+   （鼠标点击不出现环）；自绘交互类（.btn/.link-btn/.op-pub/.n-act/.f-chip/.mi/.op-btn）
+   全部吃环；antd 自带焦点态的组件（a-button/a-input/a-select）逐类真机核对，
+   双环明显则在此登记豁免（outline: none + 注明核对日期）。 ── */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* .btn 家族显式对齐（真机键盘 Tab 实测 2026-12-08）：
+   ① antd 组件（a-button/a-input/a-select）自带 2px accent 同色焦点环，与全局环视觉一致，
+      无双环问题、无需豁免登记；
+   ② programmatic .focus() 探针会被 .btn 的 outline 过渡起始帧骗成 3px currentcolor，
+      以键盘 Tab 后的 computed 与像素为准；
+   ③ 显式声明防 UA auto 环回归（!important 保证压过按钮上的任何 UA 焦点环绘制）。 */
+.btn:focus-visible {
+  outline: 2px solid var(--accent) !important;
+  outline-offset: 2px;
+}

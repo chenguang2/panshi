@@ -233,7 +233,7 @@ describe('Dashboard - 三态与错误处理', () => {
     expect(wrapper.findAll('.area-error')).toHaveLength(0)
   })
 
-  it('首次加载：大数卡降交互样式 + 数据卡不闪空态 CTA，完成后消失', async () => {
+  it('首次加载：大数统计渲染 StatSkeleton 骨架，完成后消失并渲染真实统计卡', async () => {
     let resolveStats!: (v: unknown) => void
     mockApiGet.mockImplementation((url: string) => {
       if (url === '/dashboard/stats') return new Promise((res) => (resolveStats = res))
@@ -247,7 +247,9 @@ describe('Dashboard - 三态与错误处理', () => {
     const wrapper = mount(Dashboard, { global: { plugins: [makeRouter()] } })
     await wrapper.vm.$nextTick()
 
-    expect(wrapper.find('.dash-stats-loading').exists()).toBe(true)
+    // 首载 = 骨架替换统计卡（feedback-components D-2：数据空 + loading 才替换）
+    expect(wrapper.findAll('.sk-stat').length).toBeGreaterThan(0)
+    expect(wrapper.findAll('.dstat')).toHaveLength(0)
     // 加载中不出现空态 CTA（避免「去创建」闪烁）
     expect(wrapper.findAll('.empty-cta')).toHaveLength(0)
 
@@ -255,7 +257,8 @@ describe('Dashboard - 三态与错误处理', () => {
     await flushPromises()
     await flushPromises()
 
-    expect(wrapper.find('.dash-stats-loading').exists()).toBe(false)
+    expect(wrapper.find('.sk-stat').exists()).toBe(false)
+    expect(wrapper.findAll('.dstat').length).toBeGreaterThan(0)
   })
 
   it('空态显示引导 CTA（集群/节点/路由），不出现默认「暂无数据」', async () => {

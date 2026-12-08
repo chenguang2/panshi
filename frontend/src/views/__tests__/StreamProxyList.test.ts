@@ -692,16 +692,17 @@ describe('StreamProxyList.vue 批 4 空态与权重', () => {
     await input.trigger('keydown', { key: 'Enter' })
     await flushPromises()
     await w.vm.$nextTick()
-    expect(w.find('.sp-empty-text').text()).toContain('没有匹配「nonexistent」')
-    expect(w.find('.sp-empty-text').text()).toContain('清除筛选')
-    expect(w.find('.sp-empty-icon').element.tagName.toLowerCase()).toBe('svg')
+    expect(w.find('.e-title').text()).toContain('没有匹配「nonexistent」')
+    expect(w.find('.e-actions').text()).toContain('清除筛选')
+    expect(w.find('.e-icon svg').exists(), '自定义箱体 SVG 图标在 #icon 槽').toBe(true)
   })
 
   it('无数据空态：暂无四层代理（无清除筛选）', async () => {
     const StreamProxyList = (await import('../StreamProxyList.vue')).default
     const w = mount(StreamProxyList, { global: { stubs } })
     await flushPromises()
-    expect(w.find('.sp-empty-text').text()).toBe('暂无四层代理')
+    expect(w.find('.e-title').text()).toBe('暂无四层代理')
+    expect(w.find('.e-actions').exists(), '无关键词不渲染清除筛选').toBe(false)
   })
 
   it('卡片权重格式与抽屉一致（:100）', async () => {

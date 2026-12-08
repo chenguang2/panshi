@@ -104,26 +104,26 @@
         <button class="link-btn" @click="clearSelection">清除选择</button>
       </div>
 
-      <div v-if="loading" class="loading-state">加载中...</div>
+      <CardGridSkeleton v-if="firstLoading" :count="8" />
       <div v-else-if="displayedProxies.length === 0" class="sp-empty">
-        <svg
-          class="sp-empty-icon"
-          viewBox="0 0 48 48"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          style="width: 48px; height: 48px; color: var(--muted)"
-        >
-          <rect x="8" y="14" width="32" height="24" rx="2" />
-          <path d="M8 22h32M16 10v8M32 10v8" />
-        </svg>
-        <div v-if="searchText" class="sp-empty-text">
-          没有匹配「{{ searchText }}」的四层代理
-          <a class="link-btn" style="margin-left: 8px" @click="onClearSearch">清除筛选</a>
-        </div>
-        <div v-else class="sp-empty-text">暂无四层代理</div>
+        <!-- feedback-components G9：空态三件套组件化；搜索双形态标题保留在宿主 -->
+        <EmptyState :title="searchText ? `没有匹配「${searchText}」的四层代理` : '暂无四层代理'">
+          <template #icon>
+            <svg
+              viewBox="0 0 48 48"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              style="width: 34px; height: 34px"
+            >
+              <rect x="8" y="14" width="32" height="24" rx="2" />
+              <path d="M8 22h32M16 10v8M32 10v8" />
+            </svg>
+          </template>
+          <a v-if="searchText" class="link-btn" @click="onClearSearch">清除筛选</a>
+        </EmptyState>
       </div>
       <div
         v-else
@@ -331,6 +331,8 @@ import { message } from 'ant-design-vue'
 import ClusterSelect from '@/components/ClusterSelect.vue'
 import ClusterBand from '@/components/ClusterBand.vue'
 import StrokeIcon from '@/components/StrokeIcon.vue'
+import EmptyState from '@/components/EmptyState.vue'
+import CardGridSkeleton from '@/components/CardGridSkeleton.vue'
 import { useCardClusterGrouping } from '@/composables/useCardClusterGrouping'
 import { useBatchDelete } from '@/composables/useBatchDelete'
 import { clusterHueClass } from '@/utils/clusterHue'
@@ -391,6 +393,9 @@ const {
   loadProxies,
   loadClusters,
 } = useStreamProxyList(proxyType)
+
+/** 首次加载契约（feedback-components D-2）：数据空 + loading 才用卡片骨架替换网格 */
+const firstLoading = computed(() => loading.value && proxies.value.length === 0)
 
 // ── 集群分组 / 平铺双视图（filter-architecture，AGENTS #87）──
 // 分组：每集群一条 band（只报规模 + 目标数），卡片内不重复集群标识；平铺：无 band，卡片顶条带集群。
@@ -824,24 +829,12 @@ const headerStatItems = computed(() => [
   margin-bottom: 20px;
   flex-wrap: nowrap;
 }
-.loading-state {
-  text-align: center;
-  padding: 60px 0;
-  color: var(--muted);
-  font-size: 14px;
-}
 .sp-empty {
   display: flex;
   flex-direction: column;
   align-items: center;
   padding: 60px 20px;
   text-align: center;
-}
-.sp-empty-icon {
-  font-size: 40px;
-  color: var(--muted);
-  margin-bottom: 12px;
-  opacity: 0.4;
 }
 .sp-empty-text {
   font-size: 14px;

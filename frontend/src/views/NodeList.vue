@@ -155,7 +155,9 @@
         </button>
       </div>
 
+      <TableSkeleton v-if="firstLoading" :cols="6" />
       <a-table
+        v-else
         :data-source="displayRows"
         :columns="visibleNodeColumns"
         :row-key="(record: any) => record.key ?? record.id"
@@ -321,10 +323,8 @@
         </template>
 
         <template #emptyText>
-          <div class="empty5">
-            <div class="e-icon">◎</div>
-            <div class="e-title">暂无节点</div>
-          </div>
+          <!-- feedback-components G9：空态三件套组件化 -->
+          <EmptyState icon="server" title="暂无节点" />
         </template>
       </a-table>
       <ListPager :page="page" :page-size="pageSize" :total="totalCount" unit="个节点" @change="handlePagerChange" />
@@ -492,6 +492,8 @@ import { formatClock, formatDateTime as formatDate, formatRelativeTime } from '@
 import ClusterSelect from '@/components/ClusterSelect.vue'
 import ColumnConfigPopover from '@/components/ColumnConfigPopover.vue'
 import StrokeIcon from '@/components/StrokeIcon.vue'
+import EmptyState from '@/components/EmptyState.vue'
+import TableSkeleton from '@/components/TableSkeleton.vue'
 import { message } from 'ant-design-vue'
 import type { TableColumnsType } from 'ant-design-vue'
 import api from '@/api'
@@ -595,6 +597,8 @@ function effectiveGroupName(): string {
 
 // ── State ──
 const loading = ref(false)
+/** 首次加载契约（feedback-components D-2）：数据空 + loading 才用骨架替换表格 */
+const firstLoading = computed(() => loading.value && nodes.value.length === 0)
 const nodes = ref<any[]>([])
 const clusters = ref<any[]>([])
 const totalCount = ref(0)

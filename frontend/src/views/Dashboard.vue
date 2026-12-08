@@ -26,6 +26,8 @@
         <span class="area-error-text">加载失败</span>
         <button class="btn btn-secondary" :disabled="loading" @click="retryKey('stats')">重试</button>
       </div>
+      <!-- feedback-components G7：首次加载骨架（statsFirstLoading = loading && !statsLoaded，刷新不动已渲染卡） -->
+      <StatSkeleton v-else-if="statsFirstLoading" :count="visibleStatCards.length" />
       <div v-else class="dash-stats" :class="{ 'dash-stats-loading': statsFirstLoading }">
         <router-link v-for="c in visibleStatCards" :key="c.key" :to="c.to" class="dstat" :class="statHueClass(c.key)">
           <span class="d-top" v-html="c.icon"></span>
@@ -196,6 +198,7 @@ import { fetchAllApiPages } from '@/api/fullList'
 import { fetchAllPages } from '@/utils/fetchAllPages'
 import PageHeader from '@/components/PageHeader.vue'
 import BadgeStatus from '@/components/BadgeStatus.vue'
+import StatSkeleton from '@/components/StatSkeleton.vue'
 import { listNodes } from '@/api/nodes'
 import { formatMonthDayTime } from '@/utils/format'
 import { useAuthStore } from '@/stores/auth'
