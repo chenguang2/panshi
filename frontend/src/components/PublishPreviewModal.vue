@@ -19,7 +19,7 @@ const props = defineProps<{
   clusterName?: string
   resourceType:
     'upstream' | 'route' | 'plugin_config' | 'global_rule' | 'plugin_metadata' | 'ssl' | 'stream_proxy' | 'dns_proxy'
-  resourceId: number | null
+  resourceId: number | string | null
   resourceName?: string
 }>()
 

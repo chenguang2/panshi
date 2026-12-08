@@ -9,6 +9,7 @@ import type { Router } from 'vue-router'
 export const sectionMap: Record<string, string> = {
   Dashboard: '核心功能',
   CentralManagement: '核心功能',
+  PendingChanges: '核心功能',
   ClusterList: '核心功能',
   NodeList: '核心功能',
   UpstreamList: '核心功能',
@@ -45,6 +46,7 @@ export const sectionMap: Record<string, string> = {
 export const pageNameMap: Record<string, string> = {
   Dashboard: '概览',
   CentralManagement: '统一管理',
+  PendingChanges: '待发布聚合',
   ClusterList: '集群管理',
   NodeList: '节点管理',
   UpstreamList: '上游管理',

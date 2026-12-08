@@ -8,7 +8,7 @@
           v-model="query"
           class="gs-input"
           type="text"
-          placeholder="搜索页面：名称 / 分组 / 路径…"
+          placeholder="搜索页面或动作：名称 / 集群 / 关键词…"
           @keydown.down.prevent="move(1)"
           @keydown.up.prevent="move(-1)"
           @keydown.enter.prevent="go(activeIndex)"
@@ -17,21 +17,27 @@
         <span class="gs-esc-hint">Esc</span>
       </div>
       <div ref="listRef" class="gs-results">
-        <button
-          v-for="(item, i) in results"
-          :key="item.name"
-          type="button"
-          class="gs-item"
-          :class="{ 'gs-item-active': i === activeIndex }"
-          @mouseenter="activeIndex = i"
-          @click="go(i)"
-        >
-          <span class="gs-item-title">{{ item.title }}</span>
-          <span v-if="item.section" class="gs-item-section">{{ item.section }}</span>
-        </button>
-        <div v-if="!results.length" class="gs-empty">无匹配页面</div>
+        <template v-for="group in groups" :key="group.key">
+          <div class="gs-section-header">
+            <span>{{ group.label }}</span>
+            <span>{{ group.items.length }} 项</span>
+          </div>
+          <button
+            v-for="item in group.items"
+            :key="item.key"
+            type="button"
+            class="gs-item"
+            :class="{ 'gs-item-active': item.flatIndex === activeIndex }"
+            @mouseenter="activeIndex = item.flatIndex"
+            @click="go(item.flatIndex)"
+          >
+            <span class="gs-item-title">{{ item.title }}</span>
+            <span class="gs-item-section">{{ item.sub }}</span>
+          </button>
+        </template>
+        <div v-if="!flatItems.length" class="gs-empty">无匹配结果</div>
       </div>
-      <div class="gs-footer">↑↓ 选择 · Enter 跳转 · Ctrl+K 呼出/关闭</div>
+      <div class="gs-footer">↑↓ 选择 · Enter 执行 · Ctrl+K 呼出/关闭</div>
     </div>
   </div>
 </template>
@@ -41,6 +47,8 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { SearchOutlined } from '@ant-design/icons-vue'
 import { collectNavEntries, filterNavEntries, type NavEntry } from '@/router/navMeta'
+import { collectCommands, filterCommands, type PaiCommand } from '@/utils/commandRegistry'
+import api from '@/api'
 
 const router = useRouter()
 const visible = ref(false)
@@ -50,16 +58,72 @@ const inputRef = ref<HTMLInputElement | null>(null)
 const listRef = ref<HTMLElement | null>(null)
 
 const allEntries = collectNavEntries(router)
-const results = computed<NavEntry[]>(() =>
+
+// ── 动作命令（frontend-power-features D-1：集中注册表；集群清单懒加载 + 模块级缓存）──
+const commands = ref<PaiCommand[]>([])
+let clustersLoaded = false
+async function ensureCommands(): Promise<void> {
+  if (clustersLoaded) return
+  clustersLoaded = true
+  try {
+    const { data } = await api.get<{ items: Array<{ id: number; name: string }> }>('/clusters', {
+      params: { page: 1, page_size: 500 },
+    })
+    commands.value = collectCommands((data.items ?? []).map((c) => ({ id: c.id, name: c.name })))
+  } catch {
+    commands.value = collectCommands([]) // 集群拉取失败仍保留非集群类动作
+  }
+}
+
+const navResults = computed<NavEntry[]>(() =>
   query.value.trim() ? filterNavEntries(allEntries, query.value) : allEntries,
 )
+const cmdResults = computed<PaiCommand[]>(() =>
+  query.value.trim() ? filterCommands(commands.value, query.value) : commands.value,
+)
 
-watch(results, () => {
+interface FlatItem {
+  key: string
+  title: string
+  sub: string
+  flatIndex: number
+  kind: 'page' | 'command'
+  page?: NavEntry
+  cmd?: PaiCommand
+}
+
+// 页面段在前、动作段在后（P-1 裁决：既有行为优先）
+const flatItems = computed<FlatItem[]>(() => [
+  ...navResults.value.map((e, i) => ({
+    key: `page-${e.name}`,
+    title: e.title,
+    sub: e.section,
+    flatIndex: i,
+    kind: 'page' as const,
+    page: e,
+  })),
+  ...cmdResults.value.map((c, i) => ({
+    key: `cmd-${c.id}`,
+    title: c.title,
+    sub: '动作',
+    flatIndex: navResults.value.length + i,
+    kind: 'command' as const,
+    cmd: c,
+  })),
+])
+
+const groups = computed(() => [
+  { key: 'pages', label: '页面', items: flatItems.value.filter((f) => f.kind === 'page') },
+  { key: 'actions', label: '动作', items: flatItems.value.filter((f) => f.kind === 'command') },
+])
+
+watch(flatItems, () => {
   activeIndex.value = 0
 })
 
 watch(visible, async (v) => {
   if (v) {
+    void ensureCommands()
     await nextTick()
     inputRef.value?.focus()
   }
@@ -76,7 +140,7 @@ function close(): void {
 }
 
 function move(delta: number): void {
-  const len = results.value.length
+  const len = flatItems.value.length
   if (!len) return
   activeIndex.value = (activeIndex.value + delta + len) % len
   nextTick(() => {
@@ -86,10 +150,14 @@ function move(delta: number): void {
 }
 
 function go(index: number): void {
-  const item = results.value[index]
+  const item = flatItems.value[index]
   if (!item) return
   close()
-  void router.push(item.path)
+  if (item.kind === 'page' && item.page) {
+    void router.push(item.page.path)
+  } else if (item.cmd) {
+    item.cmd.run((path) => void router.push(path))
+  }
 }
 
 function onGlobalKeydown(e: KeyboardEvent): void {
@@ -172,6 +240,15 @@ defineExpose({ open })
   max-height: 380px;
   overflow-y: auto;
   padding: 6px;
+}
+
+.gs-section-header {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 10px 4px;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--muted);
 }
 
 .gs-item {

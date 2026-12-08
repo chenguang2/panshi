@@ -500,12 +500,13 @@ describe('AppSidebar 菜单信息架构（批 9）', () => {
     expect(sectionTitles(wrapper)).toEqual(['核心功能', '证书管理', '边缘网络', '监控', '运维管理', '系统管理'])
   })
 
-  it('核心功能：概览之后是统一管理、再集群管理（聚合→单体话流）', async () => {
+  it('核心功能：概览之后是统一管理、待发布聚合（批次③ P-2）、再集群管理', async () => {
     const r = makeRouter()
     const wrapper = mount(AppSidebar, { global: { plugins: [r] } })
     await r.isReady()
     const labels = sectionItemLabels(wrapper, '核心功能')
-    expect(labels.slice(0, 3)).toEqual(['概览', '统一管理', '集群管理'])
+    // frontend-power-features P-2：待发布聚合插在统一管理之后（发布工作流聚合视图贴邻聚合运维台）
+    expect(labels.slice(0, 4)).toEqual(['概览', '统一管理', '待发布聚合', '集群管理'])
     expect(labels).toContain('静态资源')
   })
 

@@ -105,6 +105,6 @@ export interface PublishPreviewResult {
 }
 
 /** 发布差异预览（只读）：候选载荷 vs 各活跃节点实况，逐节点字段级对比 */
-export function getPublishPreview(clusterId: number, resourceType: string, resourceId: number) {
+export function getPublishPreview(clusterId: number, resourceType: string, resourceId: number | string) {
   return api.get<PublishPreviewResult>(`/clusters/${clusterId}/publish-preview/${resourceType}/${resourceId}`)
 }
