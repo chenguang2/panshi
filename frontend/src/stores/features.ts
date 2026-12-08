@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import api from '@/api'
 import { ACCENT_PRESETS } from '@/config/appearance'
+import { DEFAULT_LOGIN_FEATURES, normalizeLoginFeatures, type LoginFeature } from '@/utils/loginFeatures'
 
 /** 品牌配置（branding-configuration）：features.yaml `branding` 命名空间透出。 */
 interface BrandingConfig {
@@ -28,11 +29,17 @@ interface AppearanceConfig {
   modal_header: 'tint' | 'solid' | 'white'
   /** 品牌色相预设（accent-preset-theme）：cyan（默认）/ cyan-deep / cyan-mist */
   accent: string
+  /** 登录页布局（login-layout-variants）：classic = 原版精修单卡（默认）/ split = 分屏叙事 */
+  login_layout: 'classic' | 'split'
+  /** 登录页分屏布局品牌面能力介绍（与 login_layout 同居 appearance；后端合并默认三条后透出） */
+  login_features?: LoginFeature[]
 }
 
 export const APPEARANCE_DEFAULTS: AppearanceConfig = {
   modal_header: 'tint',
   accent: 'cyan',
+  login_layout: 'classic',
+  login_features: DEFAULT_LOGIN_FEATURES,
 }
 
 export const useFeaturesStore = defineStore('features', () => {
@@ -77,9 +84,16 @@ export const useFeaturesStore = defineStore('features', () => {
     const a = (raw ?? {}) as Partial<AppearanceConfig>
     const mh =
       a.modal_header === 'solid' || a.modal_header === 'white' ? a.modal_header : APPEARANCE_DEFAULTS.modal_header
+    const ll =
+      a.login_layout === 'classic' || a.login_layout === 'split' ? a.login_layout : APPEARANCE_DEFAULTS.login_layout
+    if (a.login_layout !== undefined && a.login_layout !== ll) {
+      console.warn(`[features] appearance.login_layout 非法值 "${a.login_layout}"，回落 classic`)
+    }
     appearance.value = {
       modal_header: mh,
       accent: a.accent && ACCENT_PRESETS[a.accent] ? a.accent : APPEARANCE_DEFAULTS.accent,
+      login_layout: ll,
+      login_features: normalizeLoginFeatures(a.login_features),
     }
     const root = document.documentElement.classList
     root.toggle('modal-header-solid', mh === 'solid')

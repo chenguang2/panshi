@@ -78,8 +78,8 @@ describe('Login.vue', () => {
     const wrapper = mount(Login, {
       global: { stubs: loginStubs },
     })
-    expect(wrapper.find('button').exists()).toBe(true)
-    expect(wrapper.text()).toContain('登 录')
+    expect(wrapper.find('button[type=submit]').exists()).toBe(true)
+    expect(wrapper.text()).toMatch(/登\s*录/)
   })
 })
 
@@ -232,16 +232,20 @@ describe('Login.vue 默认口令守卫：强制改密分支（default-password-g
 
 // ── 表现层契约（frontend-page-skeleton-modernization D2）──
 describe('Login.vue 表现层（批次④重建）', () => {
-  it('装饰性元素清零：无 Bearer 密钥点行、无下划线式忘记密码（改 accent 弱链接）', () => {
+  it('装饰元素按分支：classic 恢复 Bearer 点行（原版精修），split 分支无装饰（login-layout-variants D4）', () => {
     const src = readFileSync(resolve(process.cwd(), 'src/views/Login.vue'), 'utf-8')
-    expect(src).not.toContain('login-token-hint')
-    expect(src).not.toContain('token-dot')
-    expect(src).not.toContain('Bearer')
+    expect(src).toContain('login-token-hint')
+    // split 布局段（[split-layout] 标记起、至 </template> 止——排除 style 块类名）不得出现 Bearer 装饰
+    const start = src.indexOf('[split-layout]')
+    expect(start, 'split 分支标记存在').toBeGreaterThan(-1)
+    const seg = src.slice(start, src.indexOf('</template>', start))
+    expect(seg).not.toContain('Bearer')
+    expect(seg).not.toContain('token-dot')
   })
 
-  it('聚焦光晕与 40px 输入形态存在（accent 边框 + 3px accent-bg 光晕）', () => {
+  it('聚焦光晕与 40px 输入形态存在（split 分支 sp-input-wrap：accent 边框 + 3px accent-bg 光晕）', () => {
     const src = readFileSync(resolve(process.cwd(), 'src/views/Login.vue'), 'utf-8')
-    expect(src).toMatch(/\.login-input-wrap:focus-within/)
+    expect(src).toMatch(/\.sp-input-wrap:focus-within/)
     expect(src).toMatch(/box-shadow: 0 0 0 3px var\(--accent-bg\)/)
     expect(src).toMatch(/height: 40px/)
   })
@@ -250,6 +254,55 @@ describe('Login.vue 表现层（批次④重建）', () => {
     const src = readFileSync(resolve(process.cwd(), 'src/views/Login.vue'), 'utf-8')
     expect(src).toContain('id="username"')
     expect(src).toContain('id="password"')
+    expect(src).toContain('ForceChangePasswordDialog')
+  })
+})
+
+// ── 双布局渲染（login-layout-variants）──
+describe('Login.vue 双布局（login-layout-variants）', () => {
+  function mountLogin() {
+    return mount(Login, { global: { stubs: loginStubs } })
+  }
+
+  it('默认 classic：原版精修单卡（Bearer 点行 + 品牌分隔线 + 渐变按钮）', () => {
+    setActivePinia(createPinia())
+    const wrapper = mountLogin()
+    expect(wrapper.find('.login-classic').exists()).toBe(true)
+    expect(wrapper.find('.login-token-hint').exists()).toBe(true)
+    expect(wrapper.find('.login-divider').exists()).toBe(true)
+    expect(wrapper.find('.login-split').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('split：分屏叙事（左品牌面消费 loginFeatures 内置三条 + 右表单），无 Bearer 装饰', () => {
+    setActivePinia(createPinia())
+    const store = useFeaturesStore()
+    store.appearance.login_layout = 'split'
+    const wrapper = mountLogin()
+    expect(wrapper.find('.login-split').exists()).toBe(true)
+    expect(wrapper.find('.split-left').exists()).toBe(true)
+    expect(wrapper.findAll('.split-feat .f').length).toBe(3)
+    expect(wrapper.find('.login-token-hint').exists()).toBe(false)
+    expect(wrapper.find('#username').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('split：login_features 自定义透传（配置两条 → 渲染两条）', () => {
+    setActivePinia(createPinia())
+    const store = useFeaturesStore()
+    store.appearance.login_layout = 'split'
+    store.appearance.login_features = [{ icon: 'A', title: '能力一', desc: '描述一' }, { title: '能力二' }]
+    const wrapper = mountLogin()
+    const items = wrapper.findAll('.split-feat .f')
+    expect(items.length).toBe(2)
+    expect(items[0].text()).toContain('能力一')
+    wrapper.unmount()
+  })
+
+  it('两布局共享认证契约：#username/#password id 与强制改密弹窗挂载点恒在', () => {
+    const src = readFileSync(resolve(process.cwd(), 'src/views/Login.vue'), 'utf-8')
+    expect(src.match(/id="username"/g)?.length).toBe(2)
+    expect(src.match(/id="password"/g)?.length).toBe(2)
     expect(src).toContain('ForceChangePasswordDialog')
   })
 })
