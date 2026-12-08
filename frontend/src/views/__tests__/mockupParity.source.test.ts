@@ -962,6 +962,25 @@ describe('mockup-parity · 重发失败节点六页接线（republish-failed-nod
     const css = readFileSync(resolve(process.cwd(), 'src/style.css'), 'utf-8')
     expect(css).toContain('.lp-notice .n-act.ghost')
   })
+
+  it('A1 动作链接解剖：n-acts 独立成行 + accent 断开（notice-link-legibility）', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/style.css'), 'utf-8')
+    // 动作恒独立成行（双动作内联在真实卡宽下必折行——无条件分支）
+    expect(css, '缺 .lp-notice .n-acts 行规则').toContain('.lp-notice .n-acts {')
+    expect(css, '缺动作行整行占位').toContain('flex: 0 0 100%')
+    // 链接与正文色相断开：包裹层作用域 accent（基础 .n-act inherit 保留给单动作警示条）
+    expect(css, '缺包裹层作用域 accent 链接').toContain('.lp-notice .n-acts .n-act')
+    // 长文案框内收容（真机事故：437px URL 段溢出压过链接）
+    expect(css, '缺 overflow-wrap 收容').toContain('overflow-wrap: anywhere')
+    // 七个双动作消费文件接线包裹层（ServerCertList 的提示条单点在 SslCertCard）
+    for (const f of REPUBLISH_PAGES.filter((p) => p !== 'ServerCertList.vue')) {
+      expect(page(f), `${f} 缺 n-acts 包裹层`).toContain('class="n-acts"')
+    }
+    const cert = readFileSync(resolve(process.cwd(), 'src/components/SslCertCard.vue'), 'utf-8')
+    expect(cert, 'SslCertCard 缺 n-acts 包裹层').toContain('class="n-acts"')
+    // 静态资源 failed 态警示条同语义（同 last_publish_detail 失败明细）→ 同形态纳入；豁免：ClusterCard 离线警示 / PluginSwitches 警告条（单动作、非本语义）
+    expect(page('StaticResourceList.vue'), '静态资源 failed 条缺 n-acts 包裹层').toContain('class="n-acts"')
+  })
 })
 
 describe('plugin-ref-filter · 插件引用服务端过滤（插件组/全局规则两页）', () => {

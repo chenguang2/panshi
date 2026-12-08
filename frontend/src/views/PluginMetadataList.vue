@@ -256,10 +256,12 @@
             >
               <span class="n-ico"><StrokeIcon name="warning" :size="13" /></span>
               <span class="n-txt">{{ partialNoticeText(item) }}</span>
-              <button class="n-act" :disabled="republishLoading" @click.stop="republishFailedNodes(item)">
-                {{ republishLoading ? '获取失败节点…' : '重发失败节点' }}
-              </button>
-              <button class="n-act ghost" @click.stop="openPublishPreview(item)">查看差异</button>
+              <span class="n-acts">
+                <button class="n-act" :disabled="republishLoading" @click.stop="republishFailedNodes(item)">
+                  {{ republishLoading ? '获取失败节点…' : '重发失败节点' }}
+                </button>
+                <button class="n-act ghost" @click.stop="openPublishPreview(item)">查看差异</button>
+              </span>
             </div>
             <div class="lp-foot" @click.stop>
               <button class="op-pub" @click="publishItem(item)">发布</button>

@@ -3645,6 +3645,8 @@ th.resizable {
 .lp-notice {
   display: flex;
   align-items: flex-start;
+  flex-wrap: wrap; /* .n-acts（basis 100%）落第二行；单动作条不触发折行 */
+  row-gap: 6px;
   gap: 7px;
   margin: 0 14px 4px;
   padding: 5px 8px;
@@ -3660,6 +3662,8 @@ th.resizable {
 .lp-notice .n-txt {
   flex: 1;
   min-width: 0;
+  /* 长文案框内收容（真机事故：437px 无断行点 URL 段溢出压过动作链接） */
+  overflow-wrap: anywhere;
 }
 .lp-notice .n-act {
   flex-shrink: 0;
@@ -3680,6 +3684,28 @@ th.resizable {
   font-weight: 500;
   opacity: 0.75;
   margin-left: 10px;
+}
+/* 双动作/回退单动作的独立动作行（notice-link-legibility A1）：正文占整行在前，动作行跟在其后
+   （双动作内联在真实卡宽 426px 下必折行：正文 195 + 按钮 142 > 可用 ~191——无条件分支）；
+   缩进 23px = 图标 13 + gap 10，与正文首字对齐。 */
+.lp-notice .n-acts {
+  flex: 0 0 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding-left: 23px;
+}
+/* 包裹层作用域内链接与 danger 正文色相断开（accent = 平台链接语言，字重不再承担区分职责）；
+   基础 .n-act 规则保留 color: inherit——单动作警示条（ClusterCard 离线警示等）零波及。 */
+.lp-notice .n-acts .n-act {
+  color: var(--accent);
+  text-decoration-color: color-mix(in oklch, var(--accent), transparent 60%);
+}
+.lp-notice .n-acts .n-act.ghost {
+  font-weight: 500;
+  color: color-mix(in oklch, var(--accent), transparent 25%);
+  opacity: 1;
+  margin-left: 0;
 }
 /* 卡内警示条语义色（central.html .lp-notice.alert-warning）：与 .alert-warning 同色值，
    但几何由 .lp-notice 自持，避免全局 .alert 的内距/圆角覆盖（parity 审计 r1 P0-2）。 */

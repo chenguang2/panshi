@@ -225,7 +225,10 @@
             <div v-else-if="staticResourceState(sr) === 'failed'" class="lp-notice alert alert-error">
               <span class="n-ico"><StrokeIcon name="warning" :size="13" /></span>
               <span class="n-txt">{{ failedNoticeText(sr) }}</span>
-              <button class="n-act" @click.stop="publishResource(sr)">重发</button>
+              <!-- 与七页部分失败条同形态（同 last_publish_detail 失败明细语义，notice-link-legibility A1） -->
+              <span class="n-acts">
+                <button class="n-act" @click.stop="publishResource(sr)">重发</button>
+              </span>
             </div>
             <div class="lp-foot" @click.stop>
               <button v-if="staticResourceState(sr) === 'failed'" class="op-pub" @click="publishResource(sr)">

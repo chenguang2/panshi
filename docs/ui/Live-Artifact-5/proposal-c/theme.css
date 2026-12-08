@@ -2521,10 +2521,14 @@ tr.l5-group td { background: var(--bg); padding: 0; border-bottom: 1px solid var
 .lp-cnt::before { content: '·'; margin-right: 5px; color: oklch(50% 0.018 240 / 45%); }
 
 /* 卡片内嵌警示（沿用 .alert 四档配色，紧凑一行、无标题行） */
-.lp-notice { display: flex; align-items: flex-start; gap: 7px; margin: 0 14px 4px; padding: 5px 8px; border-radius: var(--radius-sm); font-size: 12px; line-height: 1.45; }
+.lp-notice { display: flex; align-items: flex-start; flex-wrap: wrap; row-gap: 6px; gap: 7px; margin: 0 14px 4px; padding: 5px 8px; border-radius: var(--radius-sm); font-size: 12px; line-height: 1.45; }
 .lp-notice .n-ico { flex-shrink: 0; display: inline-flex; margin-top: 1px; }
-.lp-notice .n-txt { flex: 1; min-width: 0; }
+.lp-notice .n-txt { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .lp-notice .n-act { flex-shrink: 0; align-self: center; border: none; background: transparent; padding: 0; font: inherit; font-weight: 600; color: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; white-space: nowrap; }
+/* 动作独立成行 + accent 断开（notice-link-legibility A1：双动作内联在真实卡宽下必折行——无条件分支） */
+.lp-notice .n-acts { flex: 0 0 100%; display: inline-flex; align-items: center; gap: 12px; padding-left: 23px; }
+.lp-notice .n-acts .n-act { color: var(--accent); text-decoration-color: color-mix(in oklch, var(--accent), transparent 60%); }
+.lp-notice .n-acts .n-act.ghost { font-weight: 500; color: color-mix(in oklch, var(--accent), transparent 25%); opacity: 1; margin-left: 0; }
 
 /* 卡片底：主操作 + ⋯ 菜单 */
 .lp-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 7px 14px; border-top: 1px solid var(--border); }
