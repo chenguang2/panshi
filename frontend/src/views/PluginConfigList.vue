@@ -231,10 +231,12 @@
             <div v-if="pc.last_publish_status === 'partial' && !pc.pending_publish" class="lp-notice alert alert-error">
               <span class="n-ico"><StrokeIcon name="warning" :size="13" /></span>
               <span class="n-txt">{{ partialNoticeText(pc) }}</span>
-              <button class="n-act" :disabled="republishLoading" @click.stop="republishFailedNodes(pc)">
-                {{ republishLoading ? '获取失败节点…' : '重发失败节点' }}
-              </button>
-              <button class="n-act ghost" @click.stop="openPublishPreview(pc)">查看差异</button>
+              <span class="n-acts">
+                <button class="n-act" :disabled="republishLoading" @click.stop="republishFailedNodes(pc)">
+                  {{ republishLoading ? '获取失败节点…' : '重发失败节点' }}
+                </button>
+                <button class="n-act ghost" @click.stop="openPublishPreview(pc)">查看差异</button>
+              </span>
             </div>
             <div class="lp-foot" @click.stop>
               <button class="op-pub" @click="publishConfig(pc)">发布</button>

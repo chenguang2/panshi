@@ -219,8 +219,10 @@ const publishable = computed(() => props.variant === 'server' && props.cert.cert
     <div v-if="variant === 'server' && partialNotice" class="lp-notice alert alert-error">
       <span class="n-ico"><StrokeIcon name="warning" :size="13" /></span>
       <span class="n-txt">{{ partialNotice }}</span>
-      <button class="n-act" @click.stop="emit('republish', cert)">重发失败节点</button>
-      <button class="n-act ghost" @click.stop="emit('preview-diff', cert)">查看差异</button>
+      <span class="n-acts">
+        <button class="n-act" @click.stop="emit('republish', cert)">重发失败节点</button>
+        <button class="n-act ghost" @click.stop="emit('preview-diff', cert)">查看差异</button>
+      </span>
     </div>
 
     <div class="lp-foot" @click.stop>

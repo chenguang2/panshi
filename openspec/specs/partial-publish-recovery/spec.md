@@ -117,3 +117,29 @@ TBD - created by archiving change republish-failed-nodes. Update Purpose after a
 
 - **WHEN** 六张卡片页的全局列表端点返回部分失败资源
 - **THEN** 响应项携带解析后的失败明细对象（非 JSON 字符串）
+
+### Requirement: 提示条动作链接解剖（accent 断开 + 动作独立成行）
+
+部分失败语义的提示条（`.lp-notice`：双动作常态、回退单「查看差异」形态、以及静态资源页取持久化失败明细的单「重发」形态）内的动作链接 SHALL 与警示正文以**色相**断开：链接 SHALL 呈 accent 色（主动作 600 字重 + 下划线；次动作 500 字重 + accent 75% 明度），SHALL NOT 使用 `opacity` 降对比（避免与淡红底叠加）；警示正文 SHALL 保持 danger 400。提示条内动作 SHALL 恒独立成行（正文占整行在前，动作行跟在其后、缩进与正文首字对齐），SHALL NOT 与正文同基线内联——双动作内联在真实卡宽（426px）下必然折行挤压（正文 195px + 按钮 142px > 可用 ~191px），不存在可用的内联形态。长文案 SHALL 在提示条框内折行收容（`overflow-wrap: anywhere` 口径），SHALL NOT 溢出压过动作链接或冲出提示条边框（真机事故：URL 段 437px 无断行点溢出，行矩形 right=758 压过链接起点 x=509）。
+
+#### Scenario: 双动作链接与正文断开
+
+- **WHEN** 部分失败卡片渲染「重发失败节点 + 查看差异」双动作提示条
+- **THEN** 主动作为 accent 600 带下划线，次动作为 accent 75% 明度 500 字重，两者均无 opacity
+- **AND** 警示正文保持 danger 400，与链接色相不同
+
+#### Scenario: 动作独立成行且长文案框内收容
+
+- **WHEN** 失败文案包含无断行点的长 URL 段（如 Edge 管理面请求超时明细）
+- **THEN** 正文占提示条整行并在框内折行，动作链接独立成行位于正文之后
+- **AND** 任何正文行的渲染矩形 SHALL NOT 与动作链接矩形相交（无字重叠）
+
+#### Scenario: 回退单动作同形态
+
+- **WHEN** 失败集合不可得，提示条回退为泛化文案并仅保留「查看差异」
+- **THEN** 该单动作仍位于动作行（与双动作形态统一），呈 accent 链接解剖
+
+#### Scenario: 单动作警示条不受影响
+
+- **WHEN** 非部分失败提示条渲染单个动作（如集群卡离线警示「连接测试」）
+- **THEN** 该动作保持行内形态与 `color: inherit` 语境色（本变更不触及基础 `.lp-notice .n-act` 规则）
