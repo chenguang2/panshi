@@ -5,6 +5,7 @@ vi.mock('@/api', () => ({ default: { get: vi.fn() } }))
 
 import api from '@/api'
 import { useFeaturesStore } from './features'
+import { DEFAULT_LOGIN_FEATURES } from '@/utils/loginFeatures'
 
 const FEATURES_URL = '/system/features'
 
@@ -252,6 +253,8 @@ describe('features store branding（branding-configuration）', () => {
       product_name: 'Xingmen Gateway Admin',
       version: 'v2.1',
     })
+    // appearance 未带 login_features → normalize 回落内置三条（login-layout-variants as-built：同居 appearance）
+    expect(store.appearance.login_features).toEqual(DEFAULT_LOGIN_FEATURES)
   })
 
   it('branding 缺失时回落内置默认值（未配置 = 现状文案，向后兼容）', async () => {
