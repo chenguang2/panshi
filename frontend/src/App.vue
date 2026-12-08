@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { ConfigProvider } from 'ant-design-vue'
+import { ConfigProvider, theme as antdTheme } from 'ant-design-vue'
 import zhCN from 'ant-design-vue/es/locale/zh_CN'
 import MigrationLockBanner from '@/components/MigrationLockBanner.vue'
 import ForceChangePasswordDialog from '@/components/ForceChangePasswordDialog.vue'
@@ -14,14 +14,41 @@ import type { ChangePasswordResponse } from '@/types'
 // 基础 token 与产品设计 token 同一条声明链；colorPrimary 为预设 oklch 的
 // gamut-mapped 精确 hex（canvas 取样），自绘组件（CSS 变量）与 antd 原生组件同源同色。
 const featuresStore = useFeaturesStore()
+
+// ── 暗色主题桥（frontend-token-foundation · D-1：token 层就绪，无 UI 开关）──
+// 根元素挂 data-theme="dark" 即整站生效：CSS 变量走 theme.css 暗色值集，antd 走
+// darkAlgorithm + 暗色背景组（值 = 暗色 token 的 oklch→sRGB 精确换算）。data-theme
+// 非响应式，用 MutationObserver 桥接（后续批次接 UI 开关时只需 setAttribute）。
+const darkMode = ref(document.documentElement.dataset.theme === 'dark')
+let themeObserver: MutationObserver | null = null
+onMounted(() => {
+  themeObserver = new MutationObserver(() => {
+    darkMode.value = document.documentElement.dataset.theme === 'dark'
+  })
+  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+})
+onUnmounted(() => themeObserver?.disconnect())
+
+const DARK_ANTD_TOKENS = {
+  colorBgLayout: '#0a0e11', // --bg    oklch(16% 0.01 250)
+  colorBgContainer: '#14191e', // --surface oklch(21% 0.012 250)
+  colorBorder: '#2a2e33', // --border oklch(30% 0.01 250)
+  colorText: '#d3d8de', // --fg    oklch(88% 0.01 250)
+  colorTextSecondary: '#80878f', // --muted oklch(62% 0.015 250)
+}
+const LIGHT_ANTD_TOKENS = {
+  colorBgLayout: '#f5f5f7',
+  colorBgContainer: '#fff',
+  colorBorder: '#e0e0e0',
+  colorText: '#1a1a2e',
+  colorTextSecondary: '#666',
+}
+
 const themeConfig = computed(() => ({
+  algorithm: darkMode.value ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
   token: {
     colorPrimary: resolveAccentPreset(featuresStore.appearance.accent).antdHex,
-    colorBgLayout: '#f5f5f7',
-    colorBgContainer: '#fff',
-    colorBorder: '#e0e0e0',
-    colorText: '#1a1a2e',
-    colorTextSecondary: '#666',
+    ...(darkMode.value ? DARK_ANTD_TOKENS : LIGHT_ANTD_TOKENS),
     borderRadius: 6,
     borderRadiusLG: 8,
     borderRadiusSM: 4,

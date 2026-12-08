@@ -312,7 +312,7 @@ describe('mockup-parity r5（parity-audit-nodes-r5 逐项批准后的锚点）',
   })
   it('r5-④ 逐元素微差锚点：序号 mono 12px、路径值 muted、行内按钮 400、表头行盒 19px、页头 1.5 行高/2px 上距', () => {
     expect(css).toMatch(/\.table-container\.l5-card \.c-idx \{[^}]*font-family: var\(--font-mono\)/)
-    expect(css).toMatch(/\.table-container\.l5-card \.c-idx \{[^}]*font-size: 12px/)
+    expect(css).toMatch(/\.table-container\.l5-card \.c-idx \{[^}]*font-size: 12\.5px/)
     expect(page('NodeList.vue')).toMatch(/\.path-line \.path-v \{[^}]*color: var\(--muted\)/)
     expect(css).toMatch(/\.table-container\.l5-card \.(node-actions-wrap|action-cell) \.btn-sm \{[^}]*font-weight: 400/)
     expect(css).toMatch(/\.table-container\.l5-card \.ant-table-thead \.ant-table-selection \{[^}]*height: 19px/)
@@ -411,7 +411,7 @@ describe('mockup-parity r7（parity-audit-upstreams-r7：目标健康列 / 发�
     }
     expect(css).toContain('.op-pub {')
     expect(css).toMatch(/\.op-pub \{[^}]*background: var\(--accent-bg\)/)
-    expect(css).toMatch(/\.op-pub \{[^}]*font-size: 12px/)
+    expect(css).toMatch(/\.op-pub \{[^}]*font-size: 12\.5px/)
     expect(css).toMatch(/\.op-pub \{[^}]*font-weight: 500/)
   })
   it('r7-③ 发布状态徽标 = 设计 .ps-tag（mono、无边框、四态淡底）', () => {

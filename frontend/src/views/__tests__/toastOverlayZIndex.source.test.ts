@@ -22,11 +22,19 @@ const root = process.cwd()
 const css = readFileSync(resolve(root, 'src/style.css'), 'utf-8')
 const read = (rel: string) => readFileSync(resolve(root, rel), 'utf-8')
 
-/** 从 style.css 取 toast 档位（单一事实源：守卫与被守卫对象同源，避免两处漂移） */
+/** 从 style.css 取 toast 档位（单一事实源：守卫与被守卫对象同源，避免两处漂移）。
+ *  frontend-token-foundation 起 style.css 用 `var(--z-toast)`，数值解析回落 theme.css token；
+ *  字面量形态仍兼容（反向验证：var 化前的老写法不得让守卫失明）。 */
+const themeCss = readFileSync(resolve(root, 'src/styles/theme.css'), 'utf-8')
+function zToken(name: string): number {
+  const m = new RegExp(`--${name}:\\s*(\\d+)`).exec(themeCss)
+  if (!m) throw new Error(`theme.css 缺少 --${name} token（z 阶梯单一事实源）`)
+  return Number(m[1])
+}
 function toastZIndex(): number {
-  const match = /\.ant-message\s*\{\s*[^}]*?z-index:\s*(\d+)\s*!important/.exec(css)
-  if (!match) throw new Error('style.css 缺少 `.ant-message { z-index: <N> !important }` 规则')
-  return Number(match[1])
+  const match = /\.ant-message\s*\{\s*[^}]*?z-index:\s*(?:var\(--z-toast\)|(\d+))\s*!important/.exec(css)
+  if (!match) throw new Error('style.css 缺少 `.ant-message { z-index: <3000|var(--z-toast)> !important }` 规则')
+  return match[1] ? Number(match[1]) : zToken('z-toast')
 }
 
 /** 收集源码里出现的自绘 z-index / zIndex 数值（.vue 的 <style> 与 ts 的内联 style 都算） */
@@ -89,11 +97,11 @@ describe('Toast 必须压过自绘遮罩（style.css 单点）', () => {
   it('`.ant-message` 抬到 3000 且带 !important（cssinjs 类规则无 !important）', () => {
     expect(toastZIndex()).toBe(3000)
     // 必须带 !important：否则被 cssinjs 注入的 `.ant-message{z-index:1010}` 按注入顺序压掉
-    expect(css).toMatch(/\.ant-message\s*\{\s*[^}]*z-index:\s*3000\s*!important/)
+    expect(css).toMatch(/\.ant-message\s*\{\s*[^}]*z-index:\s*(?:var\(--z-toast\)|3000)\s*!important/)
   })
 
   it('notification 同档（antd 默认同为 1010，将来接入不得再踩）', () => {
-    expect(css).toMatch(/\.ant-notification\s*\{\s*[^}]*z-index:\s*3000\s*!important/)
+    expect(css).toMatch(/\.ant-notification\s*\{\s*[^}]*z-index:\s*(?:var\(--z-toast\)|3000)\s*!important/)
   })
 
   it('源码内不存在高于 toast 档位的自绘层级（新增弹窗不得把 toast 重新盖住）', () => {
@@ -130,7 +138,7 @@ describe('Toast 必须压过自绘遮罩（style.css 单点）', () => {
  */
 describe('浮层层级阶梯（style.css 单点）', () => {
   it('antd 基础浮层（弹窗/抽屉）在 2000 档，且抽屉的层级上下文根一并登记', () => {
-    const block = /\.ant-modal-wrap,[\s\S]*?\{[^}]*z-index:\s*2000\s*!important/.exec(css)
+    const block = /\.ant-modal-wrap,[\s\S]*?\{[^}]*z-index:\s*(?:var\(--z-antd-float\)|2000)\s*!important/.exec(css)
     expect(block, 'style.css 缺少 antd 基础浮层 2000 档规则').not.toBeNull()
     for (const sel of ['.ant-modal-mask', '.ant-drawer', '.ant-drawer-content-wrapper', '.ant-drawer-mask']) {
       expect(block![0], `2000 档规则缺选择器 ${sel}`).toContain(sel)
@@ -140,7 +148,9 @@ describe('浮层层级阶梯（style.css 单点）', () => {
   })
 
   it('antd 弹层（下拉/菜单/气泡/日期/提示）在 2100 档，压过自绘遮罩与 antd 弹窗', () => {
-    const block = /\.ant-select-dropdown,[\s\S]*?\{[^}]*z-index:\s*2100\s*!important/.exec(css)
+    const block = /\.ant-select-dropdown,[\s\S]*?\{[^}]*z-index:\s*(?:var\(--z-antd-popup\)|2100)\s*!important/.exec(
+      css,
+    )
     expect(block, 'style.css 缺少 antd 弹层 2100 档规则').not.toBeNull()
     for (const sel of ['.ant-dropdown', '.ant-popover', '.ant-picker-dropdown', '.ant-tooltip']) {
       expect(block![0], `2100 档规则缺选择器 ${sel}`).toContain(sel)
@@ -149,7 +159,9 @@ describe('浮层层级阶梯（style.css 单点）', () => {
   })
 
   it('自绘遮罩基础档仍是 1000（antd 弹窗 2000 恒在其上）', () => {
-    expect(css).toMatch(new RegExp(`\\.modal-overlay\\s*\\{[^}]*z-index:\\s*${LADDER.selfDrawnBase}\\b`))
+    expect(css).toMatch(
+      new RegExp(`\\.modal-overlay\\s*\\{[^}]*z-index:\\s*(?:var\\(--z-modal\\)|${LADDER.selfDrawnBase})(?=\\s*;)`),
+    )
     expect(LADDER.basic).toBeGreaterThan(LADDER.selfDrawnBase)
   })
 
