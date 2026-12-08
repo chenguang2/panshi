@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>磐石 · 指标查询（proposal-c 基线）</title>
+<style>
+/* ===== 磐石 token 地基层（提案 2.1–2.3）：亮色=产品现值，暗色=新增集，字体栈=中文回退版 ===== */
+:root {
+  --bg: oklch(97% 0.005 250);
+  --surface: oklch(100% 0 0);
+  --fg: oklch(20% 0.02 240);
+  --muted: oklch(50% 0.018 240);
+  --border: oklch(88% 0.008 240);
+  --accent: oklch(56% 0.16 210);
+  --accent-bg: oklch(56% 0.16 210 / 10%);
+  --accent-line: color-mix(in oklch, var(--accent), transparent 70%);
+  --success: oklch(55% 0.15 145);
+  --success-bg: oklch(55% 0.15 145 / 12%);
+  --warning: oklch(65% 0.15 85);
+  --warning-bg: oklch(65% 0.15 85 / 12%);
+  --danger: oklch(55% 0.18 28);
+  --danger-bg: oklch(55% 0.18 28 / 10%);
+  --sidebar-bg: oklch(18% 0.015 250);
+  --sidebar-fg: oklch(80% 0.01 250);
+  --sidebar-active: oklch(56% 0.16 210);
+  /* 提案新增：动效 + 音阶 token */
+  --dur-fast: 150ms; --dur-base: 200ms; --dur-slow: 300ms;
+  --fs-label: 11px; --fs-body: 12.5px; --fs-table: 13px; --fs-title: 15px; --fs-head: 17px;
+  /* 提案 2.2：中文字体显式回退 */
+  --font-body: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'IBM Plex Mono', 'SF Mono', ui-monospace, Menlo, monospace;
+  --radius-sm: 4px; --radius-md: 6px; --radius-lg: 8px;
+  --shadow-sm: 0 1px 2px oklch(0% 0 0 / 6%);
+  --shadow-md: 0 4px 12px oklch(0% 0 0 / 8%);
+  --sidebar-w: 240px;
+}
+[data-theme='dark'] {
+  --bg: oklch(16% 0.01 250);
+  --surface: oklch(21% 0.012 250);
+  --fg: oklch(88% 0.01 250);
+  --muted: oklch(62% 0.015 250);
+  --border: oklch(30% 0.01 250);
+  --accent: oklch(68% 0.14 210);
+  --accent-bg: oklch(68% 0.14 210 / 12%);
+  --success: oklch(65% 0.14 145);
+  --success-bg: oklch(65% 0.14 145 / 14%);
+  --warning: oklch(72% 0.14 85);
+  --warning-bg: oklch(72% 0.14 85 / 14%);
+  --danger: oklch(65% 0.16 28);
+  --danger-bg: oklch(65% 0.16 28 / 12%);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { color-scheme: light; }
+[data-theme='dark'] { color-scheme: dark; }
+body { font-family: var(--font-body); font-size: var(--fs-body); color: var(--fg); background: var(--bg); line-height: 1.5; }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* ===== 布局壳 ===== */
+.shell { display: flex; min-height: 100vh; }
+.side { width: var(--sidebar-w); background: var(--sidebar-bg); color: var(--sidebar-fg); padding: 16px 12px; flex-shrink: 0; }
+.side .logo { font-size: var(--fs-title); font-weight: 600; color: #fff; padding: 4px 10px 18px; letter-spacing: .02em; }
+.side .sec { font-size: var(--fs-label); opacity: .55; padding: 14px 10px 6px; }
+.side a { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: var(--radius-sm); color: inherit; text-decoration: none; font-size: var(--fs-body); }
+.side a.on { background: color-mix(in oklch, var(--sidebar-active), transparent 82%); color: #fff; }
+.side a.on .dot { background: var(--sidebar-active); }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: oklch(45% 0.01 250); flex-shrink: 0; }
+.main { flex: 1; min-width: 0; }
+
+/* 主题切换演示钮 */
+.theme-toggle { position: fixed; bottom: 20px; right: 20px; z-index: 10; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--fg); font-size: var(--fs-label); cursor: pointer; box-shadow: var(--shadow-sm); }
+
+/* ===== 页头（音阶 --fs-head） ===== */
+.page-head { display: flex; align-items: baseline; gap: 12px; padding: 20px 24px 4px; }
+.page-head h1 { font-size: var(--fs-head); font-weight: 600; letter-spacing: .01em; }
+.page-head .ph-lite { font-size: var(--fs-label); color: var(--muted); }
+.page-head .ph-lite b { color: var(--accent); font-weight: 600; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.page-sub { padding: 2px 24px 16px; font-size: var(--fs-label); color: var(--muted); }
+
+/* ===== Stripe 动线：headline → chart → table ===== */
+.grid { padding: 0 24px 32px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px 16px; box-shadow: var(--shadow-sm); transition: box-shadow var(--dur-fast); }
+.stat:hover { box-shadow: var(--shadow-md); }
+.stat .k { font-size: var(--fs-label); color: var(--muted); }
+.stat .v { font-size: 26px; font-weight: 600; font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; margin: 4px 0 2px; }
+.stat .d { font-size: var(--fs-label); color: var(--muted); }
+.stat .d.up { color: var(--success); }
+.stat .d.dn { color: var(--danger); }
+
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); margin: 0 24px 12px; }
+.panel-head { display: flex; align-items: baseline; gap: 10px; padding: 14px 16px 6px; }
+.panel-head .t { font-size: var(--fs-title); font-weight: 600; }
+.panel-head .legend { margin-left: auto; display: flex; gap: 14px; font-size: var(--fs-label); color: var(--muted); }
+.legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
+.chart { padding: 6px 16px 14px; }
+.chart svg { display: block; width: 100%; height: 160px; }
+
+/* ===== 表格（数字三件套：mono + tabular + 右对齐） ===== */
+table { width: 100%; border-collapse: collapse; font-size: var(--fs-table); }
+th { text-align: left; font-size: var(--fs-label); font-weight: 600; color: var(--muted); padding: 9px 16px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+td { padding: 10px 16px; border-bottom: 1px solid var(--border); }
+tr:last-child td { border-bottom: none; }
+tbody tr:hover { background: color-mix(in oklch, var(--accent), transparent 96%); transition: background var(--dur-fast); }
+td.num, th.num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.tag { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; font-size: var(--fs-label); font-weight: 600; font-family: var(--font-mono); }
+.tag.ok { color: var(--success); background: var(--success-bg); }
+.tag.warn { color: var(--warning); background: var(--warning-bg); }
+.tag.err { color: var(--danger); background: var(--danger-bg); }
+
+/* 规格注释 */
+.note { margin: 20px 24px 0; padding: 10px 14px; border: 1px dashed var(--accent-line); border-radius: var(--radius-sm); font-size: var(--fs-label); color: var(--muted); line-height: 1.7; }
+.note b { color: var(--accent); }
+</style>
+</head>
+<body>
+<button class="theme-toggle" onclick="const h=document.documentElement;h.dataset.theme=h.dataset.theme==='dark'?'':'dark';this.textContent=h.dataset.theme==='dark'?'☀ 亮色':'🌙 暗色'">🌙 暗色</button>
+<div class="shell">
+  <nav class="side">
+    <div class="logo">磐石 Gateway</div>
+    <div class="sec">观测</div>
+    <a class="on"><span class="dot"></span>指标总览</a>
+    <a><span class="dot"></span>仪表盘</a>
+    <a><span class="dot"></span>健康统计</a>
+    <div class="sec">集群配置</div>
+    <a><span class="dot"></span>集群管理</a>
+    <a><span class="dot"></span>路由</a>
+    <a><span class="dot"></span>上游</a>
+    <div class="sec">运维</div>
+    <a><span class="dot"></span>节点任务</a>
+    <a><span class="dot"></span>操作审计</a>
+  </nav>
+  <main class="main">
+    <div class="page-head">
+      <h1>指标总览</h1>
+      <span class="ph-lite"><b>18</b> 集群 · <b>54</b> 节点 · 窗口 15 分钟</span>
+    </div>
+    <div class="page-sub">数据为演示注入（形态与真实 API 同构，真机验收在实施批次的前端 12345 上进行）</div>
+
+    <!-- headline：Stripe 动线第一段，大数 mono+tabular -->
+    <div class="grid">
+      <div class="stat"><div class="k">总请求 QPS</div><div class="v num">12,847</div><div class="d up">▲ 8.2% 环比上一窗口</div></div>
+      <div class="stat"><div class="k">快速响应占比（≤10ms）</div><div class="v num">99.98<span style="font-size:14px">%</span></div><div class="d">窗口汇总口径</div></div>
+      <div class="stat"><div class="k">平均延迟</div><div class="v num">4.2<span style="font-size:14px">ms</span></div><div class="d up">▼ 0.3ms</div></div>
+      <div class="stat"><div class="k">5xx 错误率</div><div class="v num">0.02<span style="font-size:14px">%</span></div><div class="d dn">▲ 0.01%（aoh 集群 1 节点超时）</div></div>
+    </div>
+
+    <!-- chart：动线第二段，单主题折线（当前 accent + 灰对照） -->
+    <div class="panel">
+      <div class="panel-head">
+        <span class="t">请求量趋势</span>
+        <span class="legend"><span><i style="background:var(--accent)"></i>当前窗口</span><span><i style="background:color-mix(in oklch,var(--muted),transparent 40%)"></i>上一窗口</span></span>
+      </div>
+      <div class="chart">
+        <svg viewBox="0 0 900 160" preserveAspectRatio="none">
+          <g stroke="var(--border)" stroke-width="1">
+            <line x1="0" y1="40" x2="900" y2="40"/><line x1="0" y1="80" x2="900" y2="80"/><line x1="0" y1="120" x2="900" y2="120"/>
+          </g>
+          <path d="M0,96 C40,88 70,92 110,84 C150,76 190,80 230,72 C270,64 310,68 350,60 C390,54 430,58 470,50 C510,44 550,48 590,40 C630,34 670,38 710,30 C750,24 790,28 830,20 C860,16 880,18 900,16 L900,160 L0,160 Z" fill="var(--accent-bg)"/>
+          <path d="M0,96 C40,88 70,92 110,84 C150,76 190,80 230,72 C270,64 310,68 350,60 C390,54 430,58 470,50 C510,44 550,48 590,40 C630,34 670,38 710,30 C750,24 790,28 830,20 C860,16 880,18 900,16" fill="none" stroke="var(--accent)" stroke-width="2"/>
+          <path d="M0,120 C50,116 90,118 140,112 C190,106 240,110 290,104 C340,98 390,102 440,96 C490,90 540,94 590,88 C640,82 690,86 740,80 C790,74 840,78 900,72" fill="none" stroke="color-mix(in oklch,var(--muted),transparent 40%)" stroke-width="1.5" stroke-dasharray="4 3"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- table：动线第三段，密表格 + 状态胶囊 + 数字三件套 -->
+    <div class="panel" style="margin-bottom:24px">
+      <div class="panel-head"><span class="t">集群健康明细</span></div>
+      <table>
+        <thead><tr>
+          <th style="width:40px">#</th><th>集群</th><th>区域</th><th class="num" style="width:90px">节点</th>
+          <th class="num" style="width:110px">QPS</th><th class="num" style="width:110px">平均延迟</th>
+          <th class="num" style="width:120px">快速响应占比</th><th style="width:110px">状态</th><th class="num" style="width:150px">最近发布</th>
+        </tr></thead>
+        <tbody>
+          <tr><td class="num">1</td><td><b>demo-cluster</b></td><td class="num" style="font-family:var(--font-mono)">aoh</td><td class="num">3 / 3</td><td class="num">3,204</td><td class="num">3.8 ms</td><td class="num">99.99%</td><td><span class="tag ok">已发布</span></td><td class="num">12-08 14:02</td></tr>
+          <tr><td class="num">2</td><td><b>prod-bj</b></td><td class="num" style="font-family:var(--font-mono)">bj</td><td class="num">3 / 3</td><td class="num">5,871</td><td class="num">4.6 ms</td><td class="num">99.97%</td><td><span class="tag warn">1 待发布</span></td><td class="num">12-08 11:40</td></tr>
+          <tr><td class="num">3</td><td><b>prod-sh</b></td><td class="num" style="font-family:var(--font-mono)">sh</td><td class="num">2 / 3</td><td class="num">2,981</td><td class="num">5.1 ms</td><td class="num">99.92%</td><td><span class="tag err">1 节点超时</span></td><td class="num">12-07 18:22</td></tr>
+          <tr><td class="num">4</td><td><b>relay-test</b></td><td class="num" style="font-family:var(--font-mono)">luju</td><td class="num">3 / 3</td><td class="num">791</td><td class="num">3.2 ms</td><td class="num">100.00%</td><td><span class="tag ok">已发布</span></td><td class="num">12-06 09:15</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note">
+      本页展示 <b>G14 指标页新语言</b>（L3 试点位）：① Stripe「headline → chart → table」三段动线，密表格不首屏；② 排版音阶 11/12.5/13/15/17 五档（提案 §2.4）；③ 数字三件套——mono + tabular-nums + 右对齐（G6）；④ 右下角切换 <b>亮/暗双主题</b>（D-1 token 地基层成果，暗色值集见提案 §2.1）；⑤ 中文字体显式回退（PingFang/YaHei/Noto，提案 §2.2）。侧栏为缩略示意（真实侧栏见 D-2b 中度重排批次）。
+    </div>
+  </main>
+</div>
+</body>
+</html>

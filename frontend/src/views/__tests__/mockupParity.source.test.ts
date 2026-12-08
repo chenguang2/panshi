@@ -2,7 +2,7 @@
 // 视觉对齐关键锚点全部钉在源码层，防止后续改版静默回潮到「列配置靠左」时代的解剖。
 // 视觉判定本身走同数据注入截图对照（specs/mockup-parity-verification），此处只钉结构性锚点。
 import { describe, it, expect } from 'vitest'
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const css = readFileSync(resolve(process.cwd(), 'src/style.css'), 'utf-8')
@@ -2016,5 +2016,17 @@ describe('mockup-parity：品牌色 token 体系（accent-preset-theme）', () =
     expect(featuresYaml).toMatch(/appearance:\s*[\s\S]*?accent: cyan/)
     const featuresPy = readFileSync(resolve(process.cwd(), '../backend/app/core/features.py'), 'utf-8')
     expect(featuresPy).toContain('"cyan-deep", "cyan-mist"')
+  })
+  it('批次④ metrics 基线：两基线页入 proposal-c，MetricChartCard headline 数字三件套', () => {
+    const pcDir = resolve(process.cwd(), '../docs/ui/Live-Artifact-5/proposal-c')
+    for (const f of ['metrics-dashboard.html', 'metrics.html']) {
+      expect(existsSync(resolve(pcDir, f)), `基线页缺失 ${f}`).toBe(true)
+    }
+    const card = readFileSync(resolve(process.cwd(), 'src/components/MetricChartCard.vue'), 'utf-8')
+    const block = /\.chart-value \{[^}]*\}/.exec(card)
+    expect(block, '.chart-value 规则存在').toBeTruthy()
+    expect(block![0]).toContain('font-variant-numeric: tabular-nums')
+    expect(block![0]).toContain('letter-spacing: -0.01em')
+    expect(block![0]).toContain('var(--font-mono)')
   })
 })
