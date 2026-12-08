@@ -11,7 +11,11 @@
           重试失败节点
         </button>
         <a-dropdown :trigger="['click']">
-          <button type="button" class="action-trigger-btn" aria-label="更多操作">⋯</button>
+          <div class="menu-anchor">
+            <button type="button" class="op-btn" aria-label="更多操作">
+              <StrokeIcon name="dots" :size="14" />
+            </button>
+          </div>
           <template #overlay>
             <a-menu>
               <a-menu-item danger @click="confirmDelete">
@@ -27,7 +31,15 @@
     </PageHeader>
 
     <div v-if="loading && !task" class="ntd-loading">加载中…</div>
-    <div v-else-if="!task" class="ntd-loading">任务不存在或已删除</div>
+    <!-- 空态走 EmptyState（l3-closing-batch 对齐标准：空态/加载态组件化） -->
+    <EmptyState
+      v-else-if="!task"
+      icon="warning"
+      title="任务不存在或已删除"
+      description="该任务可能已被清理，返回列表查看其他任务"
+      cta-text="返回节点任务"
+      @action="router.push('/node-tasks')"
+    />
 
     <template v-else>
       <!-- 结论区：成没成 / 为什么 / 下一步 -->
@@ -184,6 +196,8 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
+import StrokeIcon from '@/components/StrokeIcon.vue'
+import EmptyState from '@/components/EmptyState.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import TaskStatusTag from '@/components/TaskStatusTag.vue'
 import TaskProgressBar from '@/components/TaskProgressBar.vue'
@@ -816,27 +830,5 @@ function confirmDelete() {
 .link-action:hover {
   color: var(--accent-hover);
   text-decoration: underline;
-}
-
-.action-trigger-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: none;
-  background: transparent;
-  border-radius: var(--radius-sm);
-  font-family: inherit;
-  font-size: 16px;
-  line-height: 1;
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.action-trigger-btn:hover {
-  background: var(--accent-bg);
-  color: var(--accent);
 }
 </style>

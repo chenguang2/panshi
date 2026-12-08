@@ -28,10 +28,10 @@
 
 ## 3 · 修复清单（编号，均为触碰才改级）
 
-- **R-1** DbMigrationCard.vue：11.5px → 11px（音阶归并遗留点位）
-- **R-2** DbMigrationHistoryCard.vue：11.5px → 11px（同上）
+- **R-1** DbMigrationCard.vue 11.5px：**撤销（2026-12-08 收尾批复核）**——该字号为 uxReview 批次在案的设计裁决（裸警示文本：无底/无边/11.5px/400，源码 778 行注释），非归并遗留；保持 11.5px 不动。
+- **R-2** DbMigrationHistoryCard.vue 548 行 11.5px → 11px：**已执行（l3-closing-batch）**——无裁决注释，按音阶归并。
 
-两项不立项、不进批次④实施范围；随任意触碰上述两文件的批次顺带归并（#101 口径）。
+两项原「不立项、触碰才改」口径由收尾批取代：R-2 已随 l3-closing-batch 修毕，R-1 撤销留档。
 
 ## 4 · 方法说明
 

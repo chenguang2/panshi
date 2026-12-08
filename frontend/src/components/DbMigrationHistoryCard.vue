@@ -545,7 +545,7 @@ useModalA11y(() => cleanupModal.value.open, closeCleanupModal, cleanupEl)
 }
 .history-backup-path {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--fg);
   background: oklch(55% 0.01 250 / 6%);
   border-radius: 4px;
