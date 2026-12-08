@@ -193,6 +193,14 @@ const coreRoutes: RouteRecordRaw[] = [
         meta: { permission: 'clusters' },
       },
       {
+        // 待发布聚合（frontend-power-features 批次③）：跨集群 pending 一站式审阅与发布，
+        // 纯前端聚合（列表 pending_publish 直出字段），复用 clusters 权限键不新增
+        path: 'pending-changes',
+        name: 'PendingChanges',
+        component: () => import('@/views/PendingChanges.vue'),
+        meta: { permission: 'clusters' },
+      },
+      {
         path: 'clusters',
         name: 'ClusterList',
         component: () => import('@/views/ClusterList.vue'),

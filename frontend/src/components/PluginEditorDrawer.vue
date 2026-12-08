@@ -28,11 +28,11 @@
 
     <!-- 表单模式 -->
     <div v-else class="form-editor">
-      <a-form layout="vertical">
+      <a-form layout="vertical" class="form-editor-fields">
         <template v-for="(schema, key) in visibleSchemaFields" :key="key">
           <!-- select 类型：根据 schema.component 标记渲染下拉选择 -->
           <template v-if="schema.component === 'select'">
-            <div class="field-block">
+            <div :id="fieldAnchorId(key)" class="field-block" data-anchor="1">
               <div class="field-block-header">
                 <span class="field-block-title">{{ key }}</span>
                 <span v-if="schema.description" class="field-block-desc">{{ schema.description }}</span>
@@ -156,7 +156,7 @@
 
           <!-- string 类型 -->
           <template v-else-if="getFieldType(schema) === 'string'">
-            <div class="field-block">
+            <div :id="fieldAnchorId(key)" class="field-block" data-anchor="1">
               <div class="field-block-header">
                 <span class="field-block-title">{{ key }}</span>
                 <span v-if="schema.description" class="field-block-desc">{{ schema.description }}</span>
@@ -192,7 +192,7 @@
 
           <!-- number 类型 -->
           <template v-else-if="getFieldType(schema) === 'number'">
-            <div class="field-block">
+            <div :id="fieldAnchorId(key)" class="field-block" data-anchor="1">
               <div class="field-block-header">
                 <span class="field-block-title">{{ key }}</span>
                 <span v-if="schema.description" class="field-block-desc">{{ schema.description }}</span>
@@ -208,7 +208,7 @@
 
           <!-- boolean 类型 -->
           <template v-else-if="getFieldType(schema) === 'boolean'">
-            <div class="field-block">
+            <div :id="fieldAnchorId(key)" class="field-block" data-anchor="1">
               <div class="field-block-header">
                 <span class="field-block-title">{{ key }}</span>
                 <span v-if="schema.description" class="field-block-desc">{{ schema.description }}</span>
@@ -228,7 +228,7 @@
 
           <!-- traffic_split 的 splits 卡片编辑器 -->
           <template v-else-if="key === 'splits'">
-            <div class="field-block">
+            <div :id="fieldAnchorId(key)" class="field-block" data-anchor="1">
               <div class="field-block-header">
                 <span class="field-block-title">分发策略列表</span>
                 <span v-if="schema.description" class="field-block-desc">{{ schema.description }}</span>
@@ -342,7 +342,7 @@
 
           <!-- array 类型 -->
           <template v-else-if="getFieldType(schema) === 'array'">
-            <div class="field-block">
+            <div :id="fieldAnchorId(key)" class="field-block" data-anchor="1">
               <div class="field-block-header">
                 <span class="field-block-title">{{ key }}</span>
                 <span v-if="schema.description" class="field-block-desc">{{ schema.description }}</span>
@@ -379,7 +379,7 @@
 
           <!-- enum 类型 -->
           <template v-else-if="getFieldType(schema) === 'enum'">
-            <div class="field-block">
+            <div :id="fieldAnchorId(key)" class="field-block" data-anchor="1">
               <div class="field-block-header">
                 <span class="field-block-title">{{ key }}</span>
                 <span v-if="schema.description" class="field-block-desc">{{ schema.description }}</span>
@@ -399,7 +399,7 @@
 
           <!-- object 类型（无嵌套 properties 的简单对象） -->
           <template v-else-if="getFieldType(schema) === 'object'">
-            <div class="field-block">
+            <div :id="fieldAnchorId(key)" class="field-block" data-anchor="1">
               <div class="field-block-header">
                 <span class="field-block-title">{{ key }}</span>
                 <span v-if="schema.description" class="field-block-desc">{{ schema.description }}</span>
@@ -435,6 +435,7 @@
           </template>
         </template>
       </a-form>
+      <FormToc :items="formTocItems" />
     </div>
 
     <template #footer>
@@ -667,6 +668,13 @@ watch(
 )
 
 const hasFormFields = computed(() => Object.keys(currentSchema.value).length > 0)
+
+// 长表单锚点 TOC（frontend-power-features 批次③ / G13）：字段块锚点 + 右侧目录（阈值组件内判）
+import FormToc from './FormToc.vue'
+const fieldAnchorId = (key: string): string => `form-sec-${String(key).replace(/[^a-zA-Z0-9\u4e00-\u9fa5]/g, '-')}`
+const formTocItems = computed(() =>
+  Object.keys(visibleSchemaFields.value).map((k) => ({ id: fieldAnchorId(k), title: k })),
+)
 
 const visibleSchemaFields = computed(() => {
   const result: Record<string, any> = {}
@@ -1125,6 +1133,13 @@ const handleClose = () => {
 
 .form-editor {
   padding: 0 4px;
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+.form-editor-fields {
+  flex: 1;
+  min-width: 0;
 }
 
 .field-block {
