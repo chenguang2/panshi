@@ -304,7 +304,7 @@ describe('ClusterFormModal.vue - 交互保护与提示（B6）', () => {
     expect(document.body.textContent || '').toContain('更改尚未保存，确定放弃？')
   })
 
-  it('编辑模式：名称字段下显示「创建后不可修改」hint', async () => {
+  it('编辑模式：名称可输入 + 技术标识 hint（cluster-name-editable）', async () => {
     const wrapper = createWrapper({
       editingCluster: {
         id: 7,
@@ -319,8 +319,11 @@ describe('ClusterFormModal.vue - 交互保护与提示（B6）', () => {
       },
     })
     const text = wrapper.text()
-    expect(text).toContain('集群名称是固定标识，创建后不可修改')
-    expect(text).toContain('如需调整对外名称请修改『显示名称』')
+    expect(text).toContain('技术标识：日志、审计与脚本引用按此名称记录')
+    expect(text).toContain('仅调整对外展示请改『显示名称』')
+    // 名称输入不再禁用
+    expect(wrapper.find('input[type="text"]').attributes('disabled')).toBeUndefined()
+    wrapper.unmount()
   })
 
   it('区域列表加载失败：显示「区域列表加载失败，当前仅可直连」', async () => {
@@ -338,5 +341,67 @@ describe('ClusterFormModal.vue - 交互保护与提示（B6）', () => {
     await flushPromises()
     await new Promise((r) => setTimeout(r, 10))
     expect(wrapper.text()).toContain('区域列表加载失败，当前仅可直连')
+  })
+})
+
+describe('ClusterFormModal.vue - 改名确认（cluster-name-editable）', () => {
+  const EDITING = {
+    id: 7,
+    name: 'demo',
+    display_name: '演示',
+    description: '',
+    group_name: '',
+    status: 1,
+    region_code: '',
+    admin_key: 'k',
+    current_version: 2,
+  }
+  function createWrapper() {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    return mount(ClusterFormModal, {
+      props: { visible: true, editingCluster: EDITING, groupOptions: ['分组A'] },
+      attachTo: document.body,
+      global: { plugins: [pinia] },
+    })
+  }
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockApiPut.mockResolvedValue({ data: {} })
+    document.body.innerHTML = ''
+  })
+
+  async function renameAndSave(wrapper: ReturnType<typeof mount>, newName = 'demo-renamed') {
+    await wrapper.find('input[type="text"]').setValue(newName)
+    await wrapper.find('.btn-primary').trigger('click')
+    await flushPromises()
+  }
+
+  it('改名保存 → 弹确认；取消则不发 PUT', async () => {
+    const wrapper = createWrapper()
+    await renameAndSave(wrapper)
+    expect(mockShowOverlayModal).toHaveBeenCalled()
+    expect(document.body.textContent).toContain('确认修改集群名称？')
+    // 取消不提交（弹窗未点确认）
+    expect(mockApiPut).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('改名保存 → 确认后 PUT 携带新名称', async () => {
+    mockShowOverlayModal.mockImplementationOnce((opts: any) => opts.onOk?.())
+    const wrapper = createWrapper()
+    await renameAndSave(wrapper)
+    expect(mockApiPut).toHaveBeenCalledWith('/clusters/7', expect.objectContaining({ name: 'demo-renamed' }))
+    wrapper.unmount()
+  })
+
+  it('名称未变（只改显示名）→ 不弹确认，直接 PUT', async () => {
+    const wrapper = createWrapper()
+    await wrapper.findAll('input[type="text"]')[1].setValue('新展示名')
+    await wrapper.find('.btn-primary').trigger('click')
+    await flushPromises()
+    expect(mockShowOverlayModal).not.toHaveBeenCalled()
+    expect(mockApiPut).toHaveBeenCalledWith('/clusters/7', expect.objectContaining({ display_name: '新展示名' }))
+    wrapper.unmount()
   })
 })
