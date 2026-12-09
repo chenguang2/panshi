@@ -1320,6 +1320,7 @@ class AnsibleRunnerService:
         cancel_event: asyncio.Event | None = None,
         on_progress: Any = None,
         ssh_port: int | None = None,
+        ssh_port_map: dict[str, int] | None = None,
     ) -> dict[str, Any]:
         """Execute an ansible playbook tag against a single target host.
 
@@ -1351,9 +1352,16 @@ class AnsibleRunnerService:
 
         # Temporarily inject a non-standard SSH port into the inventory so the
         # ansible connection uses it; restored in finally.
+        # ssh_port_map：批量多主机（distribute_file 等 ip="" 场景）逐主机端口注入，
+        # 与单主机 ssh_port 互斥使用（ssh-port-threading 审计：批量分发曾整体走 22）。
         inject_port = ssh_port if (ssh_port and ssh_port != 22) else None
+        injected_ports: list[tuple[str, int]] = []
         if inject_port:
             _inventory_inject_port(ip, inject_port)
+        for _mip, _mport in (ssh_port_map or {}).items():
+            if _mport and _mport != 22:
+                _inventory_inject_port(_mip, int(_mport))
+                injected_ports.append((_mip, int(_mport)))
 
         ev = dict(extravars or {})
         # playbook reads this to scope to a specific host. Only set when ip is
@@ -1496,6 +1504,8 @@ class AnsibleRunnerService:
                             pass
                 if inject_port:
                     _inventory_restore_port(ip, inject_port)
+                for _mip, _mport in injected_ports:
+                    _inventory_restore_port(_mip, _mport)
                 for _rip in relay_injected_ips:
                     _inventory_restore_relay(_rip)
                 _prune_artifacts_safe()  # M22：每次运行后按保留策略清理 artifacts
@@ -1588,6 +1598,7 @@ class AnsibleRunnerService:
         ports: str = "",
         cancel_event: asyncio.Event | None = None,
         on_progress: Any = None,
+        ssh_port: int | None = None,
     ) -> dict[str, Any]:
         """Execute nginx_cmd_run tag (start/stop/reload/check).
 
@@ -1605,6 +1616,7 @@ class AnsibleRunnerService:
         }
         return await self.run_playbook(
             ip, "nginx_cmd_run", ev, cancel_event=cancel_event, on_progress=on_progress,
+            ssh_port=ssh_port,
         )
 
     async def statistic(
@@ -1614,11 +1626,13 @@ class AnsibleRunnerService:
         ports: str,
         cancel_event: asyncio.Event | None = None,
         on_progress: Any = None,
+        ssh_port: int | None = None,
     ) -> dict[str, Any]:
         """Execute edge_statistic tag to collect CPU/memory/disk/version."""
         ev = {"prefix": prefix, "ports": ports}
         return await self.run_playbook(
             ip, "edge_statistic", ev, cancel_event=cancel_event, on_progress=on_progress,
+            ssh_port=ssh_port,
         )
 
     async def install_openresty(
@@ -1628,21 +1642,23 @@ class AnsibleRunnerService:
         srcpath: str,
         destpath: str,
         openresty_file: str | None = None,
+        ssh_port: int | None = None,
     ) -> dict[str, Any]:
         """Execute install_openresty tag to deploy OpenResty on target node."""
         ev = {"prefix": prefix, "srcpath": srcpath, "destpath": destpath}
         if openresty_file:
             ev["openresty_file"] = openresty_file
-        return await self.run_playbook(ip, "install_openresty", ev)
+        return await self.run_playbook(ip, "install_openresty", ev, ssh_port=ssh_port)
 
     async def install_edge(
         self,
         ip: str,
         prefix: str,
+        ssh_port: int | None = None,
     ) -> dict[str, Any]:
         """Execute install_edge tag to deploy Edge service on target node."""
         ev = {"prefix": prefix}
-        return await self.run_playbook(ip, "install_edge", ev)
+        return await self.run_playbook(ip, "install_edge", ev, ssh_port=ssh_port)
 
     async def edge_autostart(
         self,
@@ -1652,6 +1668,7 @@ class AnsibleRunnerService:
         ssh_user: str | None = None,
         ssh_pass: str | None = None,
         on_line: Callable[[dict], None] | None = None,
+        ssh_port: int | None = None,
     ) -> dict[str, Any]:
         """Enable/disable/query Edge systemd self-start over SSH.
 
@@ -1692,10 +1709,10 @@ class AnsibleRunnerService:
             cmd = "systemctl is-enabled edge"
 
         rc, stdout, stderr = await _run_ssh_with_fallback(
-            ip, user, cmd, password=password, on_line=on_line,
+            ip, user, cmd, password=password, on_line=on_line, port=ssh_port,
         )
         # 构造完整可手工执行的 SSH 命令（含 sshpass/ssh），供前端命令 tab 展示
-        full_cmd = " ".join(_build_ssh_cmd(ip, user, cmd, password=password))
+        full_cmd = " ".join(_build_ssh_cmd(ip, user, cmd, password=password, port=ssh_port))
         return {"rc": rc, "status": "successful" if rc == 0 else "failed",
                 "stdout": stdout, "stderr": stderr, "command": full_cmd}
 
@@ -1704,11 +1721,17 @@ class AnsibleRunnerService:
         ip: str,
         tag: str,
         extravars: dict[str, Any] | None = None,
+        ssh_port: int | None = None,
+        ssh_port_map: dict[str, int] | None = None,
     ) -> dict[str, Any]:
-        """Run an arbitrary allowed tag."""
+        """Run an arbitrary allowed tag.
+
+        ssh_port：节点配置的 SSH 端口（ssh-port-threading）——非 22 时由
+        run_playbook 临时注入清单 ansible_port；缺省会以 22 连接。
+        """
         if tag not in ALLOWED_TAGS:
             raise ValueError(f"Disallowed tag: {tag}")
-        return await self.run_playbook(ip, tag, extravars)
+        return await self.run_playbook(ip, tag, extravars, ssh_port=ssh_port, ssh_port_map=ssh_port_map)
 
     # ── helpers ────────────────────────────────────────────────
 

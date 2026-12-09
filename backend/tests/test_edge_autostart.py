@@ -176,7 +176,7 @@ def test_autostart_status_uses_ssh_and_streams(db_env):
     app, _, AUTH = db_env
     import app.api.v1.edge_autostart as mod
 
-    async def fake_autostart(ip, action, edge_service_content, ssh_user, ssh_pass, on_line):
+    async def fake_autostart(ip, action, edge_service_content, ssh_user, ssh_pass, on_line, ssh_port=None):
         return {"rc": 0, "status": "successful", "stdout": "enabled", "stderr": ""}
 
     with (
@@ -205,7 +205,7 @@ def test_autostart_writes_record(db_env):
 
     app, S, AUTH = db_env
 
-    async def fake_autostart(ip, action, edge_service_content, ssh_user, ssh_pass, on_line):
+    async def fake_autostart(ip, action, edge_service_content, ssh_user, ssh_pass, on_line, ssh_port=None):
         return {"rc": 0, "status": "successful", "stdout": "disabled",
                 "stderr": "", "command": f"sshpass -p secret123 ssh root@{ip} systemctl disable edge"}
 
@@ -310,7 +310,7 @@ def _fetch_autostart_rows(S):
 
 
 def _fake_ssh_result(**kw):
-    async def fake_autostart(ip, action, edge_service_content, ssh_user, ssh_pass, on_line):
+    async def fake_autostart(ip, action, edge_service_content, ssh_user, ssh_pass, on_line, ssh_port=None):
         return {"status": "successful" if kw.get("rc", -1) == 0 else "failed",
                 "command": f"ssh root@{ip} systemctl is-enabled edge", **kw}
     return fake_autostart
@@ -414,7 +414,7 @@ def test_status_query_real_output_updates_despite_rc1(db_env):
 def _post_autostart_status(app, AUTH):
     import app.api.v1.edge_autostart as mod
 
-    async def fake_autostart(ip, action, edge_service_content, ssh_user, ssh_pass, on_line):
+    async def fake_autostart(ip, action, edge_service_content, ssh_user, ssh_pass, on_line, ssh_port=None):
         return {"rc": 0, "status": "successful", "stdout": "enabled", "stderr": ""}
 
     with (
@@ -474,7 +474,7 @@ def test_autostart_failure_streams_stderr_for_classify(db_env, monkeypatch):
 
     app, _, AUTH = db_env
 
-    async def fake_autostart(ip, action, edge_service_content, ssh_user, ssh_pass, on_line):
+    async def fake_autostart(ip, action, edge_service_content, ssh_user, ssh_pass, on_line, ssh_port=None):
         return {
             "rc": 255,
             "status": "failed",

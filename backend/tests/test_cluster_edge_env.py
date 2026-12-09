@@ -704,3 +704,76 @@ class TestEdgeEnvReadErrorSingleSource:
                                 error_events.append(data)
         assert error_events, "读取失败必须产生 error 事件"
         assert error_events[0]["message"] == "节点 192.168.1.9 无法连接，请检查网络和 SSH 配置", error_events[0]["message"]
+
+
+class TestEdgeEnvSshPortThreading:
+    """ssh-port-threading：edge.env 读/部署必须携带节点配置端口（曾回落 22）。"""
+
+    async def _mk_node(self, db, ssh_port: int):
+        c = Cluster(name=f"pc-{ssh_port}", status=1)
+        db.add(c)
+        await db.commit()
+        await db.refresh(c)
+        n = Node(cluster_id=c.id, ip="192.168.1.77", service_port=80, management_port=9990,
+                 edge_path="/data/edge", status=1, ssh_port=ssh_port)
+        db.add(n)
+        await db.commit()
+        await db.refresh(n)
+        return c, n
+
+    async def test_read_passes_node_ssh_port(self, mock_ansible, edge_env_db):
+        c, n = await self._mk_node(edge_env_db, 1122)
+        app = _make_app(edge_env_db)
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test", headers=AUTH) as cl:
+            resp = await cl.get(f"/api/v1/clusters/{c.id}/edge-env?node_id={n.id}")
+            assert resp.status_code == 200
+        assert mock_ansible.generic_run.await_args.kwargs.get("ssh_port") == 1122
+
+    async def test_read_stream_passes_node_ssh_port(self, edge_env_db):
+        c, n = await self._mk_node(edge_env_db, 1122)
+        captured: dict = {}
+
+        async def fake_stream(**kwargs):
+            captured.update(kwargs)
+            yield "data: {\"rc\": 0, \"status\": \"successful\", \"percent\": 100}\n\n"
+
+        mock_svc = MagicMock(spec=AnsibleRunnerService)
+        mock_svc.generic_run = AsyncMock(return_value={"rc": 0, "shell_stdout": "deploy: {}\n"})
+        app = _make_app(edge_env_db)
+        with (
+            patch("app.api.v1.cluster_edge_env._run_ansible_stream", side_effect=fake_stream),
+            patch("app.api.v1.cluster_edge_env._ansible_service", mock_svc),
+        ):
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test", headers=AUTH) as cl:
+                async with cl.stream("GET", f"/api/v1/clusters/{c.id}/edge-env/read-stream?node_id={n.id}") as resp:
+                    async for _ in resp.aiter_lines():
+                        pass
+        assert captured.get("ssh_port") == 1122
+        assert mock_svc.generic_run.await_args.kwargs.get("ssh_port") == 1122
+
+    async def test_deploy_passes_node_ssh_port(self, edge_env_db):
+        c, n = await self._mk_node(edge_env_db, 1122)
+        captured: dict = {}
+
+        async def fake_stream(**kwargs):
+            captured.update(kwargs)
+            yield "data: {\"rc\": 0, \"status\": \"successful\", \"percent\": 100}\n\n"
+
+        mock_svc = MagicMock(spec=AnsibleRunnerService)
+        app = _make_app(edge_env_db)
+        content = (
+            "deploy:\n  prefix: edge\n  http:\n    edge:\n      listen:\n        - addr: 0.0.0.0:9980\n"
+            "    admin:\n      listen:\n        - addr: 0.0.0.0:9990\n"
+        )
+        with (
+            patch("app.api.v1.cluster_edge_env._run_ansible_stream", side_effect=fake_stream),
+            patch("app.api.v1.cluster_edge_env._ansible_service", mock_svc),
+        ):
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test", headers=AUTH) as cl:
+                async with cl.stream(
+                    "POST", f"/api/v1/clusters/{c.id}/edge-env/deploy",
+                    json={"content": content, "node_ids": [n.id]},
+                ) as resp:
+                    async for _ in resp.aiter_lines():
+                        pass
+        assert captured.get("ssh_port") == 1122

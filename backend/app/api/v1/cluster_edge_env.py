@@ -22,7 +22,12 @@ from app.services.edge_env_limits import (
     parse_http_body_limit_mb,
 )
 from app.schemas.cluster import ConfigVersionResponse, ConfigVersionListResponse
-from app.services.ansible_service import _run_ansible_stream, get_ansible_runner_service, translate_ansible_error
+from app.services.ansible_service import (
+    _run_ansible_stream,
+    get_ansible_runner_service,
+    resolve_ssh_port,
+    translate_ansible_error,
+)
 from app.services import relay_registry
 from app.services.edge_sync import create_config_version
 from app.utils.yaml_validator import validate_yaml, validate_edge_env
@@ -61,6 +66,7 @@ async def read_edge_env(
         result = await _ansible_service.generic_run(
             ip=node.ip, tag="edge_read_env",
             extravars={"edge_path": node.edge_path},
+            ssh_port=resolve_ssh_port(node),
         )
     except Exception as e:
         raise HTTPException(status_code=502, detail=f"节点 {node.ip} 连接失败: {str(e)}")
@@ -196,6 +202,7 @@ async def deploy_edge_env(
                     tag="edge_init_env",
                     extravars={"env_content": content, "destpath": node.edge_path},
                     job_timeout=120,
+                    ssh_port=resolve_ssh_port(node),
                 ):
                     yield event
                     # Capture the final rc event to determine node success
@@ -332,6 +339,7 @@ async def read_edge_env_stream(
             ip=node.ip,
             tag="edge_read_env",
             extravars={"edge_path": node.edge_path},
+            ssh_port=resolve_ssh_port(node),
         ):
             # Capture the raw ansible output for error analysis
             try:
@@ -346,6 +354,7 @@ async def read_edge_env_stream(
             result = await _ansible_service.generic_run(
                 ip=node.ip, tag="edge_read_env",
                 extravars={"edge_path": node.edge_path},
+                ssh_port=resolve_ssh_port(node),
             )
             content = result.get("shell_stdout") or result.get("stdout", "")
             # Ansible may return rc=0 but still fail (e.g. "no hosts matched")

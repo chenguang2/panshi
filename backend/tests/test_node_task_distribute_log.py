@@ -36,7 +36,7 @@ def batch_env(test_db, tmp_path, monkeypatch):
     monkeypatch.setattr(task_log_store, "_log_dir", tmp_path)
 
     def _make(items_spec, playbook_lines, result=None):
-        async def fake_run_playbook(ip, tag, ev, cancel_event=None, on_progress=None, job_timeout=None):
+        async def fake_run_playbook(ip, tag, ev, cancel_event=None, on_progress=None, job_timeout=None, **kwargs):
             if on_progress:
                 for line in playbook_lines:
                     on_progress({"stdout": line})

@@ -20,7 +20,7 @@ from app.schemas.cluster import (
 from app.services import edge_sync
 from app.services import publish_preview
 from app.services.edge_client import EdgeClient
-from app.services.ansible_service import get_ansible_runner_service
+from app.services.ansible_service import get_ansible_runner_service, resolve_ssh_port
 
 from app.core.deps import require_permission, require_any_permission, page_size_param
 
@@ -284,6 +284,7 @@ async def detect_stream_proxy_ports(
         result = await _ansible_service.generic_run(
             ip=node.ip, tag="edge_read_env",
             extravars={"edge_path": node.edge_path},
+            ssh_port=resolve_ssh_port(node),
         )
     except Exception as e:
         raise HTTPException(status_code=502, detail=f"节点 {node.ip} 连接失败: {str(e)}")

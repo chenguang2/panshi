@@ -294,6 +294,7 @@ class TestAnsibleRunnerService:
             mock_run.assert_called_once_with(
                 "192.168.1.1", "install_openresty",
                 {"prefix": "/data/openresty", "srcpath": "/path/to/soft", "destpath": "/data/"},
+                ssh_port=None,
             )
             assert result == {"rc": 0}
 
@@ -311,6 +312,7 @@ class TestAnsibleRunnerService:
                 "192.168.1.1", "install_openresty",
                 {"prefix": "/data/openresty", "srcpath": "/path/to/soft", "destpath": "/data/",
                  "openresty_file": "my-openresty.tar.gz"},
+                ssh_port=None,
             )
             assert result == {"rc": 0}
 
@@ -324,6 +326,7 @@ class TestAnsibleRunnerService:
             mock_run.assert_called_once_with(
                 "192.168.1.1", "install_edge",
                 {"prefix": "/work/openresty"},
+                ssh_port=None,
             )
             assert result == {"rc": 0}
 
@@ -1434,3 +1437,37 @@ class TestAnsibleServiceSingleton:
         from app.services.ansible_service import get_ansible_runner_service
 
         assert node_task_service._get_shared_ansible() is get_ansible_runner_service()
+
+
+class TestGenericRunSshPort:
+    """ssh-port-threading：generic_run 必须把 ssh_port 透传给 run_playbook。"""
+
+    @pytest.mark.asyncio
+    async def test_generic_run_forwards_ssh_port(self):
+        from app.services.ansible_service import AnsibleRunnerService
+
+        svc = AnsibleRunnerService()
+        captured: dict = {}
+
+        async def fake_run(ip, tag, extravars=None, **kwargs):
+            captured.update({"ip": ip, "tag": tag, **kwargs})
+            return {"rc": 0}
+
+        svc.run_playbook = fake_run  # type: ignore[method-assign]
+        await svc.generic_run(ip="10.0.0.9", tag="edge_read_env", extravars={"edge_path": "/d"}, ssh_port=1122)
+        assert captured["ssh_port"] == 1122
+
+    @pytest.mark.asyncio
+    async def test_generic_run_defaults_no_port(self):
+        from app.services.ansible_service import AnsibleRunnerService
+
+        svc = AnsibleRunnerService()
+        captured: dict = {}
+
+        async def fake_run(ip, tag, extravars=None, **kwargs):
+            captured.update(kwargs)
+            return {"rc": 0}
+
+        svc.run_playbook = fake_run  # type: ignore[method-assign]
+        await svc.generic_run(ip="10.0.0.9", tag="edge_read_env")
+        assert captured.get("ssh_port") is None

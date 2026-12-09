@@ -450,3 +450,25 @@ class TestRunItemFalseSuccess:
         assert status == "success"
         assert item.status == "success"
         assert item.rc == 0
+
+
+class TestNodeTaskSshPortThreading:
+    """ssh-port-threading：任务中心节点维度调用携带节点配置端口（曾回落 22）。"""
+
+    @pytest.mark.asyncio
+    async def test_cmd_exec_passes_node_ssh_port(self, mock_task_type):
+        mock_task_type.return_value = "cmd_exec"
+        ansible = AsyncMock()
+        ansible.run_playbook = AsyncMock(return_value={"rc": 0, "shell_stdout": ""})
+        svc = NodeTaskService(_ansible=ansible, db_factory=lambda: None)
+        svc._executor = svc._execute_node
+
+        with patch("app.services.node_task_service._resolve_node") as mock_resolve:
+            mock_resolve.return_value = type("N", (), {
+                "ip": "10.0.0.5", "edge_path": "/work/edge",
+                "edge_install_path": None, "openresty_path": None, "management_port": 9180,
+                "ssh_port": 1122,
+            })()
+            await svc._execute_node(5, _make_item(), {"cmd": "whoami"}, None, lambda e: None)
+
+        assert ansible.run_playbook.await_args.kwargs.get("ssh_port") == 1122

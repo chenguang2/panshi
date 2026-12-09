@@ -24,6 +24,7 @@ from app.services.ansible_service import (
     describe_inventory_membership,
     get_default_run_user,
     is_node_in_inventory,
+    resolve_ssh_port,
     sanitize_command_for_store,
 )
 from app.services.relay_registry import ssh_jump_for_ip
@@ -178,6 +179,7 @@ async def node_autostart(
             ssh_user=(body.root_user or "root") if inject_root else None,
             ssh_pass=body.root_password if inject_root else None,
             on_line=_on_line,
+            ssh_port=resolve_ssh_port(node),
         )
 
         rc = result.get("rc", -1)

@@ -26,9 +26,11 @@ from typing import Any, Awaitable, Callable
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.cluster import Node
 from app.models.node_task import NodeTask, NodeTaskItem
 from app.services import task_log_store
-from app.services.ansible_service import (  # noqa: F401 — P2① 守卫已下沉至 run_playbook 出口，旧名保留供本模块与既有测试引用
+from app.services.ansible_service import (
+    resolve_ssh_port,  # noqa: F401 — P2① 守卫已下沉至 run_playbook 出口，旧名保留供本模块与既有测试引用
     _ansible_false_success_error,
     classify_ansible_failure,
 )
@@ -618,6 +620,7 @@ class NodeTaskService:
             return await self._ansible.nginx_cmd(
                 node.ip, task_type, prefix, ports,
                 cancel_event=cancel_event, on_progress=on_log,
+                ssh_port=resolve_ssh_port(node),
             )
         if task_type == "statistic":
             if self._ansible is None:
@@ -625,6 +628,7 @@ class NodeTaskService:
             return await self._ansible.statistic(
                 node.ip, prefix, ports,
                 cancel_event=cancel_event, on_progress=on_log,
+                ssh_port=resolve_ssh_port(node),
             )
 
         if task_type == "software_check":
@@ -667,7 +671,7 @@ class NodeTaskService:
                     timeout = 30
                 # Execute via SSH + base64 pipeline (no file on disk)
                 from app.services.ansible_service import (
-                    get_ssh_user, _run_ssh_with_fallback, resolve_ssh_port,
+                    get_ssh_user, _run_ssh_with_fallback,
                     ssh_relay_note,
                 )
                 ssh_user = get_ssh_user(node.ip)
@@ -718,6 +722,7 @@ class NodeTaskService:
                 node.ip, "cmd_exec_run", ev,
                 cancel_event=cancel_event, on_progress=on_log,
                 job_timeout=timeout + 10,
+                ssh_port=resolve_ssh_port(node),
             )
             return _cmd_exec_result_from_playbook(result)
 
@@ -733,6 +738,7 @@ class NodeTaskService:
                 cancel_event=cancel_event,
                 on_progress=on_log,
                 job_timeout=600,
+                ssh_port=resolve_ssh_port(node),
             )
             if copy_result.get("rc") != 0:
                 return copy_result
@@ -744,6 +750,8 @@ class NodeTaskService:
             return await self._ansible.run_playbook(
                 node.ip, "install_edge", ev, cancel_event=cancel_event,
                 on_progress=on_log, job_timeout=600,
+            
+                ssh_port=resolve_ssh_port(node),
             )
         if task_type == "associate_new_openresty":
             if not prefix:
@@ -752,6 +760,8 @@ class NodeTaskService:
             return await self._ansible.run_playbook(
                 node.ip, "upgrade_openresty", ev, cancel_event=cancel_event,
                 on_progress=on_log, job_timeout=600,
+            
+                ssh_port=resolve_ssh_port(node),
             )
         if task_type == "edge_pack_add":
             pack_file = params.get("pack_file")
@@ -766,6 +776,8 @@ class NodeTaskService:
             return await self._ansible.run_playbook(
                 node.ip, "edge_pack_add", ev, cancel_event=cancel_event,
                 on_progress=on_log, job_timeout=600,
+            
+                ssh_port=resolve_ssh_port(node),
             )
         if task_type == "edge_pack_rebase":
             version = params.get("version")
@@ -775,6 +787,8 @@ class NodeTaskService:
             return await self._ansible.run_playbook(
                 node.ip, "edge_pack_rebase", ev, cancel_event=cancel_event,
                 on_progress=on_log, job_timeout=600,
+            
+                ssh_port=resolve_ssh_port(node),
             )
         if task_type == "edge_env_deploy":
             env_content = params.get("env_content")
@@ -784,6 +798,8 @@ class NodeTaskService:
             return await self._ansible.run_playbook(
                 node.ip, "edge_init_env", ev, cancel_event=cancel_event,
                 on_progress=on_log, job_timeout=120,
+            
+                ssh_port=resolve_ssh_port(node),
             )
 
         raise ValueError(f"unknown task type: {task_type}")
@@ -890,10 +906,18 @@ class NodeTaskService:
                 "node_id": item.node_id, "status": "running",
             })
 
+        # 批量分发多主机：逐主机 SSH 端口注入（ssh-port-threading 审计修复——
+        # 此前 ip="" 多主机腿整体走默认 22，非标准端口节点分发必失败）
+        node_rows = (
+            await db.execute(select(Node).where(Node.id.in_([it.node_id for it in items])))
+        ).scalars().all()
+        port_map = {n.ip: resolve_ssh_port(n) for n in node_rows}
+
         result = await self._ansible.run_playbook(
             "", "edge_master_copy_to_slaves", ev,
             cancel_event=cancel_flag, on_progress=_on_log,
             job_timeout=timeout,
+            ssh_port_map=port_map,
         )
 
         rc = result.get("rc", -1)
@@ -953,7 +977,7 @@ class NodeTaskService:
         ——否则取消后 task 会换条链路继续跑，等于没取消。
         """
         from app.services.ansible_service import (
-            CANCELLED_NOTE, get_ssh_user, _run_ssh_with_fallback, resolve_ssh_port,
+            CANCELLED_NOTE, get_ssh_user, _run_ssh_with_fallback,
             PRIVATE_DATA_DIR, ssh_relay_note,
         )
 
@@ -968,6 +992,8 @@ class NodeTaskService:
                 node.ip, "software_check_run",
                 {"software_list": cmd_str}, on_progress=on_log,
                 cancel_event=cancel_event,
+            
+                ssh_port=resolve_ssh_port(node),
             )
             raw = result.get("shell_stdout") or ""
             if result.get("rc") == 0 and raw:
