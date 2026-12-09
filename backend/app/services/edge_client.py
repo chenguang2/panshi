@@ -401,6 +401,9 @@ class EdgeClient:
         "global_rule": "/edge/admin/global_rules",
         "plugin_metadata": "/edge/admin/plugin_metadata",
         "plugin": "/edge/admin/plugins",
+        # stream 阶段同资源不同存储（plugin-metadata-dual-legs）
+        "stream_plugin_metadata": "/stream/edge/admin/plugin_metadata",
+        "stream_plugin": "/stream/edge/admin/plugins",
         "stream_route": "/stream/edge/admin/routes",
         "ssl": "/edge/admin/ssl",
     }
@@ -676,6 +679,21 @@ class EdgeClient:
 
     def list_plugin_metadata(self) -> list[dict[str, Any]]:
         return self.api("plugin_metadata", "list")
+
+    # ── Stream 阶段（/stream 前缀，独立元数据存储）──────
+
+    def list_plugin_metadata_stream(self) -> list[dict[str, Any]]:
+        return self.api("stream_plugin_metadata", "list")
+
+    def create_plugin_metadata_stream(self, plugin_name: str, data: dict[str, Any]) -> dict[str, Any]:
+        return self.api("stream_plugin_metadata", "update", plugin_name, data)
+
+    def delete_plugin_metadata_stream(self, plugin_name: str) -> dict[str, Any]:
+        return self.api("stream_plugin_metadata", "delete", plugin_name)
+
+    def reload_plugins_stream(self) -> dict[str, Any]:
+        """stream 阶段插件热载（与 HTTP 腿同超时口径 30s）。"""
+        return self._request("PUT", "/stream/edge/admin/plugins/reload", {}, timeout=30.0)
 
     def get_plugin_metadata(self, plugin_name: str) -> dict[str, Any]:
         return self.api("plugin_metadata", "get", plugin_name)

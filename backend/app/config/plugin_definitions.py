@@ -185,6 +185,8 @@ BUILTIN_PLUGINS = [
     },
     {
         "name": "data_center",
+        # 元数据只写 HTTP 阶段（Edge stream 阶段无该插件）
+        "metadata_legs": ("http",),
         "display_name": "数据中心",
         "category": "process",
         "description": "数据中心（集中管理其他插件的数据属性）",
@@ -192,6 +194,9 @@ BUILTIN_PLUGINS = [
     },
     {
         "name": "log_process",
+        # 元数据同时写 HTTP 与 stream 两阶段（plugin-metadata-dual-legs）：
+        # Edge 两阶段各有独立元数据存储，只写 HTTP 会让四层/DNS 日志格式不生效
+        "metadata_legs": ("http", "stream"),
         "display_name": "日志记录",
         "category": "process",
         "description": "日志记录（将请求信息按指定格式记录到文件）",

@@ -7,7 +7,7 @@ import json
 from app.core.database import get_db
 from app.models.cluster import PluginMetadata, ConfigVersion, Node
 from app.schemas.cluster import BatchDeletePluginMetadataRequest, DeleteClusterRequest, PublishRequest
-from app.services import batch_delete, edge_sync
+from app.services import batch_delete, edge_sync, plugin_metadata_legs
 from app.services import publish_preview
 from app.services.edge_client import EdgeClient, EdgeConnectionError, EdgeAPIError
 
@@ -167,7 +167,7 @@ async def delete_plugin_metadata(cluster_id: int, plugin_name: str, body: Delete
     if body.delete_edge:
         edge_results = await edge_sync.delete_on_nodes(
             cluster_id, active_nodes, plugin_name,
-            lambda client, name: client.delete_plugin_metadata(name)
+            lambda client, name: plugin_metadata_legs.delete(client, name)
         )
         results.extend(edge_results)
 
@@ -214,12 +214,15 @@ async def publish_plugin_metadata(
     return await edge_sync.publish_resource(
         db, cluster_id=cluster_id, resource=item, resource_type="plugin_metadata",
         config_data=config_data, edge_data=edge_data,
-        publish_fn=lambda client: client.create_plugin_metadata(plugin_name, edge_data),
+        # 双阶段腿（plugin-metadata-dual-legs）：按插件声明写 HTTP/stream 两套存储
+        publish_fn=lambda client: plugin_metadata_legs.publish(client, plugin_name, edge_data),
         display_name="插件元数据",
         log_path=f"/edge/admin/plugin_metadata/{plugin_name}",
         log_resource_id=None, log_resource_name=plugin_name,
         node_ids=req.node_ids if req else None,
-        post_publish_fn=lambda client: client.reload_plugins(),
+        post_publish_fn=lambda client: plugin_metadata_legs.reload(
+            client, plugin_metadata_legs.legs_for(plugin_name)
+        ),
     )
 
 

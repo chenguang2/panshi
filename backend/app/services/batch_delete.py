@@ -25,7 +25,7 @@ from app.models.cluster import (
 )
 from app.models.static_resource import StaticResource
 from app.models.user import User, UserCluster
-from app.services import edge_sync, plugin_config_refs
+from app.services import edge_sync, plugin_metadata_legs, plugin_config_refs
 from app.services import static_storage
 
 
@@ -120,7 +120,7 @@ KINDS: dict[str, KindSpec] = {
         id_key="metadata_id",
         name_key="plugin_name",
         # Edge 侧按 plugin_name 定位（不是 edge_uuid），与单删端点一致
-        edge_delete=lambda client, name: client.delete_plugin_metadata(name),
+        edge_delete=lambda client, name: plugin_metadata_legs.delete(client, name),
         missing_detail="插件元数据不存在",
         edge_identifier="plugin_name",
     ),

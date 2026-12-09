@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 from sqlalchemy import select
 
 from app.services.edge_client import EdgeClient, EdgeConnectionError, EdgeAPIError
-from app.services import edge_sync
+from app.services import edge_sync, plugin_metadata_legs
 from app.models.cluster import (
     Cluster,
     Upstream,
@@ -153,7 +153,10 @@ class EdgeImportService:
                 f_plugins = pool.submit(run, lambda: self._count_list(self.client.list_available_plugins()))
                 f_pc = pool.submit(run, lambda: self._count_list(self.client.list_plugin_configs()))
                 f_gr = pool.submit(run, lambda: self._count_list(self.client.list_global_rules()))
-                f_pm = pool.submit(run, lambda: self._count_list(self.client.list_plugin_metadata()))
+                f_pm = pool.submit(
+                    run,
+                    lambda: len(plugin_metadata_legs.fetch_merged(self.client)[0]),
+                )
                 f_sp = pool.submit(run, lambda: len(self._unwrap_panshi_items(self.client.list_stream_routes())))
                 f_ssl = pool.submit(run, lambda: len(self._parse_resource_list(self.client._request("GET", "/edge/admin/ssl"))))
                 f_ver = pool.submit(run, lambda: (self.client._request("GET", "/edge/server_info") or {}).get("version", "unknown"))
@@ -253,7 +256,7 @@ class EdgeImportService:
             f_routes = pool.submit(run, routes_fn)
             f_pc = pool.submit(run, lambda: self._parse_resource_list(self.client.list_plugin_configs()))
             f_gr = pool.submit(run, lambda: self._parse_resource_list(self.client.list_global_rules()))
-            f_pm = pool.submit(run, lambda: self._parse_resource_list(self.client.list_plugin_metadata()))
+            f_pm = pool.submit(run, lambda: plugin_metadata_legs.fetch_merged(self.client))
             f_ssl = pool.submit(run, lambda: self._parse_resource_list(self.client._request("GET", "/edge/admin/ssl")))
             f_sp = pool.submit(run, lambda: self._unwrap_panshi_items(self.client.list_stream_routes()))
 
@@ -261,7 +264,8 @@ class EdgeImportService:
             routes, routes_err = f_routes.result()
             plugin_configs, pc_err = f_pc.result()
             global_rules, gr_err = f_gr.result()
-            plugin_metadata, pm_err = f_pm.result()
+            merged_pm, pm_err = f_pm.result()
+            plugin_metadata, pm_leg_warnings = (merged_pm if not pm_err else ([], []))
             ssl_certificates, ssl_err = f_ssl.result()
             stream_proxies, sp_err = f_sp.result()
 
@@ -286,6 +290,9 @@ class EdgeImportService:
             logger.warning("fetch_edge_data: plugin_metadata failed — %s", pm_err)
             plugin_metadata = []
             warnings.append(f"插件元数据获取失败: {pm_err}")
+        else:
+            # 双阶段腿合并（plugin-metadata-dual-legs）：两腿不一致时按 HTTP 腿导入并告警
+            warnings.extend(pm_leg_warnings)
         if ssl_err:
             logger.warning("fetch_edge_data: ssl failed — %s", ssl_err)
             ssl_certificates = []
