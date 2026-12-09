@@ -13,6 +13,9 @@ features:
   dns_proxy_http: true
   task_center: true
   database_management: true
+  # 待发布聚合页入口（pending-changes-feature-gate）：false 关闭侧栏菜单/路由/⌘K 三处入口；
+  # 数据端点由各域自身特性键门控，本开关不影响 API 可达性
+  pending_changes: true
   # 数据迁移（迁移/归档导入导出独立权限域，与数据库管理分离）
   db_migration: true
   # 备份与容灾（db_backup 权限对应的功能开关）

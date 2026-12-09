@@ -40,6 +40,14 @@ export const featureRouteMap: Record<string, RouteRecordRaw | RouteRecordRaw[]> 
     component: () => import('@/views/AnsibleInventory.vue'),
     meta: { permission: 'ansible_inventory', adminOnly: true },
   },
+  // 待发布聚合（pending-changes-feature-gate）：跨集群 pending 一站式审阅与发布，
+  // 特性键门控入口（无自有端点）；复用 clusters 权限键不新增
+  pending_changes: {
+    path: 'pending-changes',
+    name: 'PendingChanges',
+    component: () => import('@/views/PendingChanges.vue'),
+    meta: { permission: 'clusters' },
+  },
   plugin_switches: {
     path: 'plugin-switches',
     name: 'PluginSwitches',
@@ -190,14 +198,6 @@ const coreRoutes: RouteRecordRaw[] = [
         path: 'central-management',
         name: 'CentralManagement',
         component: () => import('@/views/CentralList.vue'),
-        meta: { permission: 'clusters' },
-      },
-      {
-        // 待发布聚合（frontend-power-features 批次③）：跨集群 pending 一站式审阅与发布，
-        // 纯前端聚合（列表 pending_publish 直出字段），复用 clusters 权限键不新增
-        path: 'pending-changes',
-        name: 'PendingChanges',
-        component: () => import('@/views/PendingChanges.vue'),
         meta: { permission: 'clusters' },
       },
       {

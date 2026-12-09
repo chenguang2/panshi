@@ -732,3 +732,29 @@ class TestNoSaveFeedbackFeatureSwitch:
             "features.yaml 不得包含保存提示类开关（属个人交互偏好，且『配置尚未发布』不可关闭）："
             f"{offenders}；见 openspec/specs/save-feedback-single-channel"
         )
+
+
+# ── pending-changes-feature-gate：入口开关白名单与缺省 ──
+class TestPendingChangesFeatureGate:
+    """待发布聚合入口开关（pending-changes-feature-gate）：白名单 + opt-out 缺省。"""
+
+    def test_key_in_known_features(self):
+        from app.core.features import KNOWN_FEATURES
+
+        assert "pending_changes" in KNOWN_FEATURES
+
+    def test_default_enabled_when_absent(self, tmp_path: Path, monkeypatch):
+        from app.core.features import feature_enabled
+
+        cfg = tmp_path / "features.yaml"
+        cfg.write_text(yaml.dump({"features": {}}))
+        _point_features_at(monkeypatch, cfg)
+        assert feature_enabled("pending_changes") is True
+
+    def test_disabled_when_false(self, tmp_path: Path, monkeypatch):
+        from app.core.features import feature_enabled
+
+        cfg = tmp_path / "features.yaml"
+        cfg.write_text(yaml.dump({"features": {"pending_changes": False}}))
+        _point_features_at(monkeypatch, cfg)
+        assert feature_enabled("pending_changes") is False

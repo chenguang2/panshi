@@ -255,11 +255,13 @@ const navSections = computed<NavSection[]>(() => {
       icon: '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h14v3H2V4zm0 7h14v3H2v-3z"/><circle cx="9" cy="5.5" r="1.5" fill="currentColor"/><circle cx="9" cy="12.5" r="1.5" fill="currentColor"/></svg>',
     },
     {
-      // 待发布聚合（frontend-power-features 批次③）：跨集群 pending 一站式审阅与发布，
-      // 复用 clusters 权限键（聚合视图 = 集群域数据只读重组 + 既有发布编排）
+      // 待发布聚合（frontend-power-features 批次③；pending-changes-feature-gate）：
+      // 跨集群 pending 一站式审阅与发布；复用 clusters 权限键（聚合视图 = 集群域数据只读
+      // 重组 + 既有发布编排），入口由 features.yaml pending_changes 开关门控
       label: '待发布聚合',
       route: '/pending-changes',
       permission: 'clusters',
+      feature: 'pending_changes',
       icon: '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h9l3 3v9a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M6.5 9.5l2 2 3.5-3.5"/></svg>',
     },
     {

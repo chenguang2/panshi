@@ -319,3 +319,12 @@ describe('reenterIfPlaceholder（动态路由注册后的首次导航补做）',
     expect(router.currentRoute.value.name).toBe(BOOTSTRAP_PLACEHOLDER_NAME)
   })
 })
+
+it('has /pending-changes in feature route map with pending_changes key (pending-changes-feature-gate)', async () => {
+  const { featureRouteMap } = await import('../index')
+  const route = featureRouteMap.pending_changes as { name?: string; path?: string; meta?: { permission?: string } }
+  expect(route).toBeDefined()
+  expect(route.path).toBe('pending-changes')
+  expect(route.name).toBe('PendingChanges')
+  expect(route.meta?.permission).toBe('clusters')
+})
