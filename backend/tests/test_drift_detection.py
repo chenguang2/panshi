@@ -104,6 +104,12 @@ def _patch_edge_lists(route_entries, upstream_entries, stream_entries, pm_entrie
             if "plugin_metadata" in failing_keys:
                 raise RuntimeError("connection refused")
             return real_pm
+        if resource == "stream_plugin_metadata":
+            # 双阶段腿（plugin-metadata-dual-legs）：平台发布两腿同载荷，测试世界
+            # 默认两腿一致；要构造腿漂移的场景在专用用例里单独 patch。
+            if "plugin_metadata" in failing_keys:
+                raise RuntimeError("connection refused")
+            return real_pm
         return {}
 
     stack = ExitStack()

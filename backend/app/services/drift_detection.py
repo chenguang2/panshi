@@ -33,6 +33,7 @@ from app.models.cluster import (
 from app.models.ssl import SslCertificate
 from app.services.config_diff import expand_empty_plugin_config, expand_empty_plugin_defaults
 from app.services.edge_client import EdgeClient
+from app.services import plugin_metadata_legs
 
 logger = logging.getLogger("app.drift")
 
@@ -346,6 +347,10 @@ def _collect_edge_lists_for_node(cluster_id: int, node_ip: str, node_port: int,
                 raw = client.list_routes()
             elif edge_key == "upstream":
                 raw = client.list_upstreams()
+            elif edge_key == "plugin_metadata":
+                # 双阶段腿（plugin-metadata-dual-legs）：两腿独立读取，条目附 __legs__
+                result[edge_key] = _entries_from_leg_pairs(plugin_metadata_legs.collect_pairs(client))
+                continue
             else:
                 raw = client.api(edge_key, "list")
             result[edge_key] = _parse_entries(raw)
@@ -364,6 +369,22 @@ def _item(rid, name, status, reason=None, diff=None) -> dict:
         "reason": reason,
         "diff": diff,
     }
+
+
+def _same_legs(a, b) -> bool:
+    return json.dumps(a, sort_keys=True, default=str) == json.dumps(b, sort_keys=True, default=str)
+
+
+def _entries_from_leg_pairs(pairs: dict) -> list:
+    """{插件名: {"http": cfg, "stream": cfg}} → 漂移条目（value 取 HTTP 优先，
+    两腿原始值放 __legs__ 供 _merge_node_diffs 做腿一致性判定）。"""
+    entries = []
+    for name, legs in pairs.items():
+        primary = legs.get("http")
+        if primary is None:
+            primary = legs.get("stream")
+        entries.append({"match_id": str(name), "value": primary or {}, "__legs__": legs})
+    return entries
 
 
 def _match_entry(entries, edge_id):
@@ -390,6 +411,33 @@ def _expand_baseline_defaults(type_key: str, plugin_name: str | None, baseline_r
 
 
 def _merge_node_diffs(baseline_raw: str, conf: dict, per_node_entries: dict) -> tuple:
+    """腿一致性预检 + 常规 diff 合并（plugin-metadata-dual-legs）。"""
+    status, reason, diff = _merge_node_diffs_core(baseline_raw, conf, per_node_entries)
+    leg_issues: dict = {}
+    for lb, e in per_node_entries.items():
+        if not isinstance(e, dict):
+            continue
+        legs = e.get("__legs__")
+        if not isinstance(legs, dict) or "stream" not in legs:
+            continue
+        http_cfg, stream_cfg = legs.get("http"), legs.get("stream")
+        if http_cfg is None and stream_cfg is None:
+            continue
+        if http_cfg is None:
+            leg_issues[lb] = "HTTP 腿缺失、仅 stream 腿存在"
+        elif stream_cfg is None:
+            leg_issues[lb] = "stream 腿缺失（平台发过、Edge 侧被删或未写入）"
+        elif not _same_legs(http_cfg, stream_cfg):
+            leg_issues[lb] = "HTTP 腿与 stream 腿内容不一致"
+    if leg_issues:
+        detail = "；".join(f"{lb}: {msg}" for lb, msg in leg_issues.items())
+        merged_reason = f"stream 腿状态异常（{detail}）"
+        merged_reason = f"{reason}；{merged_reason}" if reason else merged_reason
+        return "drift", merged_reason, diff
+    return status, reason, diff
+
+
+def _merge_node_diffs_core(baseline_raw: str, conf: dict, per_node_entries: dict) -> tuple:
     """跨节点 diff 汇总（多节点语义，2026-11-05 真实事故驱动）：
 
     - 逐节点 diff 基线 vs 运行态；
