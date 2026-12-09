@@ -25,6 +25,7 @@ from app.services import edge_sync
 from app.services import relay_registry
 from app.services.ansible_service import (
     get_ansible_runner_service,
+    resolve_ssh_port,
     AnsibleExecutionError,
     ALLOWED_TAGS,
     NGINX_CMD_MAP,
@@ -91,6 +92,7 @@ async def _run_and_update(
     try:
         result = await _ansible_service.run_playbook(
             ip=node.ip, tag=tag, extravars=extravars,
+            ssh_port=resolve_ssh_port(node),
         )
         detail = _ansible_service.build_status_detail(tag, result)
 

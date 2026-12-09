@@ -240,7 +240,12 @@ class TestDistributeCommandPassthrough:
         })
         svc = NodeTaskService(_ansible=ansible, db_factory=lambda: None)
         svc._broadcast = lambda *a, **k: None
-        db = SimpleNamespace(commit=AsyncMock())
+        # 批量分发会查目标节点 ssh_port（ssh-port-threading）→ 需要 execute 桩
+        _scalars = SimpleNamespace(all=lambda: [])
+        db = SimpleNamespace(
+            commit=AsyncMock(),
+            execute=AsyncMock(return_value=SimpleNamespace(scalars=lambda: _scalars)),
+        )
 
         await svc._execute_distribute_batch(
             db, task, [item],

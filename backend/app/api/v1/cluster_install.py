@@ -469,6 +469,7 @@ async def edge_pack_list(
         result = await _ansible_service.generic_run(
             ip=node.ip, tag="edge_pack_list",
             extravars={"edge_target": node.edge_path},
+            ssh_port=resolve_ssh_port(node),
         )
     except Exception as e:
         raise HTTPException(status_code=502, detail=f"节点 {node.ip} 连接失败: {str(e)}")
