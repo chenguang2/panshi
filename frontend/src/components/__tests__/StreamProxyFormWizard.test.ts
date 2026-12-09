@@ -327,6 +327,14 @@ describe('StreamProxyFormWizard.vue', () => {
       })
     })
 
+    it('buildDnsConfig：勾选生成日志写入 logs/process.dns.log（DNS 专用文件）', async () => {
+      const vm = await createDnsVm()
+      vm.form.dns_domains = [makeDomain([{ key: 2, ip: '192.192.9.2', port: 16610, cidr: '', wan: '' }])]
+      vm.dnsEnableLog = true
+      const cfg = vm.buildDnsConfig()
+      expect(cfg.log_process).toEqual({ logs: ['logs/process.dns.log'] })
+    })
+
     it('buildDnsConfig skips node without wan ip', async () => {
       const vm = await createDnsVm()
       vm.form.dns_domains = [

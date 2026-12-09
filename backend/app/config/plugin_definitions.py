@@ -229,8 +229,50 @@ BUILTIN_PLUGINS = [
             "logs": {
                 "type": "object",
                 "description": "日志格式模板，键为日志文件路径，值为格式配置",
-                "examples": [{"logs/process.log": {"formats": ["${req_start_time#time_format,%Y%m%d%H%M%S,%03d}", "${clientip}", "${cookie_X-EDGE-SESSIONID}", "${method}", "${uri}", "${request_time}", "${status}", "${upstream_addr}"]}}],
-                "hints": "键为日志文件名，值为包含 formats（格式串或数组）和 formats_sep（分隔符）的对象"
+                "examples": [{
+                    "logs/process.log": {"formats": [
+                        "${req_start_time#time_format,%Y%m%d%H%M%S,%03d}",
+                        "${traceid}",
+                        "${clientip}",
+                        "${cookie_X-EDGE-SESSIONID}",
+                        "${method}",
+                        "${uri}",
+                        "${request_time}",
+                        "${status}",
+                        "${upstream_addr}",
+                        "${route_id}",
+                    ]},
+                    "logs/process.dns.log": {"formats": [
+                        "${req_start_time#time_format,%Y%m%d%H%M%S}",
+                        "${traceid}",
+                        "${remote_addr}",
+                        "${protocol}",
+                        "${plugin_state.dns_upstream.questions}",
+                        "${plugin_state.dns_upstream.answers}",
+                        "${plugin_state.dns_upstream.addr}",
+                        "${upstream_addr}",
+                        "${upstream_session_time#fixdefault,0,0}",
+                        "${session_time}",
+                        "${upstream_status}",
+                        "${status}",
+                        "${route_id}",
+                    ]},
+                    "logs/process.stream.log": {"formats": [
+                        "${req_start_time#time_format,%Y%m%d%H%M%S}",
+                        "${traceid}",
+                        "${remote_addr}",
+                        "${protocol}",
+                        "${upstream_addr}",
+                        "${upstream_session_time#fixdefault,0,0}",
+                        "${session_time}",
+                        "${upstream_status}",
+                        "${status}",
+                        "${route_id}",
+                    ]},
+                }],
+                "hints": "键为日志文件名，值为包含 formats（格式串或数组）和 formats_sep（分隔符）的对象。"
+                         "标准三份：logs/process.log（HTTP 路由）/ logs/process.dns.log（DNS 代理）/ "
+                         "logs/process.stream.log（四层代理）",
             },
             "formats_sep": {
                 "type": "string",

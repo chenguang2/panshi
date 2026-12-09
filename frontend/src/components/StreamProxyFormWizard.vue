@@ -1129,7 +1129,7 @@ function buildDnsConfig(): Record<string, any> {
   }
   const dnsConfig: Record<string, any> = { hosts }
   if (dnsEnableLog.value) {
-    dnsConfig.log_process = { logs: ['logs/process.stream.log'] }
+    dnsConfig.log_process = { logs: ['logs/process.dns.log'] }
   }
   if (dnsWanEnabled.value) {
     dnsConfig.wan_enabled = true
