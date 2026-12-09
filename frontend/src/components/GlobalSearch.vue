@@ -47,10 +47,12 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { SearchOutlined } from '@ant-design/icons-vue'
 import { collectNavEntries, filterNavEntries, type NavEntry } from '@/router/navMeta'
-import { collectCommands, filterCommands, type PaiCommand } from '@/utils/commandRegistry'
+import { collectCommands, filterCommands, filterCommandsByFeature, type PaiCommand } from '@/utils/commandRegistry'
 import api from '@/api'
+import { useFeaturesStore } from '@/stores/features'
 
 const router = useRouter()
+const featuresStore = useFeaturesStore()
 const visible = ref(false)
 const query = ref('')
 const activeIndex = ref(0)
@@ -69,9 +71,12 @@ async function ensureCommands(): Promise<void> {
     const { data } = await api.get<{ items: Array<{ id: number; name: string }> }>('/clusters', {
       params: { page: 1, page_size: 500 },
     })
-    commands.value = collectCommands((data.items ?? []).map((c) => ({ id: c.id, name: c.name })))
+    commands.value = filterCommandsByFeature(
+      collectCommands((data.items ?? []).map((c) => ({ id: c.id, name: c.name }))),
+      (f) => featuresStore.has(f),
+    )
   } catch {
-    commands.value = collectCommands([]) // 集群拉取失败仍保留非集群类动作
+    commands.value = filterCommandsByFeature(collectCommands([]), (f) => featuresStore.has(f)) // 集群拉取失败仍保留非集群类动作
   }
 }
 

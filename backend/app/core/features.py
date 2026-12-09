@@ -44,6 +44,9 @@ KNOWN_FEATURES: frozenset[str] = frozenset({
     "audit_log",
     "relay_gateway",
     "force_default_password_change",
+    # 待发布聚合页入口开关（pending-changes-feature-gate）：无自有端点的纯前端只读聚合，
+    # 只控制菜单/路由/⌘K 三处入口；数据端点由各域自身特性键门控
+    "pending_changes",
 })
 
 # Known concurrency parameter names in the `concurrency` namespace.

@@ -541,3 +541,45 @@ describe('AppSidebar 菜单信息架构（批 9）', () => {
     expect(item!.attributes('href')).toBe('/plugin-switches')
   })
 })
+
+describe('AppSidebar 待发布聚合 feature 门控（pending_changes）', () => {
+  function makeRouter() {
+    return createRouter({
+      history: createWebHistory(),
+      routes: [
+        { path: '/', name: 'Dashboard', component: { template: '<div />' } },
+        { path: '/pending-changes', name: 'PendingChanges', component: { template: '<div />' } },
+      ],
+    })
+  }
+  function findNavItem(wrapper: ReturnType<typeof mount>, label: string) {
+    return wrapper.findAll('.nav-item').find((w) => w.find('.nav-label').text() === label)
+  }
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    mockLocalStorage()
+    Element.prototype.scrollIntoView = vi.fn((_options?: ScrollIntoViewOptions) => {})
+  })
+
+  it('feature 开启 + 持 clusters 权限 → 「待发布聚合」可见', async () => {
+    localStorage.setItem('user', JSON.stringify({ id: 7, username: 'pc_view', role: 'user' }))
+    localStorage.setItem('permissions', JSON.stringify(['clusters']))
+    useFeaturesStore().$patch({ loaded: true, features: { pending_changes: true } })
+    const r = makeRouter()
+    const wrapper = mount(AppSidebar, { global: { plugins: [r] } })
+    await r.isReady()
+    const item = findNavItem(wrapper, '待发布聚合')
+    expect(item).toBeDefined()
+    expect(item!.attributes('href')).toBe('/pending-changes')
+  })
+
+  it('pending_changes 显式 false → 菜单项隐藏（即使持 clusters 权限）', async () => {
+    localStorage.setItem('user', JSON.stringify({ id: 8, username: 'pc_off', role: 'user' }))
+    localStorage.setItem('permissions', JSON.stringify(['clusters']))
+    useFeaturesStore().$patch({ loaded: true, features: { pending_changes: false } })
+    const r = makeRouter()
+    const wrapper = mount(AppSidebar, { global: { plugins: [r] } })
+    await r.isReady()
+    expect(findNavItem(wrapper, '待发布聚合')).toBeUndefined()
+  })
+})

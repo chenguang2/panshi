@@ -16,6 +16,11 @@ export interface PaiCommand {
   section: 'pages' | 'actions'
   /** 执行动作；入参 push 由调用方注入（测试桩 / GlobalSearch 传 router.push） */
   run: (push: (path: string) => void) => void
+  /**
+   * 入口特性键（pending-changes-feature-gate）：声明后由消费者按 features.yaml 开关过滤
+   * （与侧栏 navMeta 条目同模式——注册表保持纯数据，开关状态不进本模块）。
+   */
+  feature?: string
 }
 
 export interface ClusterOption {
@@ -37,9 +42,9 @@ function toggleTheme(): void {
 /** 跳集群子页：每集群生成 路由/节点/上游 三条深链（D-1 首批动作集） */
 function clusterJumpCommands(clusters: ClusterOption[]): PaiCommand[] {
   const targets: Array<{ key: string; label: string; path: (id: number) => string }> = [
-    { key: 'routes', label: '路由管理', path: (id) => `/clusters/${id}/routes` },
-    { key: 'nodes', label: '节点管理', path: (id) => `/clusters/${id}/nodes` },
-    { key: 'upstreams', label: '上游管理', path: (id) => `/clusters/${id}/upstreams` },
+    { key: 'routes', label: '路由管理', path: (id) => `/routes?cluster_id=${id}` },
+    { key: 'nodes', label: '节点管理', path: (id) => `/nodes?cluster_id=${id}` },
+    { key: 'upstreams', label: '上游管理', path: (id) => `/upstreams?cluster_id=${id}` },
   ]
   const out: PaiCommand[] = []
   for (const cluster of clusters) {
@@ -56,7 +61,13 @@ function clusterJumpCommands(clusters: ClusterOption[]): PaiCommand[] {
   return out
 }
 
-/** 全量动作集（GlobalSearch 打开时以最新集群清单调用） */
+/**
+ * 全量动作集（GlobalSearch 打开时以最新集群清单调用）。
+ *
+ * 入口级动作声明 `feature` 键（pending-changes-feature-gate D2-④）：页面特性关闭时
+ * 该动作不出现——否则命令面板会把用户送到已关闭页面。过滤由消费者（GlobalSearch）
+ * 依 features store 执行，本模块保持纯数据（可单测、无 store 依赖）。
+ */
 export function collectCommands(clusters: ClusterOption[]): PaiCommand[] {
   return [
     {
@@ -71,10 +82,16 @@ export function collectCommands(clusters: ClusterOption[]): PaiCommand[] {
       title: '打开待发布聚合页',
       keywords: '待发布 pending 发布 publish',
       section: 'actions',
+      feature: 'pending_changes',
       run: (push) => push('/pending-changes'),
     },
     ...clusterJumpCommands(clusters),
   ]
+}
+
+/** 按特性开关过滤动作（消费者单点：GlobalSearch）；feature 缺省的动作恒保留。 */
+export function filterCommandsByFeature(commands: PaiCommand[], has: (feature: string) => boolean): PaiCommand[] {
+  return commands.filter((c) => !c.feature || has(c.feature))
 }
 
 /** 大小写不敏感包含匹配：title + keywords（与 filterNavEntries 同款口径，空查询返回 []） */
