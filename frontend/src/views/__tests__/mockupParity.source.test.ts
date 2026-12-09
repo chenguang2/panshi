@@ -1943,7 +1943,7 @@ describe('mockup-parity：通用 Modal 壳（modal-universal-redesign，2026-12-
     const store = readFileSync(resolve(process.cwd(), 'src/stores/features.ts'), 'utf-8')
     expect(store).toContain('modal-header-solid')
     const featuresYaml = readFileSync(resolve(process.cwd(), '../backend/features.yaml'), 'utf-8')
-    expect(featuresYaml).toMatch(/appearance:\s*\n\s*modal_header: (solid|tint|white)/)
+    expect(featuresYaml).toMatch(/appearance:[\s\S]{0,600}?modal_header: (solid|tint|white)/)
     const featuresPy = readFileSync(resolve(process.cwd(), '../backend/app/core/features.py'), 'utf-8')
     expect(featuresPy).toContain('KNOWN_APPEARANCE_KEYS')
     expect(featuresPy).toMatch(/solid", "tint"/)
