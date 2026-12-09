@@ -250,6 +250,10 @@ async def _build_stream_proxy_candidate(db: AsyncSession, proxy: StreamProxy) ->
         edge_body["remote_addr"] = proxy.remote_addr
     if proxy.name:
         edge_body["name"] = proxy.name
+    # 生成日志开关（stream-proxy-log-toggle）：勾选才附 plugins；关闭 = 平台不管理
+    # Edge 侧插件（不发送 plugins 键，与 DNS 关闭语义一致）。
+    if getattr(proxy, "log_enabled", 0):
+        edge_body["plugins"] = {"log_process": {"logs": ["logs/process.stream.log"]}}
 
     config_data = StreamProxyResponse.model_validate(proxy).model_dump()
     return config_data, edge_body

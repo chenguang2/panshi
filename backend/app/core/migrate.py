@@ -141,6 +141,7 @@ COLUMN_MIGRATIONS = [
     ("ps_stream_proxy", "hash_on", "VARCHAR(20)"),
     ("ps_stream_proxy", "key", "VARCHAR(100)"),
     ("ps_stream_proxy", "checks", "TEXT"),
+    ("ps_stream_proxy", "log_enabled", "INTEGER DEFAULT 0"),
     ("ps_stream_proxy", "retries", "INTEGER"),
     ("ps_stream_proxy", "retry_timeout", "INTEGER"),
     ("ps_stream_proxy", "proxy_type", "VARCHAR(10) DEFAULT 'normal'"),

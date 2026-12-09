@@ -469,6 +469,51 @@ describe('StreamProxyFormWizard checks 提交保真', () => {
     vm.form.targets = [{ host: '10.0.0.1', port: 80, weight: 100 }]
   }
 
+  it('生成日志默认不勾选：创建载荷 log_enabled = 0', async () => {
+    const w = await mountWizard()
+    const vm = w.vm as any
+    fillBaseForm(vm)
+    expect(vm.streamEnableLog).toBe(false)
+    await vm.handleSubmit()
+    await flushPromises()
+    const payload = mockCreateStreamProxy.mock.calls[0][1]
+    expect(payload.log_enabled).toBe(0)
+  })
+
+  it('勾选生成日志：创建载荷 log_enabled = 1', async () => {
+    const w = await mountWizard()
+    const vm = w.vm as any
+    fillBaseForm(vm)
+    vm.streamEnableLog = true
+    await vm.handleSubmit()
+    await flushPromises()
+    const payload = mockCreateStreamProxy.mock.calls[0][1]
+    expect(payload.log_enabled).toBe(1)
+  })
+
+  it('编辑 log_enabled=1 回填为勾选；取消后载荷 0', async () => {
+    const w = await mountWizard({
+      editingProxy: {
+        id: 9,
+        cluster_id: 1,
+        name: 'log-on',
+        listen_port: 9991,
+        scheme: 'tcp',
+        proxy_type: 'normal',
+        load_balance: 'roundrobin',
+        targets: [{ target: '10.0.0.1:80', weight: 100 }],
+        log_enabled: 1,
+      },
+    })
+    const vm = w.vm as any
+    expect(vm.streamEnableLog).toBe(true)
+    vm.streamEnableLog = false
+    await vm.handleSubmit()
+    await flushPromises()
+    const payload = mockUpdateStreamProxy.mock.calls[0][2]
+    expect(payload.log_enabled).toBe(0)
+  })
+
   it('创建未勾选高级配置：载荷不含 checks/retries/retry_timeout 三键', async () => {
     const w = await mountWizard()
     const vm = w.vm as any

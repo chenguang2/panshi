@@ -501,6 +501,9 @@ class EdgeImportService:
                 "retry_timeout": upstream.get("retry_timeout"),
                 "proxy_type": "normal",
                 "dns_config": None,
+                # 生成日志开关（stream-proxy-log-toggle）：Edge 侧存在 log_process
+                # 插件即视为已开启（此前导入完全丢弃 plugins）
+                "log_enabled": 1 if edge_plugins.get("log_process") else 0,
                 "current_version": None,
             }
 

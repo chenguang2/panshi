@@ -32,6 +32,8 @@ class StreamProxyBase(BaseModel):
     ref_node_id: Optional[int] = None
     proxy_type: str = Field(default="normal")
     dns_config: Optional[Dict[str, Any]] = None
+    # 四层代理「生成日志」开关（stream-proxy-log-toggle）：1 生成 / 0 不生成（默认）
+    log_enabled: Optional[int] = Field(default=0, ge=0, le=1)
     status: int = Field(default=1)
 
 
@@ -62,6 +64,7 @@ class StreamProxyUpdate(BaseModel):
     sni: Optional[str] = None
     proxy_type: Optional[str] = None
     dns_config: Optional[Dict[str, Any]] = None
+    log_enabled: Optional[int] = Field(None, ge=0, le=1)
     status: Optional[int] = None
 
 
