@@ -26,7 +26,8 @@ describe('commandRegistry', () => {
     // run 执行跳转（router 注入桩）
     const push = vi.fn()
     route?.run(push)
-    expect(push).toHaveBeenCalledWith('/clusters/1/routes')
+    // 深链约定：/{page}?cluster_id={id}（路由表只有扁平 children，/clusters/{id}/x 不存在）
+    expect(push).toHaveBeenCalledWith('/routes?cluster_id=1')
   })
 
   it('filterCommands：title+keywords 大小写不敏感包含匹配', () => {
