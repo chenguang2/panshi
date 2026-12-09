@@ -17,12 +17,11 @@
               class="form-input"
               :class="{ 'has-error': formErrors.name }"
               v-model="form.name"
-              :disabled="!!editingCluster"
               @blur="validateName"
             />
             <span class="form-error" v-if="formErrors.name">{{ formErrors.name }}</span>
             <span class="form-hint" v-else-if="editingCluster"
-              >集群名称是固定标识，创建后不可修改；如需调整对外名称请修改『显示名称』</span
+              >技术标识：日志、审计与脚本引用按此名称记录；仅调整对外展示请改『显示名称』</span
             >
             <span class="form-hint" v-else>小写字母、数字、中划线组成，中划线不能在首尾</span>
           </div>
@@ -345,6 +344,34 @@ async function handleSubmit() {
     formErrors.display_name = '请输入显示名称'
     return
   }
+  // 改名二次确认（cluster-name-editable D2）：仅编辑且名称相对原值变化时出现
+  if (props.editingCluster && form.name !== props.editingCluster.name) {
+    const oldName = props.editingCluster.name
+    const newName = form.name
+    showOverlayModal({
+      title: '确认修改集群名称？',
+      content: h('div', null, [
+        h('p', null, `名称将由「${oldName}」改为「${newName}」。`),
+        h(
+          'p',
+          null,
+          '集群名称是技术标识：审计日志与历史发布记录中已存在的旧名称不会回溯；按旧名称引用该集群的外部脚本、文档或书签将失效。',
+        ),
+        h('p', { style: 'color: var(--muted); font-size: 12px' }, '仅想调整展示名称时，改『显示名称』即可。'),
+      ]),
+      okText: '确认修改',
+      cancelText: '取消',
+      onOk: () => {
+        void doSubmit()
+      },
+    })
+    return
+  }
+  await doSubmit()
+}
+
+/** 实际提交（POST/PUT）：确认弹窗放行后调用 */
+async function doSubmit() {
   submitting.value = true
   try {
     const data = {
