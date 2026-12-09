@@ -559,8 +559,14 @@
               </div>
             </template>
 
-            <!-- Advanced Config Toggle (普通模式) -->
+            <!-- 生成日志 + 高级配置（普通模式，两行平级；stream-proxy-log-toggle） -->
             <template v-if="form.proxy_type !== 'dns'">
+              <div class="form-group" style="margin-bottom: 8px">
+                <label class="checkbox-label">
+                  <input type="checkbox" v-model="streamEnableLog" />
+                  <span>生成日志（四层代理请求日志）</span>
+                </label>
+              </div>
               <div class="form-group">
                 <label class="checkbox-label">
                   <input type="checkbox" v-model="advancedEnabled" />
@@ -740,6 +746,8 @@ const form = reactive({
 })
 
 const advancedEnabled = ref(false)
+/** 四层代理「生成日志」（stream-proxy-log-toggle）：默认不勾选 */
+const streamEnableLog = ref(false)
 // 编辑打开时高级配置的初始状态（批 1 checks 保真：仅「初始勾选→被用户取消」路径需要清除确认）
 const advancedWasOnAtEdit = ref(false)
 const formErrors = reactive<Record<string, string>>({})
@@ -1311,6 +1319,8 @@ async function doSubmit() {
       submitData.load_balance = form.load_balance
       submitData.description = form.description.trim()
       submitData.targets = form.targets.map((t) => ({ target: buildTarget(t.host, t.port), weight: t.weight }))
+      // 生成日志（幂等：关闭时显式 0，避免 exclude_unset 残留旧值）
+      submitData.log_enabled = streamEnableLog.value ? 1 : 0
       if (form.load_balance === 'chash') {
         submitData.hash_on = form.hash_on
         submitData.key = form.key
@@ -1393,6 +1403,7 @@ watch(
     dnsWanEnabled.value = false
     dnsWanFilterInclude.value = []
     dnsWanFilterExclude.value = []
+    streamEnableLog.value = false
 
     if (props.editingProxy) {
       const p = props.editingProxy
@@ -1405,6 +1416,8 @@ watch(
       form.load_balance = p.load_balance || 'weighted_roundrobin'
       form.hash_on = p.hash_on || 'vars'
       form.key = p.key || 'remote_addr'
+      // 生成日志回填（普通类型）：1 = 勾选；0/NULL = 不勾选
+      streamEnableLog.value = !!p.log_enabled
 
       if (form.proxy_type === 'dns') {
         // Load DNS config

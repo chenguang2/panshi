@@ -323,6 +323,8 @@ export interface StreamProxy {
   retries?: number
   retry_timeout?: number
   proxy_type?: string
+  /** 四层代理生成日志开关（stream-proxy-log-toggle）：1 生成 / 0 不生成 */
+  log_enabled?: number
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 动态 JSON 结构（schema/config），成员访问按需
   dns_config?: Record<string, any> | string
   remote_addr?: string

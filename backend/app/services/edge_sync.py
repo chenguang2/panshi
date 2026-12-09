@@ -69,7 +69,7 @@ def restore_stream_proxy_common(target, cfg: dict) -> None:
     域内差异由调用方补充：DNS 版另恢复 dns_config/checks；四层版保持已批的
     D3 部分恢复语义（不恢复未列入白名单的列）。
     """
-    for key in ("name", "load_balance", "scheme", "remote_addr", "sni", "status"):
+    for key in ("name", "load_balance", "scheme", "remote_addr", "sni", "status", "log_enabled"):
         if key in cfg:
             setattr(target, key, cfg[key])
     for json_key in ("targets", "timeout", "keepalive_pool"):

@@ -32,6 +32,10 @@
               <span class="spvd-label">负载均衡</span>
               <span class="spvd-value">{{ lbLabel }}</span>
             </div>
+            <div v-if="!isDnsProxy" class="spvd-field">
+              <span class="spvd-label">生成日志</span>
+              <span class="spvd-value">{{ proxy.log_enabled ? '开启' : '关闭' }}</span>
+            </div>
             <div class="spvd-field">
               <span class="spvd-label">状态</span>
               <PublishStatusTag

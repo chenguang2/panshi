@@ -271,6 +271,10 @@ class StreamProxy(Base):
     # 须同步注册 core/migrate.py COLUMN_MIGRATIONS（约定 #118）。
     last_publish_detail = Column(Text, nullable=True)
     dns_config = Column(Text, nullable=True)     # JSON: DNS 域名映射配置（proxy_type=dns 时使用）
+    # 四层代理「生成日志」开关（stream-proxy-log-toggle）：1 = 发布载荷附
+    # plugins.log_process（logs/process.stream.log）；0/NULL = 平台不发送 plugins。
+    # 须同步注册 core/migrate.py COLUMN_MIGRATIONS（约定 #118）。
+    log_enabled = Column(Integer, nullable=True, default=0)
     status = Column(Integer, nullable=False, default=1)
     current_version = Column(Integer, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
