@@ -35,7 +35,7 @@
 `50005-main / 50005-static / 50005-websocket / 50005-wss`、
 `50008-main / 50008-static / 50008-icon`。
 
-`50002-menu-getRouters` 的 `response_rewrite` SHALL 仅含 `regex_body`（无 Location）：对 4 个附加子服务（50082/50083/50085/50095）逐一生成 `[Hh]ttp` 内网地址规则，其中 50085 SHALL 另有斜杠 `path` 规则且位于其 `[Hh]ttp` 规则之前（次序与现网逐字一致：82 → 83 → path85 → 85 → 95；path 规则替换值无闭合引号，逐字保留现网形态）；路由的 uri / vars / proxy_rewrite / 上游 SHALL 随 50002 服务取值。附加子服务的内网地址 SHALL 可编辑、对外端口 SHALL 固定（Edge 交付端口 50082/50083/50085/50095）；地址留空 SHALL 视为「本局未部署该子服务」，跳过对应规则（全部留空则不生成本路由）。
+`50002-menu-getRouters` 的 `response_rewrite` SHALL 仅含 `regex_body`（无 Location）：对 4 个附加子服务（50082/50083/50085/50095）逐一生成 `[Hh]ttp` 内网地址规则，其中 50085 SHALL 另有斜杠 `path` 规则且位于其 `[Hh]ttp` 规则之前（次序与现网逐字一致：82 → 83 → path85 → 85 → 95；path 规则替换值无闭合引号，逐字保留现网形态）；路由的 uri / vars / proxy_rewrite / 上游 SHALL 随 50002 服务取值。附加子服务的内网地址与对外端口 SHALL 均可编辑（基线 50082/50083/50085/50095）；子服务端口重复、超出 1–65535、或与 6 个服务端口冲突 SHALL 报错；地址留空 SHALL 视为「本局未部署该子服务」，跳过对应规则（全部留空则不生成本路由）。
 
 范围外路由（`50023`、`50085`、`50095`——子服务自身作为 Edge 对外端口的独立路由）SHALL NOT 生成，并在工具与交付说明中说明原因。
 
@@ -49,10 +49,10 @@
 - **WHEN** 4 个附加子服务填上海局默认地址
 - **THEN** `50002-menu-getRouters` 的 regex_body 与现网（上海局库 id=24）逐字一致（5 条规则、次序相同），仅多 `log_process: {}`
 
-#### Scenario: 子服务地址联动与留空
+#### Scenario: 子服务地址与端口联动
 
-- **WHEN** 修改某子服务内网地址 / 留空
-- **THEN** 对应规则同步重建且旧地址零残留 / 该子服务规则不生成（全部留空则不生成本路由）
+- **WHEN** 修改某子服务的内网地址或对外端口
+- **THEN** 改写目标端口与规则同步重建且旧值零残留；子服务端口与 6 个服务端口相同、或子服务端口互相重复时报错不生成
 
 #### Scenario: 范围外不误生成
 
@@ -90,3 +90,22 @@
 
 - **WHEN** 用默认输入查看逐条比对表
 - **THEN** 23 条显示「仅差 log_process（按文档补齐）」、`50001-main` 显示规则数归一化 + log_process 补齐，无其他差异
+
+### Requirement: 通用改写规则单独呈现并标注使用范围
+
+工具 SHALL 把 `response_rewrite`（全部 `-main` 路由共用的一份）与 `proxy_rewrite`（同构模板 + 按服务取值）单独呈现：通用 `response_rewrite` 输出一次并列出使用的路由 name；`proxy_rewrite` 给出占位符模板与按服务取值表，并标注使用/不使用的路由。各路由 JSON SHALL 保持完整内联（Edge 直配需要完整对象），呈现拆分 SHALL NOT 改变生成数据。
+
+#### Scenario: 通用 response_rewrite 块与使用范围
+
+- **WHEN** 以上海局基线生成并查看「通用改写规则」区
+- **THEN** `response_rewrite` 只输出一份（Location 6 + body 14），标注用于 `50001-main`～`50008-main` 共 6 条路由
+
+#### Scenario: proxy_rewrite 模板与范围
+
+- **WHEN** 查看 proxy_rewrite 块
+- **THEN** 给出含 `<内网 ip:port>` 等占位符的模板、按服务取值表，并标注「除 `50003-to-index` 外的 22 条路由使用」
+
+#### Scenario: 交付说明含同一节
+
+- **WHEN** 下载 `<局名>-路由配置.md`
+- **THEN** 「## 通用改写规则」节存在且与界面呈现一致

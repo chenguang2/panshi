@@ -33,7 +33,7 @@ export interface RegionalService {
   ci?: boolean
 }
 
-/** menu-getRouters 改写目标的附加子服务（对外端口为 Edge 交付端口，固定不变） */
+/** menu-getRouters 改写目标的附加子服务（对外端口可按局调整） */
 export interface RegionalSubService {
   /** Edge 侧对外端口（50082/50083/50085/50095） */
   port: number
@@ -353,9 +353,16 @@ export function validateRegionalInput(
     if (ports.has(s.port)) errors.push(`对外端口 ${s.port} 重复（多服务抢同一 server_port）`)
     ports.add(s.port)
   })
+  const subPorts = new Set<number>()
   subServices.forEach((sub) => {
+    if (!(sub.port >= 1 && sub.port <= 65535)) errors.push(`子服务：对外端口「${sub.port}」超出 1–65535`)
+    if (subPorts.has(sub.port)) errors.push(`子服务对外端口 ${sub.port} 重复`)
+    subPorts.add(sub.port)
     if (sub.addr && !parseRegionalAddress(sub.addr))
       errors.push(`子服务 ${sub.port}：内网地址「${sub.addr}」不是合法 ip:port`)
+  })
+  services.forEach((s) => {
+    if (subPorts.has(s.port)) errors.push(`子服务对外端口 ${s.port} 与服务端口冲突`)
   })
   const addrs = services.map((s) => s.addr)
   const dup = addrs.filter((m, i) => addrs.indexOf(m) !== i)

@@ -214,6 +214,16 @@ describe('regionalConfig menu-getRouters（附加子服务）', () => {
     expect(menu2.vars).toEqual([['server_port', '==', '60002']])
   })
 
+  it('子服务端口可改：改写目标端口 / name / 路由计数同步', () => {
+    const subs = JSON.parse(JSON.stringify(REGIONAL_BASE_SUB_SERVICES))
+    subs[0].port = 60082
+    const routes = generateRegionalRoutes(JSON.parse(JSON.stringify(REGIONAL_BASE_SERVICES)), { weight: 100 }, subs)
+    const menu = routes.find((r) => r.name === '50002-menu-getRouters')!
+    const rules = (menu.plugins.response_rewrite as any).regex_body as (string | number)[][]
+    expect(rules[0][1]).toBe('${scheme}://${host}:60082')
+    expect(routes).toHaveLength(24)
+  })
+
   it('留空 = 未部署该子服务：规则跳过；全空则不生成本路由', () => {
     const subs = JSON.parse(JSON.stringify(REGIONAL_BASE_SUB_SERVICES))
     subs[0].addr = ''
@@ -235,6 +245,23 @@ describe('regionalConfig menu-getRouters（附加子服务）', () => {
     bad[1].addr = 'oops'
     const v = validateRegionalInput(JSON.parse(JSON.stringify(REGIONAL_BASE_SERVICES)), bad)
     expect(v.errors.some((e) => e.includes('子服务 50083'))).toBe(true)
+    // 端口可编辑：范围 / 重复 / 与服务端口冲突
+    const badPort = JSON.parse(JSON.stringify(REGIONAL_BASE_SUB_SERVICES))
+    badPort[0].port = 60082
+    badPort[1].port = 60082
+    const v2 = validateRegionalInput(JSON.parse(JSON.stringify(REGIONAL_BASE_SERVICES)), badPort)
+    expect(v2.errors.some((e) => e.includes('子服务对外端口 60082 重复'))).toBe(true)
+    const clash = JSON.parse(JSON.stringify(REGIONAL_BASE_SUB_SERVICES))
+    clash[0].port = 50001
+    const v3 = validateRegionalInput(JSON.parse(JSON.stringify(REGIONAL_BASE_SERVICES)), clash)
+    expect(v3.errors.some((e) => e.includes('子服务对外端口 50001 与服务端口冲突'))).toBe(true)
+    const oob = JSON.parse(JSON.stringify(REGIONAL_BASE_SUB_SERVICES))
+    oob[0].port = 0
+    expect(
+      validateRegionalInput(JSON.parse(JSON.stringify(REGIONAL_BASE_SERVICES)), oob).errors.some((e) =>
+        e.includes('超出 1–65535'),
+      ),
+    ).toBe(true)
     const md = buildRegionalMarkdown(
       '成都局',
       JSON.parse(JSON.stringify(REGIONAL_BASE_SERVICES)),

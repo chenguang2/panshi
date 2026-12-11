@@ -760,13 +760,16 @@
             附加子服务<span class="g-note">menu-getRouters 改写目标 · 地址留空 = 本局未部署</span>
           </div>
           <div class="rc-grid rc-grid-sub">
-            <div class="rc-h">子服务（Edge 对外端口）</div>
+            <div class="rc-h">子服务名称</div>
+            <div class="rc-h">Edge 对外端口</div>
             <div class="rc-h">内网地址 ip:port</div>
-            <div class="rc-h"></div>
             <template v-for="sub in regionalSubServices" :key="sub.port">
-              <div class="rc-svc">{{ sub.port }}<small v-if="sub.pathRule">响应含斜杠 path</small></div>
+              <div class="rc-svc">
+                子服务 {{ sub.port }}
+                <small v-if="sub.pathRule">响应含斜杠 path</small>
+              </div>
+              <a-input-number v-model:value="sub.port" :min="1" :max="65535" class="rc-port" />
               <a-input v-model:value="sub.addr" class="rc-addr" placeholder="留空 = 未部署" />
-              <div></div>
             </template>
           </div>
 
@@ -1581,7 +1584,7 @@ async function pasteFromClipboard(setter: (text: string) => void, evt?: Event): 
   font-weight: 500;
 }
 .rc-grid-sub {
-  grid-template-columns: 200px 1fr 0px;
+  grid-template-columns: 160px 130px 1fr;
   margin-bottom: 12px;
 }
 .rc-sum {
