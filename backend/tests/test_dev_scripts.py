@@ -15,10 +15,12 @@ D5（design.md）：真实进程集成测试——哑监听替身 + `exec -a` �
 
 import os
 import shlex
+import shutil
 import signal
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 from types import SimpleNamespace
@@ -259,24 +261,32 @@ def _script_env(
 
 
 def _run_script(script: Path, env: dict, timeout: float = 60) -> SimpleNamespace:
-    """执行脚本并把 stdout/stderr 落临时文件再读回。
+    """执行脚本并把 stdout/stderr 落**独立临时目录**的文件再读回。
 
     不用 capture_output（PIPE）：start.sh 拉起的 uv/vite 服务树会继承管道写端，
     管道永不 EOF，communicate() 将永久阻塞（实测 60s 超时假象）。文件重定向
     让 run() 只等脚本进程本身退出。
+
+    输出目录必须是每次调用独立的临时目录（test-dev-scripts-temp-isolation）：
+    曾写在 `script.parent`（即真实 `develop/linux/`）——同机两个 pytest 进程同时
+    跑本文件时会互相删对方正在读的文件（`FileNotFoundError: .start.sh.out`），
+    且超时/异常路径不会走到 unlink，文件残留在真实仓库目录。
     """
-    out_file = script.parent / f".{script.name}.out"
-    err_file = script.parent / f".{script.name}.err"
-    with open(out_file, "w") as fo, open(err_file, "w") as fe:
-        proc = subprocess.run(["bash", str(script)], env=env, stdout=fo, stderr=fe, timeout=timeout)
-    result = SimpleNamespace(
-        returncode=proc.returncode,
-        stdout=out_file.read_text(),
-        stderr=err_file.read_text(),
-    )
-    out_file.unlink(missing_ok=True)
-    err_file.unlink(missing_ok=True)
-    return result
+    out_dir = Path(tempfile.mkdtemp(prefix="panshi-script-out-"))
+    out_file = out_dir / f"{script.name}.out"
+    err_file = out_dir / f"{script.name}.err"
+    try:
+        with open(out_file, "w") as fo, open(err_file, "w") as fe:
+            proc = subprocess.run(
+                ["bash", str(script)], env=env, stdout=fo, stderr=fe, timeout=timeout
+            )
+        return SimpleNamespace(
+            returncode=proc.returncode,
+            stdout=out_file.read_text(),
+            stderr=err_file.read_text(),
+        )
+    finally:
+        shutil.rmtree(out_dir, ignore_errors=True)
 
 
 def _wait_exit(dummy: subprocess.Popen, timeout: float = 5.0) -> None:
