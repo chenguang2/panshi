@@ -705,6 +705,112 @@
           </template>
         </div>
 
+        <!-- ── 路局配置生成（regional-route-config-generator）：纯前端模板生成，逻辑在 utils/tools/regionalConfig.ts ── -->
+        <div v-if="activeTool === 'regional'" class="tb-view rc-view">
+          <div class="tb-head">
+            <div class="tb-headline">
+              <span class="tb-title">路局路由配置生成</span>
+              <span class="tb-hint"
+                >按局填写内网地址与对外端口，生成全套 Edge 路由（基线 = 上海局现行库，纯前端生成）</span
+              >
+            </div>
+            <span class="t-spacer"></span>
+            <button class="tb-btn-help" @click="openHelp"><StrokeIcon name="help" :size="13" />帮助</button>
+            <button class="tb-btn-clear" @click="clearTool('regional')">重置为上海局</button>
+          </div>
+
+          <div class="rc-toolbar">
+            <div class="rc-bureau">
+              <label>局名（仅用于导出文件名）</label>
+              <a-input v-model:value="regionalBureau" placeholder="成都局" />
+            </div>
+            <a-checkbox v-model:checked="regionalAdvanced">高级参数</a-checkbox>
+          </div>
+          <div v-show="regionalAdvanced" class="rc-adv">
+            <div class="rc-field">
+              <label>上游权重</label>
+              <a-input-number v-model:value="regionalWeight" :min="1" :max="1000" />
+            </div>
+            <div class="rc-field">
+              <label>连接超时(s，空=不下发)</label>
+              <a-input-number v-model:value="regionalTimeouts.connect" :min="1" :max="60" placeholder="不下发" />
+            </div>
+            <div class="rc-field">
+              <label>发送超时(s)</label>
+              <a-input-number v-model:value="regionalTimeouts.send" :min="1" :max="60" placeholder="不下发" />
+            </div>
+            <div class="rc-field">
+              <label>读超时(s)</label>
+              <a-input-number v-model:value="regionalTimeouts.read" :min="1" :max="60" placeholder="不下发" />
+            </div>
+          </div>
+
+          <div class="rc-grid">
+            <div class="rc-h">服务</div>
+            <div class="rc-h">对外端口</div>
+            <div class="rc-h">内网地址 ip:port</div>
+            <template v-for="svc in regionalServices" :key="svc.key">
+              <div class="rc-svc">{{ svc.label }}</div>
+              <a-input-number v-model:value="svc.port" :min="1" :max="65535" class="rc-port" />
+              <a-input v-model:value="svc.addr" class="rc-addr" placeholder="10.x.x.x:port" />
+            </template>
+          </div>
+
+          <div class="rc-sum">
+            <span class="rc-chip">{{ regionalRoutes.length }} 条路由</span>
+            <span class="rc-chip">{{ regionalServices.length }} 个端口</span>
+            <span class="rc-chip rc-chip-n">{{ regionalLocationCount }} 条 Location 改写</span>
+            <span class="rc-chip rc-chip-n">{{ regionalBodyCount }} 条 body 改写</span>
+            <span class="rc-chip rc-chip-n">权重 {{ regionalWeight }}</span>
+          </div>
+          <div v-for="e in regionalValidation.errors" :key="'re' + e" class="rc-err">✕ {{ e }}</div>
+          <div v-for="w in regionalValidation.warnings" :key="'rw' + w" class="rc-warnline">
+            <StrokeIcon name="warnOutline" :size="13" />
+            <span>{{ w }}</span>
+          </div>
+
+          <template v-if="regionalRoutes.length">
+            <div class="rc-actions">
+              <button class="btn btn-primary" @click="copyToClipboard(regionalJson)">复制全部 JSON</button>
+              <button class="tb-mini" @click="downloadFile(regionalBureau + '-routes.json', regionalJson)">
+                下载 JSON
+              </button>
+              <button class="tb-mini" @click="downloadFile(regionalBureau + '-路由配置.md', regionalMarkdown)">
+                下载交付说明.md
+              </button>
+              <span class="t-spacer"></span>
+              <span class="tb-hint">局名：{{ regionalBureau || '未命名局' }} · 全部在本地生成</span>
+            </div>
+
+            <a-collapse v-model:activeKey="regionalOpenGroups" class="rc-groups" expand-icon-position="start">
+              <a-collapse-panel
+                v-for="grp in regionalGroups"
+                :key="grp.svc.key"
+                :header="`${grp.svc.port} ${grp.svc.label} · ${grp.items.length} 条`"
+              >
+                <template #extra
+                  ><span class="rc-gaddr">{{ grp.svc.addr }}</span></template
+                >
+                <div v-for="item in grp.items" :key="item.name" class="tb-file">
+                  <div class="tb-file-head">
+                    <span class="tb-fname">{{ item.name }}</span>
+                    <span class="rc-uri">{{ item.uri }}</span>
+                    <span class="t-spacer"></span>
+                    <button class="tb-mini" @click="copyToClipboard(prettyRegional(item))">复制</button>
+                    <button class="tb-mini" @click="downloadFile(item.name + '.json', prettyRegional(item))">
+                      下载
+                    </button>
+                  </div>
+                  <pre class="tb-pre tb-file-pre">{{ prettyRegional(item) }}</pre>
+                </div>
+              </a-collapse-panel>
+            </a-collapse>
+          </template>
+          <div v-else-if="regionalValidation.errors.length" class="advanced-disabled-hint">
+            <span class="hint-icon">&#x26A0;</span> 修正上方错误后生成
+          </div>
+        </div>
+
         <!-- 帮助抽屉（tools-help-drawer）：文档跟随 activeTool，关闭回到操作现场 -->
         <ToolHelpDrawer
           :open="helpOpen"
@@ -746,6 +852,13 @@ import {
   validateKeepalivedInput,
   type KeepalivedGenInput,
 } from '@/utils/tools/keepalived'
+import {
+  REGIONAL_BASE_SERVICES,
+  generateRegionalRoutes,
+  validateRegionalInput,
+  buildRegionalMarkdown,
+  type RegionalService,
+} from '@/utils/tools/regionalConfig'
 
 interface ToolItem {
   key: string
@@ -771,6 +884,7 @@ const tools: ToolItem[] = [
   { key: 'ipcalc', label: 'IPv4/CIDR 计算器', shortLabel: 'IP/CIDR', icon: 'globe' },
   { key: 'hash', label: '哈希计算', shortLabel: '哈希', icon: 'shieldCheck' },
   { key: 'keepalived', label: 'Keepalived 配置', shortLabel: 'Keepalived', icon: 'server' },
+  { key: 'regional', label: '路局配置生成', shortLabel: '路局配置', icon: 'sliders' },
 ]
 
 // 页头统计徽标（tools-page-restyle）：首枚 = 工具清单长度（组件保证首项 accent），
@@ -860,6 +974,53 @@ const diffInputB = ref('')
 const diffResultHtml = ref('')
 const diffError = ref('')
 
+// ── 路局路由配置生成（regional-route-config-generator）：生成逻辑单点在 utils/tools/regionalConfig.ts ──
+const regionalBureau = ref('成都局')
+const regionalServices = ref<RegionalService[]>(JSON.parse(JSON.stringify(REGIONAL_BASE_SERVICES)))
+const regionalAdvanced = ref(false)
+const regionalWeight = ref(100)
+const regionalTimeouts = ref({
+  connect: 3 as number | undefined,
+  send: 3 as number | undefined,
+  read: 3 as number | undefined,
+})
+const regionalOpenGroups = ref<string[]>([])
+const regionalValidation = computed(() => validateRegionalInput(regionalServices.value))
+const regionalRoutes = computed(() =>
+  regionalValidation.value.errors.length
+    ? []
+    : generateRegionalRoutes(regionalServices.value, {
+        weight: regionalWeight.value,
+        timeouts:
+          regionalAdvanced.value &&
+          (regionalTimeouts.value.connect || regionalTimeouts.value.send || regionalTimeouts.value.read)
+            ? {
+                connect: regionalTimeouts.value.connect || 3,
+                send: regionalTimeouts.value.send || 3,
+                read: regionalTimeouts.value.read || 3,
+              }
+            : null,
+      }),
+)
+const regionalGroups = computed(() =>
+  regionalServices.value.map((svc) => ({
+    svc,
+    items: regionalRoutes.value.filter((r) => r.name.startsWith(`${svc.port}-`)),
+  })),
+)
+const regionalLocationCount = computed(() => regionalServices.value.length)
+const regionalBodyCount = computed(
+  () =>
+    regionalRoutes.value.find((r) => r.name.endsWith('-main'))?.plugins.response_rewrite &&
+    ((regionalRoutes.value.find((r) => r.name.endsWith('-main'))!.plugins.response_rewrite as any).regex_body || [])
+      .length,
+)
+const prettyRegional = (r: unknown): string => JSON.stringify(r, null, 4)
+const regionalJson = computed(() => JSON.stringify(regionalRoutes.value, null, 4))
+const regionalMarkdown = computed(() =>
+  buildRegionalMarkdown(regionalBureau.value, regionalServices.value, regionalRoutes.value),
+)
+
 function clearTool(key: string): void {
   const clears: Record<string, () => void> = {
     lua: () => {
@@ -914,6 +1075,14 @@ function clearTool(key: string): void {
     hash: () => {
       hashInput.value = ''
       hashResults.value = null
+    },
+    regional: () => {
+      regionalBureau.value = '成都局'
+      regionalServices.value = JSON.parse(JSON.stringify(REGIONAL_BASE_SERVICES))
+      regionalAdvanced.value = false
+      regionalWeight.value = 100
+      regionalTimeouts.value = { connect: 3, send: 3, read: 3 }
+      regionalOpenGroups.value = []
     },
     keepalived: () => {
       kaVip.value = ''
@@ -1294,9 +1463,102 @@ async function pasteFromClipboard(setter: (text: string) => void, evt?: Event): 
   min-height: 0;
 }
 
-/* 长内容工具（keepalived）：随内容自然增高，滚动交给 .tb-stage */
-.tb-view.ka-view {
+/* 长内容工具（keepalived / regional）：随内容自然增高，滚动交给 .tb-stage */
+.tb-view.ka-view,
+.tb-view.rc-view {
   flex: 0 0 auto;
+}
+
+/* ── 路局配置生成（rc-*，仅本面板；视觉语言与 keepalived 表单一致）── */
+.rc-toolbar {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+.rc-bureau {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 260px;
+}
+.rc-bureau label,
+.rc-field label {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.rc-adv {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--bg);
+  border-radius: var(--radius-md);
+  margin-bottom: 10px;
+}
+.rc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.rc-grid {
+  display: grid;
+  grid-template-columns: 160px 130px 1fr;
+  gap: 8px 12px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.rc-h {
+  color: var(--muted);
+  font-size: 11.5px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--border);
+}
+.rc-svc {
+  font-weight: 500;
+}
+.rc-sum {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 4px 0 8px;
+}
+.rc-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-size: 11.5px;
+  font-family: var(--font-mono);
+}
+.rc-chip-n {
+  background: var(--bg);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+.rc-err {
+  color: var(--danger);
+  font-size: 12px;
+  margin-top: 4px;
+}
+.rc-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 10px;
+}
+.rc-groups :deep(.rc-gaddr) {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+.rc-uri {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
 }
 
 /* 面板头：标题 + 用途提示 + 帮助 / 清空 */

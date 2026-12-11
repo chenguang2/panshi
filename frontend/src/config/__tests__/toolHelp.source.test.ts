@@ -39,9 +39,9 @@ describe('toolHelp 与工具箱工具同步（单一事实源守卫）', () => {
   const toolKeys = parseToolKeys()
 
   it('Tools.vue tools 数组解析出 14 个 key（防解析漂移）', () => {
-    expect(toolKeys).toHaveLength(14)
+    expect(toolKeys).toHaveLength(15)
     expect(toolKeys[0]).toBe('lua')
-    expect(toolKeys[toolKeys.length - 1]).toBe('keepalived')
+    expect(toolKeys[toolKeys.length - 1]).toBe('regional')
   })
 
   it('每个工具都有帮助文档（key 全覆盖）', () => {
