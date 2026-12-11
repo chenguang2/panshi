@@ -138,6 +138,7 @@
         <div v-show="activeTab === 'advanced'">
           <template v-if="form.advancedEnabled">
             <RouteAdvancedMatch
+              :key="formSession"
               :enabled="form.advancedEnabled"
               :model-value="{ vars: form.advancedMatch.vars }"
               @update:model-value="
@@ -242,6 +243,9 @@ const emit = defineEmits<{
 const ALL_METHODS = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS', 'CONNECT', 'TRACE']
 
 const activeTab = ref('basic')
+// 每次打开弹窗自增：作为 RouteAdvancedMatch 的 :key，按会话重挂载，
+// 杜绝上一会话的条件行/JSON 编辑器状态跨路由残留（route-form-modal-state-reset）
+const formSession = ref(0)
 const submitting = ref(false)
 const formErrors = reactive<Record<string, string>>({})
 const upstreams = ref<any[]>([])
@@ -337,6 +341,7 @@ watch(
   () => props.visible,
   async (v) => {
     if (!v) return
+    formSession.value++
     formErrors.name = ''
     formErrors.uri = ''
     formErrors.cluster_id = ''
@@ -344,7 +349,10 @@ watch(
     formErrors.methods = ''
     formErrors.priority = ''
 
-    await loadPlugins()
+    // 表单回填必须在任何 await 之前同步完成：RouteAdvancedMatch 的 modelValue watch 是
+    // immediate 的，:key 重挂载的新实例会在挂载当拍解析 form.advancedMatch——若此时还是
+    // 上一路由的旧值（async 间隙），就会把旧条件解析进新会话，随后被防误清守卫吞掉
+    // （route-form-modal-state-reset）。
     if (props.editingRoute) {
       const r = props.editingRoute
       form.name = props.copyingRoute ? `复制_${r.name}` : r.name
@@ -359,24 +367,7 @@ watch(
       form.advancedMatch = { vars: r.vars || [] }
       form.enableWebsocket = !!r.enable_websocket
       pluginConfigIds.value = r.plugin_config_ids || []
-      // Load plugins from API
-      if (r.id && r.cluster_id) {
-        try {
-          const res = await api.get(`/clusters/${r.cluster_id}/routes/${r.id}/plugins`)
-          form.plugins = (res.data.plugins || []).map((p: any) => ({
-            plugin_name: p.plugin_name,
-            config: typeof p.config === 'string' ? p.config : JSON.stringify(p.config || {}),
-          }))
-        } catch {
-          form.plugins = []
-        }
-      } else {
-        form.plugins = []
-      }
-      if (r.cluster_id) {
-        await loadUpstreams(r.cluster_id)
-        await loadPluginGroups(r.cluster_id)
-      }
+      form.plugins = []
     } else {
       form.name = ''
       form.uri = ''
@@ -391,6 +382,29 @@ watch(
       form.enableWebsocket = false
       form.advancedMatch = { vars: [] }
       form.plugins = []
+      // 编辑→新建流程：不重置会残留上一路由的插件组勾选并写进新路由（route-form-modal-state-reset）
+      pluginConfigIds.value = []
+    }
+
+    await loadPlugins()
+    if (props.editingRoute) {
+      const r = props.editingRoute
+      // Load plugins from API
+      if (r.id && r.cluster_id) {
+        try {
+          const res = await api.get(`/clusters/${r.cluster_id}/routes/${r.id}/plugins`)
+          form.plugins = (res.data.plugins || []).map((p: any) => ({
+            plugin_name: p.plugin_name,
+            config: typeof p.config === 'string' ? p.config : JSON.stringify(p.config || {}),
+          }))
+        } catch {
+          form.plugins = []
+        }
+      }
+      if (r.cluster_id) {
+        await loadUpstreams(r.cluster_id)
+        await loadPluginGroups(r.cluster_id)
+      }
     }
     activeTab.value = 'basic'
   },
