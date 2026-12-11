@@ -1,0 +1,636 @@
+{
+  "50001-main": {
+    "uri": "/*",
+    "vars": [["server_port", "==", "50001"]],
+    "ws": false,
+    "plugins": {
+      "proxy_rewrite": {
+        "headers": {
+          "X-Forwarded-Proto": "http",
+          "Host": "10.5.46.65:9006",
+          "X-Forwarded-Host": "10.5.46.65",
+          "X-Forwarded-Port": 9006
+        }
+      },
+      "response_rewrite": {
+        "regex_body": [
+          ["\"path\":\"10/5/46/65/9006/\"", "\"path\":\"${host#gsub,[.],/}/50001/\"", 0],
+          ["\\b[Hh]ttp://10\\.5\\.46\\.65:9006\\b", "${scheme}://${host}:50001", 0],
+          ["\\b10\\.5\\.46\\.65:9006\\b", "${host}:50001", 0],
+          ["\"path\":\"10/5/46/65/9112/\"", "\"path\":\"${host#gsub,[.],/}/50002/\"", 0],
+          ["\\b[Hh]ttp://10\\.5\\.46\\.65:9112\\b", "${scheme}://${host}:50002", 0],
+          ["\\b10\\.5\\.46\\.65:9112\\b", "${host}:50002", 0],
+          ["\\bhttp://10\\.5\\.45\\.65:8091\\b", "${scheme}://${host}:50003", 0],
+          ["\\b10\\.5\\.45\\.65:8091\\b", "${host}:50003", 0],
+          ["\\bhttp://10\\.5\\.46\\.65:9003\\b", "${scheme}://${host}:50004", 0],
+          ["\\b[Hh]ttp://10\\.5\\.46\\.65:9003\\b", "${scheme}://${host}:50004", 0],
+          ["\\b10\\.5\\.46\\.65:9003\\b", "${host}:50004", 0],
+          ["\\bhttp://10\\.5\\.46\\.65:9004\\b", "${scheme}://${host}:50005", 0],
+          ["\\b[Hh]ttp://10\\.5\\.46\\.65:9004\\b", "${scheme}://${host}:50005", 0],
+          ["\\b10\\.5\\.46\\.65:9004\\b", "${host}:50005", 0],
+          ["\\bhttp://10\\.5\\.45\\.65:8180\\b", "${scheme}://${host}:50008", 0],
+          ["\\b10\\.5\\.45\\.65:8180\\b", "${host}:50008", 0]
+        ],
+        "headers": {
+          "Location": [
+            ["^http://10\\.5\\.46\\.65:9006\\b", "${scheme}://${host}:50001"],
+            ["^http://10\\.5\\.46\\.65:9112\\b", "${scheme}://${host}:50002"],
+            ["^http://10\\.5\\.45\\.65:8091\\b", "${scheme}://${host}:50003"],
+            ["^http://10\\.5\\.46\\.65:9003\\b", "${scheme}://${host}:50004"],
+            ["^http://10\\.5\\.46\\.65:9004\\b", "${scheme}://${host}:50005"],
+            ["^http://10\\.5\\.45\\.65:8180\\b", "${scheme}://${host}:50008"]
+          ]
+        }
+      }
+    },
+    "nodes": {
+      "10.5.46.65:9006": 100
+    }
+  },
+  "50001-index": {
+    "uri": "/assets/index-*",
+    "vars": [
+      ["server_port", "==", "50001"],
+      ["uri", "~~", "^/assets/index[^/]*\\.js$"]
+    ],
+    "ws": false,
+    "plugins": {
+      "proxy_rewrite": {
+        "headers": {
+          "X-Forwarded-Proto": "http",
+          "Host": "10.5.46.65:9006",
+          "X-Forwarded-Host": "10.5.46.65",
+          "X-Forwarded-Port": 9006
+        }
+      },
+      "response_rewrite": {
+        "regex_body": [["ws://(\\$\\{VITE_APP_WEBSOCKET_URL\\}/socketServer/)", "${scheme#gsub,http,ws}://$1", 0]]
+      }
+    },
+    "nodes": {
+      "10.5.46.65:9006": 100
+    }
+  },
+  "50001-config-js": {
+    "uri": "/config.js",
+    "vars": [["server_port", "==", "50001"]],
+    "ws": false,
+    "plugins": {
+      "proxy_rewrite": {
+        "headers": {
+          "X-Forwarded-Proto": "http",
+          "Host": "10.5.46.65:9006",
+          "X-Forwarded-Host": "10.5.46.65",
+          "X-Forwarded-Port": 9006
+        }
+      },
+      "response_rewrite": {
+        "regex_body": [
+          ["\\bvar\\s+host\\s*=\\s*\"10\\.5\\.45\\.65\"", "var host = \"${host}\"", 0],
+          [
+            "\\bvar\\s+VITE_APP_BASE_URL\\s*=\\s*`http://10.5.45.65:8091`",
+            "var VITE_APP_BASE_URL = `${scheme}://${host}:50003`",
+            0
+          ],
+          [
+            "\\bvar\\s+VITE_APP_WEBSOCKET_URL\\s*=\\s*`http://10.5.45.65:8091`",
+            "var VITE_APP_WEBSOCKET_URL = `${host}:50003`",
+            0
+          ],
+          [
+            "\\bvar\\s+VITE_APP_BASE_URL\\s*=\\s*`http://(\\$\\{host\\}):8091`",
+            "var VITE_APP_BASE_URL = `${scheme}://$1:50003`",
+            0
+          ],
+          [
+            "\\bvar\\s+VITE_APP_WEBSOCKET_URL\\s*=\\s*`(\\$\\{host\\}):8091`",
+            "var VITE_APP_WEBSOCKET_URL = `$1:50003`",
+            0
+          ]
+        ]
+      }
+    },
+    "nodes": {
+      "10.5.46.65:9006": 100
+    }
+  },
+  "50001-static": {
+    "uri": "/assets/*",
+    "vars": [
+      ["server_port", "==", "50001"],
+      ["uri", "~~", "^/assets/.*\\.(css|txt|json|eot|ttf|woff|woff2|gif|jpg|jpeg|bmp|png|ico|svg)$"]
+    ],
+    "ws": false,
+    "plugins": {
+      "proxy_rewrite": {
+        "headers": {
+          "X-Forwarded-Proto": "http",
+          "Host": "10.5.46.65:9006",
+          "X-Forwarded-Host": "10.5.46.65",
+          "X-Forwarded-Port": 9006
+        }
+      }
+    },
+    "nodes": {
+      "10.5.46.65:9006": 100
+    }
+  },
+  "50001-icon": {
+    "uri": "/favicon.png",
+    "vars": [["server_port", "==", "50001"]],
+    "ws": false,
+    "plugins": {
+      "proxy_rewrite": {
+        "headers": {
+          "X-Forwarded-Proto": "http",
+          "Host": "10.5.46.65:9006",
+          "X-Forwarded-Host": "10.5.46.65",
+          "X-Forwarded-Port": 9006
+        }
+      }
+    },
+    "nodes": {
+      "10.5.46.65:9006": 100
+    }
+  },
+  "50002-main": {
+    "uri": "/*",
+    "vars": [["server_port", "==", "50002"]],
+    "ws": false,
+    "plugins": {
+      "proxy_rewrite": {
+        "headers": {
+          "X-Forwarded-Proto": "http",
+          "Host": "10.5.46.65:9112",
+          "X-Forwarded-Host": "10.5.46.65",
+          "X-Forwarded-Port": 9112
+        }
+      },
+      "response_rewrite": {
+        "headers": {
+          "Location": [
+            ["^http://10\\.5\\.46\\.65:9006\\b", "${scheme}://${host}:50001"],
+            ["^http://10\\.5\\.46\\.65:9112\\b", "${scheme}://${host}:50002"],
+            ["^http://10\\.5\\.45\\.65:8091\\b", "${scheme}://${host}:50003"],
+            ["^http://10\\.5\\.46\\.65:9003\\b", "${scheme}://${host}:50004"],
+            ["^http://10\\.5\\.46\\.65:9004\\b", "${scheme}://${host}:50005"],
+            ["^http://10\\.5\\.45\\.65:8180\\b", "${scheme}://${host}:50008"]
+          ]
+        },
+        "regex_body": [
+          ["\"path\":\"10/5/46/65/9006/\"", "\"path\":\"${host#gsub,[.],/}/50001/\"", 0],
+          ["\\b[Hh]ttp://10\\.5\\.46\\.65:9006\\b", "${scheme}://${host}:50001", 0],
+          ["\\b10\\.5\\.46\\.65:9006\\b", "${host}:50001", 0],
+          ["\"path\":\"10/5/46/65/9112/\"", "\"path\":\"${host#gsub,[.],/}/50002/\"", 0],
+          ["\\b[Hh]ttp://10\\.5\\.46\\.65:9112\\b", "${scheme}://${host}:50002", 0],
+          ["\\b10\\.5\\.46\\.65:9112\\b", "${host}:50002", 0],
+          ["\\bhttp://10\\.5\\.45\\.65:8091\\b", "${scheme}://${host}:50003", 0],
+          ["\\b10\\.5\\.45\\.65:8091\\b", "${host}:50003", 0],
+          ["\\bhttp://10\\.5\\.46\\.65:9003\\b", "${scheme}://${host}:50004", 0],
+          ["\\b10\\.5\\.46\\.65:9003\\b", "${host}:50004", 0],
+          ["\\bhttp://10\\.5\\.46\\.65:9004\\b", "${scheme}://${host}:50005", 0],
+          ["\\b10\\.5\\.46\\.65:9004\\b", "${host}:50005", 0],
+          ["\\bhttp://10\\.5\\.45\\.65:8180\\b", "${scheme}://${host}:50008", 0],
+          ["\\b10\\.5\\.45\\.65:8180\\b", "${host}:50008", 0]
+        ]
+      }
+    },
+    "nodes": {
+      "10.5.46.65:9112": 100
+    }
+  },
+  "50002-static": {
+    "uri": "/assets/*",
+    "vars": [
+      ["server_port", "==", "50002"],
+      ["uri", "~~", "^/assets/.*\\.(css|txt|json|eot|ttf|woff|woff2|gif|jpg|jpeg|bmp|png|ico|svg)$"]
+    ],
+    "ws": false,
+    "plugins": {
+      "proxy_rewrite": {
+        "headers": {
+          "X-Forwarded-Proto": "http",
+          "Host": "10.5.46.65:9112",
+          "X-Forwarded-Host": "10.5.46.65",
+          "X-Forwarded-Port": 9112
+        }
+      }
+    },
+    "nodes": {
+      "10.5.46.65:9112": 100
+    }
+  },
+  "50002-websocket": {
+    "uri": "/subscribe/*",
+    "vars": [["server_port", "==", "50002"]],
+    "ws": true,
+    "plugins": {
+      "proxy_rewrite": {
+        "headers": {
+          "X-Forwarded-Proto": "http",
+          "Host": "10.5.46.65:9112",
+          "X-Forwarded-Host": "10.5.46.65",
+          "X-Forwarded-Port": 9112
+        }
+      }
+    },
+    "nodes": {
+      "10.5.46.65:9112": 100
+    }
+  },
+  "50002-wss": {
+    "uri": "/prod-api/system/dict/data/type/ws_url",
+    "vars": [["server_port", "==", "50002"]],
+    "ws": false,
+    "plugins": {
+      "proxy_rewrite": {
+        "headers": {
+          "X-Forwarded-Proto": "http",
+          "Host": "10.5.46.65:9112",
+          "X-Forwarded-Host": "10.5.46.65",
+          "X-Forwarded-Port": 9112
+        }
+      },
+      "response_rewrite": {
+        "regex_body": [["\\bws://", "${scheme#gsub,http,ws}://", 0]]
+      }
+    },
+    "nodes": {
+      "10.5.46.65:9112": 100
+    }
+  },
+  "50003-main": {
+    "uri": "/*",
+    "vars": [["server_port", "==", "50003"]],
+    "ws": false,
+    "plugins": {
+      "proxy_rewrite": {
+        "headers": {
+          "X-Forwarded-Proto": "http",
+          "Host": "10.5.45.65:8091",
+          "X-Forwarded-Host": "10.5.45.65",
+          "X-Forwarded-Port": 8091
+        }
+      },
+      "response_rewrite": {
+        "regex_body": [
+          ["\"path\":\"10/5/46/65/9006/\"", "\"path\":\"${host#gsub,[.],/}/50001/\"", 0],
+          ["\\b[Hh]ttp://10\\.5\\.46\\.65:9006\\b", "${scheme}://${host}:50001", 0],
+          ["\\b10\\.5\\.46\\.65:9006\\b", "${host}:50001", 0],
+          ["\"path\":\"10/5/46/65/9112/\"", "\"path\":\"${host#gsub,[.],/}/50002/\"", 0],
+          ["\\b[Hh]ttp://10\\.5\\.46\\.65:9112\\b", "${scheme}://${host}:50002", 0],
+          ["\\b10\\.5\\.46\\.65:9112\\b", "${host}:50002", 0],
+          ["\\bhttp://10\\.5\\.45\\.65:8091\\b", "${scheme}://${host}:50003", 0],
+          ["\\b10\\.5\\.45\\.65:8091\\b", "${host}:50003", 0],
+          ["\\bhttp://10\\.5\\.46\\.65:9003\\b", "${scheme}://${host}:50004", 0],
+          ["\\b10\\.5\\.46\\.65:9003\\b", "${host}:50004", 0],
+          ["\\bhttp://10\\.5\\.46\\.65:9004\\b", "${scheme}://${host}:50005", 0],
+          ["\\b10\\.5\\.46\\.65:9004\\b", "${host}:50005", 0],
+          ["\\bhttp://10\\.5\\.45\\.65:8180\\b", "${scheme}://${host}:50008", 0],
+          ["\\b10\\.5\\.45\\.65:8180\\b", "${host}:50008", 0]
+        ],
+        "headers": {
+          "Location": [
+            ["^http://10\\.5\\.46\\.65:9006\\b", "${scheme}://${host}:50001"],
+            ["^http://10\\.5\\.46\\.65:9112\\b", "${scheme}://${host}:50002"],
+            ["^http://10\\.5\\.45\\.65:8091\\b", "${scheme}://${host}:50003"],
+            ["^http://10\\.5\\.46\\.65:9003\\b", "${scheme}://${host}:50004"],
+            ["^http://10\\.5\\.46\\.65:9004\\b", "${scheme}://${host}:50005"],
+            ["^http://10\\.5\\.45\\.65:8180\\b", "${scheme}://${host}:50008"]
+          ]
+        }
+      }
+    },
+    "nodes": {
+      "10.5.45.65:8091": 100
+    }
+  },
+  "50003-webosocket": {
+    "uri": "/socketServer/*",
+    "vars": [["server_port", "==", "50003"]],
+    "ws": true,
+    "plugins": {
+      "proxy_rewrite": {
+        "headers": {
+          "X-Forwarded-Proto": "http",
+          "Host": "10.5.45.65:8091",
+          "X-Forwarded-Host": "10.5.45.65",
+          "X-Forwarded-Port": 8091
+        }
+      }
+    },
+    "nodes": {
+      "10.5.45.65:8091": 100
+    }
+  },
+  "50003-to-index": {
+    "uri": "/",
+    "vars": [["server_port", "==", "50003"]],
+    "ws": false,
+    "plugins": {
+      "redirect": {
+        "uri": "/index"
+      }
+    },
+    "nodes": {
+      "10.5.45.65:8091": 100
+    }
+  },
+  "50004-main": {
+    "uri": "/*",
+    "vars": [["server_port", "==", "50004"]],
+    "ws": false,
+    "plugins": {
+      "proxy_rewrite": {
+        "headers": {
+          "X-Forwarded-Proto": "http",
+          "Host": "10.5.46.65:9003",
+          "X-Forwarded-Host": "10.5.46.65",
+          "X-Forwarded-Port": 9003
+        }
+      },
+      "response_rewrite": {
+        "regex_body": [
+          ["\"path\":\"10/5/46/65/9006/\"", "\"path\":\"${host#gsub,[.],/}/50001/\"", 0],
+          ["\\b[Hh]ttp://10\\.5\\.46\\.65:9006\\b", "${scheme}://${host}:50001", 0],
+          ["\\b10\\.5\\.46\\.65:9006\\b", "${host}:50001", 0],
+          ["\"path\":\"10/5/46/65/9112/\"", "\"path\":\"${host#gsub,[.],/}/50002/\"", 0],
+          ["\\b[Hh]ttp://10\\.5\\.46\\.65:9112\\b", "${scheme}://${host}:50002", 0],
+          ["\\b10\\.5\\.46\\.65:9112\\b", "${host}:50002", 0],
+          ["\\bhttp://10\\.5\\.45\\.65:8091\\b", "${scheme}://${host}:50003", 0],
+          ["\\b10\\.5\\.45\\.65:8091\\b", "${host}:50003", 0],
+          ["\\bhttp://10\\.5\\.46\\.65:9003\\b", "${scheme}://${host}:50004", 0],
+          ["\\b10\\.5\\.46\\.65:9003\\b", "${host}:50004", 0],
+          ["\\bhttp://10\\.5\\.46\\.65:9004\\b", "${scheme}://${host}:50005", 0],
+          ["\\b10\\.5\\.46\\.65:9004\\b", "${host}:50005", 0],
+          ["\\bhttp://10\\.5\\.45\\.65:8180\\b", "${scheme}://${host}:50008", 0],
+          ["\\b10\\.5\\.45\\.65:8180\\b", "${host}:50008", 0]
+        ],
+        "headers": {
+          "Location": [
+            ["^http://10\\.5\\.46\\.65:9006\\b", "${scheme}://${host}:50001"],
+            ["^http://10\\.5\\.46\\.65:9112\\b", "${scheme}://${host}:50002"],
+            ["^http://10\\.5\\.45\\.65:8091\\b", "${scheme}://${host}:50003"],
+            ["^http://10\\.5\\.46\\.65:9003\\b", "${scheme}://${host}:50004"],
+            ["^http://10\\.5\\.46\\.65:9004\\b", "${scheme}://${host}:50005"],
+            ["^http://10\\.5\\.45\\.65:8180\\b", "${scheme}://${host}:50008"]
+          ]
+        }
+      }
+    },
+    "nodes": {
+      "10.5.46.65:9003": 100
+    }
+  },
+  "50004-static": {
+    "uri": "/assets/*",
+    "vars": [
+      ["server_port", "==", "50004"],
+      ["uri", "~~", "^/assets/.*\\.(css|txt|json|eot|ttf|woff|woff2|gif|jpg|jpeg|bmp|png|ico|svg)$"]
+    ],
+    "ws": false,
+    "plugins": {
+      "proxy_rewrite": {
+        "headers": {
+          "X-Forwarded-Proto": "http",
+          "Host": "10.5.46.65:9003",
+          "X-Forwarded-Host": "10.5.46.65",
+          "X-Forwarded-Port": 9003
+        }
+      }
+    },
+    "nodes": {
+      "10.5.46.65:9003": 100
+    }
+  },
+  "50004-websocket": {
+    "uri": "/subscribe/*",
+    "vars": [["server_port", "==", "50004"]],
+    "ws": true,
+    "plugins": {
+      "proxy_rewrite": {
+        "headers": {
+          "X-Forwarded-Proto": "http",
+          "Host": "10.5.46.65:9003",
+          "X-Forwarded-Host": "10.5.46.65",
+          "X-Forwarded-Port": 9003
+        }
+      }
+    },
+    "nodes": {
+      "10.5.46.65:9003": 100
+    }
+  },
+  "50004-wss": {
+    "uri": "/prod-api/system/dict/data/type/ws_url",
+    "vars": [["server_port", "==", "50004"]],
+    "ws": false,
+    "plugins": {
+      "proxy_rewrite": {
+        "headers": {
+          "X-Forwarded-Proto": "http",
+          "Host": "10.5.46.65:9003",
+          "X-Forwarded-Host": "10.5.46.65",
+          "X-Forwarded-Port": 9003
+        }
+      },
+      "response_rewrite": {
+        "regex_body": [["\\bws://", "${scheme#gsub,http,ws}://", 0]]
+      }
+    },
+    "nodes": {
+      "10.5.46.65:9003": 100
+    }
+  },
+  "50005-main": {
+    "uri": "/*",
+    "vars": [["server_port", "==", "50005"]],
+    "ws": false,
+    "plugins": {
+      "proxy_rewrite": {
+        "headers": {
+          "X-Forwarded-Proto": "http",
+          "Host": "10.5.46.65:9004",
+          "X-Forwarded-Host": "10.5.46.65",
+          "X-Forwarded-Port": 9004
+        }
+      },
+      "response_rewrite": {
+        "regex_body": [
+          ["\"path\":\"10/5/46/65/9006/\"", "\"path\":\"${host#gsub,[.],/}/50001/\"", 0],
+          ["\\b[Hh]ttp://10\\.5\\.46\\.65:9006\\b", "${scheme}://${host}:50001", 0],
+          ["\\b10\\.5\\.46\\.65:9006\\b", "${host}:50001", 0],
+          ["\"path\":\"10/5/46/65/9112/\"", "\"path\":\"${host#gsub,[.],/}/50002/\"", 0],
+          ["\\b[Hh]ttp://10\\.5\\.46\\.65:9112\\b", "${scheme}://${host}:50002", 0],
+          ["\\b10\\.5\\.46\\.65:9112\\b", "${host}:50002", 0],
+          ["\\bhttp://10\\.5\\.45\\.65:8091\\b", "${scheme}://${host}:50003", 0],
+          ["\\b10\\.5\\.45\\.65:8091\\b", "${host}:50003", 0],
+          ["\\bhttp://10\\.5\\.46\\.65:9003\\b", "${scheme}://${host}:50004", 0],
+          ["\\b10\\.5\\.46\\.65:9003\\b", "${host}:50004", 0],
+          ["\\bhttp://10\\.5\\.46\\.65:9004\\b", "${scheme}://${host}:50005", 0],
+          ["\\b10\\.5\\.46\\.65:9004\\b", "${host}:50005", 0],
+          ["\\bhttp://10\\.5\\.45\\.65:8180\\b", "${scheme}://${host}:50008", 0],
+          ["\\b10\\.5\\.45\\.65:8180\\b", "${host}:50008", 0]
+        ],
+        "headers": {
+          "Location": [
+            ["^http://10\\.5\\.46\\.65:9006\\b", "${scheme}://${host}:50001"],
+            ["^http://10\\.5\\.46\\.65:9112\\b", "${scheme}://${host}:50002"],
+            ["^http://10\\.5\\.45\\.65:8091\\b", "${scheme}://${host}:50003"],
+            ["^http://10\\.5\\.46\\.65:9003\\b", "${scheme}://${host}:50004"],
+            ["^http://10\\.5\\.46\\.65:9004\\b", "${scheme}://${host}:50005"],
+            ["^http://10\\.5\\.45\\.65:8180\\b", "${scheme}://${host}:50008"]
+          ]
+        }
+      }
+    },
+    "nodes": {
+      "10.5.46.65:9004": 100
+    }
+  },
+  "50005-static": {
+    "uri": "/assets/*",
+    "vars": [
+      ["server_port", "==", "50005"],
+      ["uri", "~~", "^/assets/.*\\.(css|txt|json|eot|ttf|woff|woff2|gif|jpg|jpeg|bmp|png|ico|svg)$"]
+    ],
+    "ws": false,
+    "plugins": {
+      "proxy_rewrite": {
+        "headers": {
+          "X-Forwarded-Proto": "http",
+          "Host": "10.5.46.65:9004",
+          "X-Forwarded-Host": "10.5.46.65",
+          "X-Forwarded-Port": 9004
+        }
+      }
+    },
+    "nodes": {
+      "10.5.46.65:9004": 100
+    }
+  },
+  "50005-websocket": {
+    "uri": "/subscribe/*",
+    "vars": [["server_port", "==", "50005"]],
+    "ws": true,
+    "plugins": {
+      "proxy_rewrite": {
+        "headers": {
+          "X-Forwarded-Proto": "http",
+          "Host": "10.5.46.65:9004",
+          "X-Forwarded-Host": "10.5.46.65",
+          "X-Forwarded-Port": 9004
+        }
+      }
+    },
+    "nodes": {
+      "10.5.46.65:9004": 100
+    }
+  },
+  "50005-wss": {
+    "uri": "/prod-api/system/dict/data/type/ws_url",
+    "vars": [["server_port", "==", "50005"]],
+    "ws": false,
+    "plugins": {
+      "proxy_rewrite": {
+        "headers": {
+          "X-Forwarded-Proto": "http",
+          "Host": "10.5.46.65:9004",
+          "X-Forwarded-Host": "10.5.46.65",
+          "X-Forwarded-Port": 9004
+        }
+      },
+      "response_rewrite": {
+        "regex_body": [["\\bws://", "${scheme#gsub,http,ws}://", 0]]
+      }
+    },
+    "nodes": {
+      "10.5.46.65:9004": 100
+    }
+  },
+  "50008-main": {
+    "uri": "/*",
+    "vars": [["server_port", "==", "50008"]],
+    "ws": false,
+    "plugins": {
+      "proxy_rewrite": {
+        "headers": {
+          "X-Forwarded-Proto": "http",
+          "Host": "10.5.45.65:8180",
+          "X-Forwarded-Host": "10.5.45.65",
+          "X-Forwarded-Port": 8180
+        }
+      },
+      "response_rewrite": {
+        "regex_body": [
+          ["\"path\":\"10/5/46/65/9006/\"", "\"path\":\"${host#gsub,[.],/}/50001/\"", 0],
+          ["\\b[Hh]ttp://10\\.5\\.46\\.65:9006\\b", "${scheme}://${host}:50001", 0],
+          ["\\b10\\.5\\.46\\.65:9006\\b", "${host}:50001", 0],
+          ["\"path\":\"10/5/46/65/9112/\"", "\"path\":\"${host#gsub,[.],/}/50002/\"", 0],
+          ["\\b[Hh]ttp://10\\.5\\.46\\.65:9112\\b", "${scheme}://${host}:50002", 0],
+          ["\\b10\\.5\\.46\\.65:9112\\b", "${host}:50002", 0],
+          ["\\bhttp://10\\.5\\.45\\.65:8091\\b", "${scheme}://${host}:50003", 0],
+          ["\\b10\\.5\\.45\\.65:8091\\b", "${host}:50003", 0],
+          ["\\bhttp://10\\.5\\.46\\.65:9003\\b", "${scheme}://${host}:50004", 0],
+          ["\\b10\\.5\\.46\\.65:9003\\b", "${host}:50004", 0],
+          ["\\bhttp://10\\.5\\.46\\.65:9004\\b", "${scheme}://${host}:50005", 0],
+          ["\\b10\\.5\\.46\\.65:9004\\b", "${host}:50005", 0],
+          ["\\bhttp://10\\.5\\.45\\.65:8180\\b", "${scheme}://${host}:50008", 0],
+          ["\\b10\\.5\\.45\\.65:8180\\b", "${host}:50008", 0]
+        ],
+        "headers": {
+          "Location": [
+            ["^http://10\\.5\\.46\\.65:9006\\b", "${scheme}://${host}:50001"],
+            ["^http://10\\.5\\.46\\.65:9112\\b", "${scheme}://${host}:50002"],
+            ["^http://10\\.5\\.45\\.65:8091\\b", "${scheme}://${host}:50003"],
+            ["^http://10\\.5\\.46\\.65:9003\\b", "${scheme}://${host}:50004"],
+            ["^http://10\\.5\\.46\\.65:9004\\b", "${scheme}://${host}:50005"],
+            ["^http://10\\.5\\.45\\.65:8180\\b", "${scheme}://${host}:50008"]
+          ]
+        }
+      }
+    },
+    "nodes": {
+      "10.5.45.65:8180": 100
+    }
+  },
+  "50008-static": {
+    "uri": "/resources/*",
+    "vars": [
+      ["server_port", "==", "50008"],
+      ["uri", "~~", "^/resources/.*\\.(css|txt|json|eot|ttf|woff|woff2|gif|jpg|jpeg|bmp|png|ico|svg)$"]
+    ],
+    "ws": false,
+    "plugins": {
+      "proxy_rewrite": {
+        "headers": {
+          "X-Forwarded-Proto": "http",
+          "Host": "10.5.45.65:8180",
+          "X-Forwarded-Host": "10.5.45.65",
+          "X-Forwarded-Port": 8180
+        }
+      }
+    },
+    "nodes": {
+      "10.5.45.65:8180": 100
+    }
+  },
+  "50008-icon": {
+    "uri": "/favicon.ico",
+    "vars": [["server_port", "==", "50008"]],
+    "ws": false,
+    "plugins": {
+      "proxy_rewrite": {
+        "headers": {
+          "Host": "10.5.45.65:8180",
+          "X-Forwarded-Proto": "http",
+          "X-Forwarded-Host": "10.5.45.65",
+          "X-Forwarded-Port": 8180
+        }
+      }
+    },
+    "nodes": {
+      "10.5.45.65:8180": 100
+    }
+  }
+}

@@ -144,10 +144,10 @@ describe('Tools 批 1：剪贴板回退与复制语义', () => {
 })
 
 describe('Tools 批 2：深链 / 短密钥警告 / 清空 / 导航文字', () => {
-  it('导航栏每项同时含图标与文字标签（14 个工具）', async () => {
+  it('导航栏每项同时含图标与文字标签（15 个工具）', async () => {
     const wrapper = await mountTools()
     const items = navItems(wrapper)
-    expect(items).toHaveLength(14)
+    expect(items).toHaveLength(15)
     for (const item of items) {
       expect(item.text().trim().length, '导航项应有文字').toBeGreaterThan(0)
     }
