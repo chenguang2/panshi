@@ -7,10 +7,14 @@ from datetime import datetime, timedelta
 
 import pytest
 
+
 from app.core import db_config as dbc
 from app.services import db_backup_service as svc
 
-pytestmark = pytest.mark.anyio
+pytestmark = [
+    pytest.mark.anyio,
+    pytest.mark.xdist_group("shared-resources"),  # 并行测试：端口/共享目录类用例固定同 worker 串行
+]
 
 
 def _mkcfg(tmp_path, db_names=("panshi.db",)):

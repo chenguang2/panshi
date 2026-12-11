@@ -1,5 +1,7 @@
 """Tests for _run_and_update node.status sync logic."""
 import pytest
+pytestmark = pytest.mark.xdist_group("shared-resources")  # 并行测试：端口/共享目录类用例固定同 worker 串行
+
 from unittest.mock import patch, AsyncMock, MagicMock
 from datetime import datetime, timezone
 

@@ -34,6 +34,24 @@ class TestLogProcessMetadataExample:
         assert "${upstream_session_time#fixdefault,0,0}" in stream_formats
         assert "${route_id}" in stream_formats
 
+    def test_server_port_in_dns_and_stream_but_not_http(self):
+        """DNS 与四层模板含 ${server_port}（同节点多监听端口可区分）；HTTP 不含。"""
+        example = self._log_process()["metadata_schema"]["logs"]["examples"][0]
+        assert "${server_port}" in example["logs/process.dns.log"]["formats"]
+        assert "${server_port}" in example["logs/process.stream.log"]["formats"]
+        assert "${server_port}" not in example["logs/process.log"]["formats"]
+
+    def test_example_matches_final_field_order(self):
+        """字段顺序即用户给定模板（server_port 紧随 remote_addr）。"""
+        example = self._log_process()["metadata_schema"]["logs"]["examples"][0]
+        dns = example["logs/process.dns.log"]["formats"]
+        assert dns.index("${server_port}") == dns.index("${remote_addr}") + 1
+        stream = example["logs/process.stream.log"]["formats"]
+        assert stream.index("${server_port}") == stream.index("${remote_addr}") + 1
+        assert len(example["logs/process.log"]["formats"]) == 10
+        assert len(dns) == 14
+        assert len(stream) == 11
+
     def test_hints_mentions_three_files(self):
         hints = self._log_process()["metadata_schema"]["logs"]["hints"]
         for token in ("logs/process.log", "logs/process.dns.log", "logs/process.stream.log"):

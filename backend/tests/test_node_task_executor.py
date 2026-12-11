@@ -1,6 +1,8 @@
 """Tests for NodeTaskService production executor (_execute_node)."""
 
 import pytest
+pytestmark = pytest.mark.xdist_group("shared-resources")  # 并行测试：端口/共享目录类用例固定同 worker 串行
+
 from unittest.mock import AsyncMock, patch
 
 from app.models.node_task import NodeTaskItem

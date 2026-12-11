@@ -25,7 +25,11 @@ from types import SimpleNamespace
 
 import pytest
 
-pytestmark = [pytest.mark.skipif(sys.platform != "linux", reason="/proc 身份校验仅 Linux")]
+
+pytestmark = [
+    pytest.mark.skipif(sys.platform != "linux", reason="/proc 身份校验仅 Linux"),
+    pytest.mark.xdist_group("shared-resources"),  # 并行测试：端口/共享目录类用例固定同 worker 串行
+]
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 STOP_SH = REPO_ROOT / "develop" / "linux" / "stop.sh"

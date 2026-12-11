@@ -20,6 +20,8 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
+pytestmark = pytest.mark.xdist_group("shared-resources")  # 并行测试：端口/共享目录类用例固定同 worker 串行
+
 from sqlalchemy import select
 
 from app.models.node_task import NodeTask, NodeTaskItem

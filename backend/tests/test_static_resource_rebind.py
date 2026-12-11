@@ -8,6 +8,8 @@ PUT /clusters/{cid}/static-resources/{rid} 支持 route_id：
 """
 
 import pytest
+pytestmark = pytest.mark.xdist_group("shared-resources")  # 并行测试：端口/共享目录类用例固定同 worker 串行
+
 from fastapi import HTTPException
 from sqlalchemy import select
 

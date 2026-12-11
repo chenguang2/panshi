@@ -12,6 +12,8 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.xdist_group("shared-resources")  # 并行测试：端口/共享目录类用例固定同 worker 串行
+
 from app.core.db_config import ConnectionConfig, DbConfig
 from app.services import db_backup_service as svc
 

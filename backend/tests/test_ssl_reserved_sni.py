@@ -8,6 +8,8 @@ import json
 
 import pytest
 
+pytestmark = pytest.mark.xdist_group("shared-resources")  # 并行测试：端口/共享目录类用例固定同 worker 串行
+
 from app.models.ssl import SslCertificate
 
 

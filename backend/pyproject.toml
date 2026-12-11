@@ -52,10 +52,13 @@ python_functions = ["test_*"]
 # （2026-09-12 实证 test_script_upload teardown 曾无限等待，见
 #  docs/refactoring/test-suite-consolidation-2026-09-12.md §2）
 timeout = 90
+# 并行测试（test-suite-parallel-xdist）：端口/共享目录类用例固定同 worker 串行
+markers = ["xdist_group: 用例固定到同一 xdist worker 串行执行"]
 
 [dependency-groups]
 dev = [
     "httpx",
+    "pytest-xdist>=3.8",
     "lupa>=2.8",
     "pytest",
     "pytest-asyncio",

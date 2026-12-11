@@ -26,6 +26,8 @@ from uuid import uuid4
 
 import pytest
 
+pytestmark = pytest.mark.xdist_group("shared-resources")  # 并行测试：端口/共享目录类用例固定同 worker 串行
+
 from app.core import security
 
 # 真实源文件与真实密钥文件路径（只用于断言"未触碰"，绝不 open）
