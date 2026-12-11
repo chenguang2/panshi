@@ -259,6 +259,33 @@
       "10.5.46.65:9112": 100
     }
   },
+  "50002-menu-getRouters": {
+    "uri": "/prod-api/system/menu/getRouters",
+    "vars": [["server_port", "==", "50002"]],
+    "ws": false,
+    "plugins": {
+      "proxy_rewrite": {
+        "headers": {
+          "X-Forwarded-Proto": "http",
+          "Host": "10.5.46.65:9112",
+          "X-Forwarded-Host": "10.5.46.65",
+          "X-Forwarded-Port": 9112
+        }
+      },
+      "response_rewrite": {
+        "regex_body": [
+          ["\\b[Hh]ttp://10\\.3\\.67\\.195:82\\b", "${scheme}://${host}:50082", 0],
+          ["\\b[Hh]ttp://10\\.3\\.96\\.218:83\\b", "${scheme}://${host}:50083", 0],
+          ["\"path\":\\s*\"10/3/73/141/85/", "\"path\":\"${host#gsub,[.],/}/50085/", 0],
+          ["\\b[Hh]ttp://10\\.3\\.73\\.141:85\\b", "${scheme}://${host}:50085", 0],
+          ["\\b[Hh]ttp://10\\.3\\.67\\.195:9005\\b", "${scheme}://${host}:50095", 0]
+        ]
+      }
+    },
+    "nodes": {
+      "10.5.46.65:9112": 100
+    }
+  },
   "50003-main": {
     "uri": "/*",
     "vars": [["server_port", "==", "50003"]],

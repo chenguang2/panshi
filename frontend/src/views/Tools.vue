@@ -756,6 +756,20 @@
             </template>
           </div>
 
+          <div class="tb-group-title">
+            附加子服务<span class="g-note">menu-getRouters 改写目标 · 地址留空 = 本局未部署</span>
+          </div>
+          <div class="rc-grid rc-grid-sub">
+            <div class="rc-h">子服务（Edge 对外端口）</div>
+            <div class="rc-h">内网地址 ip:port</div>
+            <div class="rc-h"></div>
+            <template v-for="sub in regionalSubServices" :key="sub.port">
+              <div class="rc-svc">{{ sub.port }}<small v-if="sub.pathRule">响应含斜杠 path</small></div>
+              <a-input v-model:value="sub.addr" class="rc-addr" placeholder="留空 = 未部署" />
+              <div></div>
+            </template>
+          </div>
+
           <div class="rc-sum">
             <span class="rc-chip">{{ regionalRoutes.length }} 条路由</span>
             <span class="rc-chip">{{ regionalServices.length }} 个端口</span>
@@ -770,6 +784,45 @@
           </div>
 
           <template v-if="regionalRoutes.length">
+            <div class="tb-group-title">通用改写规则<span class="g-note">呈现拆分；各路由 JSON 内仍完整内联</span></div>
+            <div class="tb-file">
+              <div class="tb-file-head">
+                <span class="tb-fname">通用 response_rewrite</span>
+                <span class="rc-uri">{{ regionalCommonDocs.responseRewriteUsedBy.length }} 条 -main 路由共用</span>
+                <span class="t-spacer"></span>
+                <button class="tb-mini" @click="copyToClipboard(prettyRegional(regionalCommonDocs.responseRewrite))">
+                  复制
+                </button>
+              </div>
+              <div class="rc-usedby">用于：{{ regionalCommonDocs.responseRewriteUsedBy.join('、') }}</div>
+              <pre class="tb-pre tb-file-pre">{{ prettyRegional(regionalCommonDocs.responseRewrite) }}</pre>
+            </div>
+            <div class="tb-file">
+              <div class="tb-file-head">
+                <span class="tb-fname">proxy_rewrite 模板</span>
+                <span class="rc-uri"
+                  >{{ regionalCommonDocs.proxyRewriteUsedBy.length }} 条使用（除
+                  {{ regionalCommonDocs.proxyRewriteNotUsedBy.join('、') || '无' }} 外全部）</span
+                >
+                <span class="t-spacer"></span>
+                <button
+                  class="tb-mini"
+                  @click="copyToClipboard(prettyRegional(regionalCommonDocs.proxyRewriteTemplate))"
+                >
+                  复制
+                </button>
+              </div>
+              <div class="rc-usedby">
+                按服务取值：<span
+                  v-for="row in regionalCommonDocs.proxyRewritePerService"
+                  :key="row.port"
+                  class="rc-psrow"
+                  >{{ row.port }}={{ row.addr }}
+                </span>
+              </div>
+              <pre class="tb-pre tb-file-pre">{{ prettyRegional(regionalCommonDocs.proxyRewriteTemplate) }}</pre>
+            </div>
+
             <div class="rc-actions">
               <button class="btn btn-primary" @click="copyToClipboard(regionalJson)">复制全部 JSON</button>
               <button class="tb-mini" @click="downloadFile(regionalBureau + '-routes.json', regionalJson)">
@@ -857,7 +910,10 @@ import {
   generateRegionalRoutes,
   validateRegionalInput,
   buildRegionalMarkdown,
+  buildCommonRewriteDocs,
+  REGIONAL_BASE_SUB_SERVICES,
   type RegionalService,
+  type RegionalSubService,
 } from '@/utils/tools/regionalConfig'
 
 interface ToolItem {
@@ -977,6 +1033,7 @@ const diffError = ref('')
 // ── 路局路由配置生成（regional-route-config-generator）：生成逻辑单点在 utils/tools/regionalConfig.ts ──
 const regionalBureau = ref('成都局')
 const regionalServices = ref<RegionalService[]>(JSON.parse(JSON.stringify(REGIONAL_BASE_SERVICES)))
+const regionalSubServices = ref<RegionalSubService[]>(JSON.parse(JSON.stringify(REGIONAL_BASE_SUB_SERVICES)))
 const regionalAdvanced = ref(false)
 const regionalWeight = ref(100)
 const regionalTimeouts = ref({
@@ -985,22 +1042,26 @@ const regionalTimeouts = ref({
   read: 3 as number | undefined,
 })
 const regionalOpenGroups = ref<string[]>([])
-const regionalValidation = computed(() => validateRegionalInput(regionalServices.value))
+const regionalValidation = computed(() => validateRegionalInput(regionalServices.value, regionalSubServices.value))
 const regionalRoutes = computed(() =>
   regionalValidation.value.errors.length
     ? []
-    : generateRegionalRoutes(regionalServices.value, {
-        weight: regionalWeight.value,
-        timeouts:
-          regionalAdvanced.value &&
-          (regionalTimeouts.value.connect || regionalTimeouts.value.send || regionalTimeouts.value.read)
-            ? {
-                connect: regionalTimeouts.value.connect || 3,
-                send: regionalTimeouts.value.send || 3,
-                read: regionalTimeouts.value.read || 3,
-              }
-            : null,
-      }),
+    : generateRegionalRoutes(
+        regionalServices.value,
+        {
+          weight: regionalWeight.value,
+          timeouts:
+            regionalAdvanced.value &&
+            (regionalTimeouts.value.connect || regionalTimeouts.value.send || regionalTimeouts.value.read)
+              ? {
+                  connect: regionalTimeouts.value.connect || 3,
+                  send: regionalTimeouts.value.send || 3,
+                  read: regionalTimeouts.value.read || 3,
+                }
+              : null,
+        },
+        regionalSubServices.value,
+      ),
 )
 const regionalGroups = computed(() =>
   regionalServices.value.map((svc) => ({
@@ -1018,8 +1079,9 @@ const regionalBodyCount = computed(
 const prettyRegional = (r: unknown): string => JSON.stringify(r, null, 4)
 const regionalJson = computed(() => JSON.stringify(regionalRoutes.value, null, 4))
 const regionalMarkdown = computed(() =>
-  buildRegionalMarkdown(regionalBureau.value, regionalServices.value, regionalRoutes.value),
+  buildRegionalMarkdown(regionalBureau.value, regionalServices.value, regionalRoutes.value, regionalSubServices.value),
 )
+const regionalCommonDocs = computed(() => buildCommonRewriteDocs(regionalServices.value, regionalRoutes.value))
 
 function clearTool(key: string): void {
   const clears: Record<string, () => void> = {
@@ -1079,6 +1141,7 @@ function clearTool(key: string): void {
     regional: () => {
       regionalBureau.value = '成都局'
       regionalServices.value = JSON.parse(JSON.stringify(REGIONAL_BASE_SERVICES))
+      regionalSubServices.value = JSON.parse(JSON.stringify(REGIONAL_BASE_SUB_SERVICES))
       regionalAdvanced.value = false
       regionalWeight.value = 100
       regionalTimeouts.value = { connect: 3, send: 3, read: 3 }
@@ -1517,6 +1580,10 @@ async function pasteFromClipboard(setter: (text: string) => void, evt?: Event): 
 .rc-svc {
   font-weight: 500;
 }
+.rc-grid-sub {
+  grid-template-columns: 200px 1fr 0px;
+  margin-bottom: 12px;
+}
 .rc-sum {
   display: flex;
   gap: 8px;
@@ -1559,6 +1626,23 @@ async function pasteFromClipboard(setter: (text: string) => void, evt?: Event): 
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--muted);
+}
+.rc-usedby {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin: 6px 0;
+  line-height: 1.7;
+}
+.rc-psrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 1px 6px;
+  margin-right: 6px;
+  white-space: nowrap;
 }
 
 /* 面板头：标题 + 用途提示 + 帮助 / 清空 */

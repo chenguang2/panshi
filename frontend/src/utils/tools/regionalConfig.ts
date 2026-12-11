@@ -8,8 +8,9 @@
  * ② `config-js` 路由按文档带 `["server_port","==","<端口>"]`（现网曾漏配，库数据已于 2026-12-11 修正）；
  * ③ `50001-main` body 规则 16 → 14 条（合并 50004/50005 的重复 `[Hh]ttp` 变体，语义等价）。
  *
- * 范围外（不生成）：`50002-menu-getRouters`（改写 50082/50083/50085/50095 外部子服务）、
- * `50023` / `50085` / `50095`（上游在 10.3.x 段，另一个交付面）。
+ * `50002-menu-getRouters` 按用户裁决（2026-12-11）纳入生成：4 个附加子服务（50082/50083/50085/50095）
+ * 的内网地址可编辑（默认 = 上海局值），地址留空视为本局未部署、跳过对应规则。
+ * 范围外（不生成）：`50023` / `50085` / `50095`（子服务自身作为 Edge 对外端口的独立路由，另一交付面）。
  *
  * 纯前端工具：本文件禁止任何 `api` / `fetch` 引用（工具页「0 外发请求」契约，守卫钉死）。
  */
@@ -31,6 +32,24 @@ export interface RegionalService {
   /** body 规则用大小写不敏感的 [Hh]ttp（50001/50002 现网写法） */
   ci?: boolean
 }
+
+/** menu-getRouters 改写目标的附加子服务（对外端口为 Edge 交付端口，固定不变） */
+export interface RegionalSubService {
+  /** Edge 侧对外端口（50082/50083/50085/50095） */
+  port: number
+  /** 子服务内网地址；空串 = 本局未部署该子服务 */
+  addr: string
+  /** 响应体含斜杠 path 形式 → 额外生成 path 改写规则（现网仅 50085） */
+  pathRule?: boolean
+}
+
+/** 上海局附加子服务基线（内网地址在 10.3.x 段，各局不同） */
+export const REGIONAL_BASE_SUB_SERVICES: RegionalSubService[] = [
+  { port: 50082, addr: '10.3.67.195:82' },
+  { port: 50083, addr: '10.3.96.218:83' },
+  { port: 50085, addr: '10.3.73.141:85', pathRule: true },
+  { port: 50095, addr: '10.3.67.195:9005' },
+]
 
 /** 上海局基线（地址以 10.5.46.65 系列为准；10.5.12.161 / 10.5.3.105 为已废弃测试地址） */
 export const REGIONAL_BASE_SERVICES: RegionalService[] = [
@@ -117,6 +136,25 @@ function commonResponse(services: RegionalService[]): Record<string, unknown> {
   return { headers: { Location }, regex_body }
 }
 
+/** menu-getRouters 的附加子服务改写规则：每子服务一条 [Hh]ttp 规则，50085 另有斜杠 path 规则（居前） */
+function buildSubServiceRules(subServices: RegionalSubService[]): (string | number)[][] {
+  const rules: (string | number)[][] = []
+  subServices.forEach((sub) => {
+    const a = parseRegionalAddress(sub.addr)
+    if (!a) return
+    if (sub.pathRule) {
+      // 现网 menu 规则的替换值无闭合引号（与 -main 的 path 规则不同形态），逐字保留
+      rules.push([
+        `"path":\\s*"${a.ip.replace(/\./g, '/')}/${a.port}/`,
+        '"path":"${host#gsub,[.],/}/' + sub.port + '/',
+        0,
+      ])
+    }
+    rules.push([`\\b[Hh]ttp://${esc(a.hostPort)}\\b`, '${scheme}://${host}:' + sub.port, 0])
+  })
+  return rules
+}
+
 /** config.js body 改写（5 条；端口取网关对外端口；写法保持现网原样，字面 URL 的点不转义） */
 function configJsResponse(services: RegionalService[]): Record<string, unknown> {
   const gw = services.find((s) => s.key === 'gateway')
@@ -192,7 +230,11 @@ function mkRoute(
  * 50001×5（main/index/config-js/static/icon）、50002×4、50003×3（含 webosocket/to-index）、
  * 50004×4、50005×4、50008×3。
  */
-export function generateRegionalRoutes(services: RegionalService[], opts: RegionalOptions): RegionalRoute[] {
+export function generateRegionalRoutes(
+  services: RegionalService[],
+  opts: RegionalOptions,
+  subServices: RegionalSubService[] = JSON.parse(JSON.stringify(REGIONAL_BASE_SUB_SERVICES)),
+): RegionalRoute[] {
   const common = commonResponse(services)
   const full = (s: RegionalService) => ({ response_rewrite: common, proxy_rewrite: proxyRewrite(s) })
   const hdr = (s: RegionalService) => ({ proxy_rewrite: proxyRewrite(s) })
@@ -248,6 +290,17 @@ export function generateRegionalRoutes(services: RegionalService[], opts: Region
     { response_rewrite: wsProtoResponse(), proxy_rewrite: proxyRewrite(bf) },
     [['server_port', '==', String(bf.port)]],
   )
+  // menu-getRouters：菜单树接口，响应体引用附加子服务（2026-12-11 裁决纳入生成）
+  const subRules = buildSubServiceRules(subServices)
+  if (subRules.length) {
+    push(
+      bf,
+      `${bf.port}-menu-getRouters`,
+      '/prod-api/system/menu/getRouters',
+      { response_rewrite: { regex_body: subRules }, proxy_rewrite: proxyRewrite(bf) },
+      [['server_port', '==', String(bf.port)]],
+    )
+  }
 
   // 50003 网关（webosocket 为现网真实 name，拼写沿用）
   const gw = S('gateway')
@@ -287,7 +340,10 @@ export interface RegionalValidation {
   warnings: string[]
 }
 
-export function validateRegionalInput(services: RegionalService[]): RegionalValidation {
+export function validateRegionalInput(
+  services: RegionalService[],
+  subServices: RegionalSubService[] = JSON.parse(JSON.stringify(REGIONAL_BASE_SUB_SERVICES)),
+): RegionalValidation {
   const errors: string[] = []
   const warnings: string[] = []
   const ports = new Set<number>()
@@ -296,6 +352,10 @@ export function validateRegionalInput(services: RegionalService[]): RegionalVali
     if (!(s.port >= 1 && s.port <= 65535)) errors.push(`${s.label}：对外端口「${s.port}」超出 1–65535`)
     if (ports.has(s.port)) errors.push(`对外端口 ${s.port} 重复（多服务抢同一 server_port）`)
     ports.add(s.port)
+  })
+  subServices.forEach((sub) => {
+    if (sub.addr && !parseRegionalAddress(sub.addr))
+      errors.push(`子服务 ${sub.port}：内网地址「${sub.addr}」不是合法 ip:port`)
   })
   const addrs = services.map((s) => s.addr)
   const dup = addrs.filter((m, i) => addrs.indexOf(m) !== i)
@@ -307,8 +367,69 @@ export function validateRegionalInput(services: RegionalService[]): RegionalVali
   return { errors, warnings }
 }
 
+export interface ProxyRewriteServiceRow {
+  port: number
+  label: string
+  addr: string
+  proxyRewrite: Record<string, unknown>
+}
+
+export interface CommonRewriteDocs {
+  /** 通用 response_rewrite（全部 -main 路由共用的一份） */
+  responseRewrite: Record<string, unknown>
+  /** 使用通用 response_rewrite 的路由 name */
+  responseRewriteUsedBy: string[]
+  /** proxy_rewrite 占位符模板 */
+  proxyRewriteTemplate: Record<string, unknown>
+  /** proxy_rewrite 按服务取值表 */
+  proxyRewritePerService: ProxyRewriteServiceRow[]
+  /** 使用 proxy_rewrite 的路由 name */
+  proxyRewriteUsedBy: string[]
+  /** 不使用 proxy_rewrite 的路由 name（如 redirect 类） */
+  proxyRewriteNotUsedBy: string[]
+}
+
+/**
+ * 通用改写规则文档化：response_rewrite 在全部 -main 路由中共用同一份；
+ * proxy_rewrite 为同构模板（Host 三件套按服务内网地址取值），除 redirect 类路由外全部使用。
+ * 仅做呈现拆分，不改变各路由 JSON 的完整内联内容。
+ */
+export function buildCommonRewriteDocs(services: RegionalService[], routes: RegionalRoute[]): CommonRewriteDocs {
+  const responseRewrite = commonResponse(services)
+  const responseRewriteUsedBy = routes.filter((r) => r.name.endsWith('-main')).map((r) => r.name)
+  const proxyRewriteTemplate = {
+    headers: {
+      'X-Forwarded-Proto': 'http',
+      Host: '<内网 ip:port>',
+      'X-Forwarded-Host': '<内网 ip>',
+      'X-Forwarded-Port': '<内网 port>',
+    },
+  }
+  const proxyRewritePerService: ProxyRewriteServiceRow[] = services.map((svc) => ({
+    port: svc.port,
+    label: svc.label,
+    addr: svc.addr,
+    proxyRewrite: proxyRewrite(svc),
+  }))
+  const proxyRewriteUsedBy = routes.filter((r) => r.plugins.proxy_rewrite !== undefined).map((r) => r.name)
+  const proxyRewriteNotUsedBy = routes.filter((r) => r.plugins.proxy_rewrite === undefined).map((r) => r.name)
+  return {
+    responseRewrite,
+    responseRewriteUsedBy,
+    proxyRewriteTemplate,
+    proxyRewritePerService,
+    proxyRewriteUsedBy,
+    proxyRewriteNotUsedBy,
+  }
+}
+
 /** 交付说明 Markdown：服务地址表 + 上游清单 + 全部路由小节 */
-export function buildRegionalMarkdown(bureau: string, services: RegionalService[], routes: RegionalRoute[]): string {
+export function buildRegionalMarkdown(
+  bureau: string,
+  services: RegionalService[],
+  routes: RegionalRoute[],
+  subServices: RegionalSubService[] = JSON.parse(JSON.stringify(REGIONAL_BASE_SUB_SERVICES)),
+): string {
   const rows = services.map((s) => `| ${s.port} | ${s.label} | ${s.addr} |`).join('\n')
   const ups = services
     .map(
@@ -319,5 +440,41 @@ export function buildRegionalMarkdown(bureau: string, services: RegionalService[
   const blocks = routes
     .map((r) => `### ${r.name}（${r.uri}）\n\n\`\`\`json\n${JSON.stringify(r, null, 4)}\n\`\`\``)
     .join('\n\n')
-  return `# ${bureau || '未命名局'} 路由配置\n\n## 服务与地址\n\n| 对外端口 | 服务 | 内网地址 |\n|---|---|---|\n${rows}\n\n## 上游清单\n\n| 上游名 | 节点 | 权重 |\n|---|---|---|\n${ups}\n\n## 路由清单（${routes.length} 条）\n\n说明：每条路由按交付文档惯例附带 \`log_process: {}\`；\`50001-config-js\` 按文档带 \`server_port\` 匹配；\`50001-main\` 的 body 规则为归一化后的 14 条（合并重复大小写变体）。\n\n${blocks}\n`
+  const docs = buildCommonRewriteDocs(services, routes)
+  const usedBy = docs.responseRewriteUsedBy.join('、')
+  const psRows = docs.proxyRewritePerService.map((row) => `| ${row.port} | ${row.label} | ${row.addr} |`).join('\n')
+  const commonSection = [
+    '## 通用改写规则',
+    '',
+    `### 通用 response_rewrite（${docs.responseRewriteUsedBy.length} 条 -main 路由共用）`,
+    '',
+    `使用路由：${usedBy}`,
+    '',
+    '```json',
+    JSON.stringify(docs.responseRewrite, null, 4),
+    '```',
+    '',
+    `### proxy_rewrite 模板（${docs.proxyRewriteUsedBy.length} 条路由使用：除 ${docs.proxyRewriteNotUsedBy.join('、') || '无'} 外全部）`,
+    '',
+    '模板（Host 三件套按服务内网地址取值）：',
+    '',
+    '```json',
+    JSON.stringify(docs.proxyRewriteTemplate, null, 4),
+    '```',
+    '',
+    '按服务取值：',
+    '',
+    '| 对外端口 | 服务 | 内网地址（Host / X-Forwarded-Host / X-Forwarded-Port） |',
+    '|---|---|---|',
+    psRows,
+    '',
+  ].join('\n')
+  const subRows = subServices
+    .filter((x) => x.addr)
+    .map((x) => `| ${x.port} | ${x.addr} |`)
+    .join('\n')
+  const subSection = subRows
+    ? `\n## 附加子服务（menu-getRouters 改写目标）\n\n| Edge 对外端口 | 子服务内网地址 |\n|---|---|\n${subRows}\n`
+    : ''
+  return `# ${bureau || '未命名局'} 路由配置\n\n## 服务与地址\n\n| 对外端口 | 服务 | 内网地址 |\n|---|---|---|\n${rows}\n\n## 上游清单\n\n| 上游名 | 节点 | 权重 |\n|---|---|---|\n${ups}\n${subSection}\n${commonSection}\n## 路由清单（${routes.length} 条）\n\n说明：每条路由按交付文档惯例附带 \`log_process: {}\`；\`50001-config-js\` 按文档带 \`server_port\` 匹配；\`50001-main\` 的 body 规则为归一化后的 14 条（合并重复大小写变体）。\n\n${blocks}\n`
 }

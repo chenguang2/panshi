@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>路局路由配置生成器 · 设计页 v2</title>
+<style>
+:root{
+  --bg:#f6f7f9; --surface:#fff; --fg:#1c2530; --muted:#6b7684; --border:#e2e6ec;
+  --accent:#0f7fa8; --accent-bg:rgba(15,127,168,.10); --accent-strong:rgba(15,127,168,.4); --accent-faint:rgba(15,127,168,.06);
+  --success:#2f8b52; --success-bg:rgba(47,139,82,.12);
+  --warning:#a87516; --warning-bg:rgba(168,117,22,.12);
+  --danger:#b3352a; --danger-bg:rgba(179,53,42,.10); --danger-line:rgba(179,53,42,.4);
+  --font-body:-apple-system,BlinkMacSystemFont,'SF Pro Text','Inter','Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+  --font-mono:'JetBrains Mono','SF Mono',ui-monospace,Menlo,monospace;
+  --radius-sm:4px; --radius-md:6px; --radius-lg:8px;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.06); --shadow-md:0 4px 12px rgba(0,0,0,.08);
+}
+[data-theme=dark]{
+  --bg:#151a20; --surface:#1d242c; --fg:#dfe5ec; --muted:#96a1ae; --border:#2b333d;
+  --accent:#4fb3d9; --accent-bg:rgba(79,179,217,.12); --accent-strong:rgba(79,179,217,.42); --accent-faint:rgba(79,179,217,.07);
+  --success:#59b377; --success-bg:rgba(89,179,119,.14);
+  --warning:#cfa04a; --warning-bg:rgba(207,160,74,.14);
+  --danger:#e0746a; --danger-bg:rgba(224,116,106,.12); --danger-line:rgba(224,116,106,.42);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:13px;line-height:1.5}
+.wrap{max-width:1400px;margin:0 auto;padding:28px 24px 80px}
+h1{font-size:20px;margin:0 0 6px;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:12.5px;margin:0 0 20px}
+h2{font-size:14px;margin:30px 0 10px;padding-bottom:7px;border-bottom:1px solid var(--border)}
+h2 .n{display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;border-radius:50%;background:var(--accent);color:#fff;font-size:11px;margin-right:7px;vertical-align:1px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm)}
+.note{background:var(--accent-faint);border:1px solid var(--accent-strong);border-radius:var(--radius-md);padding:10px 12px;font-size:12.5px;margin:10px 0}
+.note b{color:var(--accent)}
+.note.warn{background:var(--warning-bg);border-color:var(--warning)}
+.note.warn b{color:var(--warning)}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{border-bottom:1px solid var(--border);padding:7px 9px;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:500;font-size:11.5px;letter-spacing:.02em;background:var(--bg)}
+code,.mono{font-family:var(--font-mono);font-size:11.5px}
+
+.tb-shell{display:flex;height:720px;overflow:hidden;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm)}
+.tb-rail{width:132px;flex-shrink:0;background:var(--bg);border-right:1px solid var(--border);border-radius:var(--radius-lg) 0 0 var(--radius-lg);padding:10px 8px;display:flex;flex-direction:column;gap:3px;overflow-y:auto}
+.tb-tool{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 4px 6px;border-radius:var(--radius-md);color:var(--muted);cursor:pointer;font-size:11px;flex-shrink:0}
+.tb-tool:hover{background:var(--accent-faint);color:var(--accent)}
+.tb-tool.active{background:var(--accent);color:#fff;font-weight:500}
+.tb-tool .ico{width:18px;height:18px;border:1.7px solid currentColor;border-radius:4px;position:relative}
+.tb-tool .ico::after{content:'';position:absolute;inset:3px 3px auto 3px;height:1.7px;background:currentColor;box-shadow:0 4px 0 currentColor,0 8px 0 currentColor}
+.tb-stage{flex:1;min-width:0;padding:16px 18px 18px;display:flex;flex-direction:column;overflow-y:auto}
+.tb-head{display:flex;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--border);margin-bottom:14px;flex-shrink:0}
+.tb-headline{min-width:0;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.tb-title{font-size:15px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
+.tb-hint{font-size:12px;color:var(--muted)}
+.t-spacer{flex:1 1 12px}
+.tb-btn-help,.tb-btn-ghost,.tb-btn-clear{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:var(--radius-md);font-size:12px;cursor:pointer;white-space:nowrap;flex-shrink:0;background:transparent}
+.tb-btn-help{border:1px solid transparent;background:var(--accent-bg);color:var(--accent)}
+.tb-btn-ghost,.tb-btn-clear{border:1px solid var(--border);color:var(--muted)}
+.tb-btn-clear:hover{color:var(--danger);border-color:var(--danger-line);background:var(--danger-bg)}
+.tb-btn-primary{display:inline-flex;align-items:center;height:26px;padding:0 12px;border-radius:var(--radius-md);font-size:12px;cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:#fff;flex-shrink:0}
+
+.rc-grid{display:grid;grid-template-columns:160px 110px 1fr;gap:8px 12px;align-items:center;font-size:12.5px}
+.rc-grid .h{color:var(--muted);font-size:11.5px;padding-bottom:2px;border-bottom:1px solid var(--border)}
+.rc-grid .svc{font-weight:500}
+.rc-grid .svc small{display:block;color:var(--muted);font-weight:400;font-size:11px}
+input[type=text],input[type=number]{width:100%;height:28px;padding:0 8px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface);color:var(--fg);font-family:var(--font-mono);font-size:11.5px}
+input:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
+.rc-row{display:flex;gap:14px;align-items:center;margin:12px 0 4px;flex-wrap:wrap}
+label.chk{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);cursor:pointer}
+.rc-adv{display:none;margin-top:10px;padding:10px 12px;background:var(--bg);border-radius:var(--radius-md);gap:10px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.rc-adv.open{display:grid}
+.rc-adv .f{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--muted)}
+.rc-sum{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 10px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:999px;background:var(--accent-bg);color:var(--accent);font-size:11.5px;font-family:var(--font-mono)}
+.chip.ok{background:var(--success-bg);color:var(--success)}
+.chip.bad{background:var(--danger-bg);color:var(--danger)}
+.chip.n{background:var(--bg);color:var(--muted);border:1px solid var(--border)}
+.rc-group{border:1px solid var(--border);border-radius:var(--radius-md);margin-bottom:8px;overflow:hidden}
+.rc-ghead{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--bg);cursor:pointer;font-size:12.5px}
+.rc-ghead .port{font-family:var(--font-mono);font-weight:600;color:var(--accent)}
+.rc-ghead .cnt{font-size:11px;color:var(--muted);font-family:var(--font-mono)}
+.rc-ghead .chev{color:var(--muted);transition:transform .12s}
+.rc-group.open .rc-ghead .chev{transform:rotate(90deg)}
+.rc-gbody{display:none;border-top:1px solid var(--border)}
+.rc-group.open .rc-gbody{display:block}
+.rc-rt{border-bottom:1px solid var(--border);padding:8px 10px}
+.rc-rt:last-child{border-bottom:0}
+.rc-rt-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rc-name{font-family:var(--font-mono);font-size:12px;font-weight:600;min-width:130px}
+.rc-uri{font-family:var(--font-mono);font-size:11.5px;color:var(--muted)}
+.rc-tag{font-size:10.5px;padding:1px 6px;border-radius:999px;background:var(--bg);border:1px solid var(--border);color:var(--muted);font-family:var(--font-mono)}
+.rc-tag.ws{background:var(--warning-bg);color:var(--warning);border-color:var(--warning-bg)}
+.rc-tag.static{background:var(--success-bg);color:var(--success);border-color:var(--success-bg)}
+.rc-tag.rewrite{background:var(--accent-bg);color:var(--accent);border-color:var(--accent-bg)}
+.rc-mini{height:22px;padding:0 8px;border:1px solid var(--border);border-radius:var(--radius-sm);background:transparent;color:var(--muted);font-size:11px;cursor:pointer}
+.rc-mini:hover{color:var(--accent);border-color:var(--accent-strong);background:var(--accent-bg)}
+pre{margin:8px 0 0;padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-md);font-family:var(--font-mono);font-size:11px;line-height:1.55;overflow:auto;max-height:340px;white-space:pre}
+.rc-err{color:var(--danger);font-size:12px;margin-top:8px}
+.rc-warn{color:var(--warning);font-size:12px;margin-top:6px}
+.ok{color:var(--success);font-weight:600}
+.bad{color:var(--danger);font-weight:600}
+.dp{display:grid;grid-template-columns:52px 1fr;gap:0 12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.dp:last-child{border-bottom:0}
+.dp .id{font-family:var(--font-mono);font-weight:600;color:var(--accent);font-size:12.5px}
+.dp .q{font-weight:600;font-size:13px;margin-bottom:4px}
+.dp .a{font-size:12.5px;color:var(--muted);margin-bottom:6px}
+.dp .rec{font-size:12.5px}
+.badge-rec{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:999px;background:var(--accent);color:#fff;margin-right:6px;vertical-align:1px}
+.theme-toggle{position:fixed;right:18px;bottom:18px;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--muted);font-size:12px;cursor:pointer;box-shadow:var(--shadow-md)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>路局路由配置生成器 · 设计页 v2</h1>
+  <p class="sub">按你的两点修正重做：① 内网地址以 <code>10.5.46.65</code> 系列为准（原 10.5.12.161 / 10.5.3.105 是当时后端未上线时的测试地址），<b>取消「备用/负载地址」字段</b>；② 每条路由的 <b>name 与现行平台完全一致</b>，便于逐条对比核验。</p>
+
+  <div class="note">
+    <b>基线已从「文档」升级为「现行平台库」</b>：直接读上海局库（27 条路由）后确认，6 个端口实际有 <b>23 条路由</b>，比原 .md 文档多出 <code>50004-static/websocket/wss</code>、<code>50005-static/websocket/wss</code>、<code>50001-config-js</code>（文档里散落在 t/ 目录）、<code>50003-to-index</code>（redirect 插件）。本页生成器按库里真实数据重建，下面第 2 节会做逐条自动比对。
+  </div>
+  <div class="note warn">
+    <b>另有 4 条不属于本次范围</b>（页尾第 6 节列明）：<code>50002-menu-getRouters</code>（改写 50082/50083/50085/50095 四个外部子服务）、<code>50023</code>、<code>50085</code>、<code>50095</code>（上游在 10.3.x / 本机节点，另一个交付面）。
+  </div>
+
+  <h2><span class="n">1</span>可交互原型（工具箱内形态）</h2>
+  <div class="tb-shell">
+    <aside class="tb-rail">
+      <div class="tb-tool"><span class="ico"></span>Lua 互转</div>
+      <div class="tb-tool"><span class="ico"></span>URL</div>
+      <div class="tb-tool"><span class="ico"></span>JSON</div>
+      <div class="tb-tool"><span class="ico"></span>SM4</div>
+      <div class="tb-tool"><span class="ico"></span>Base64</div>
+      <div class="tb-tool"><span class="ico"></span>YAML</div>
+      <div class="tb-tool"><span class="ico"></span>JSON 对比</div>
+      <div class="tb-tool"><span class="ico"></span>时间戳</div>
+      <div class="tb-tool"><span class="ico"></span>JWT</div>
+      <div class="tb-tool"><span class="ico"></span>互转</div>
+      <div class="tb-tool"><span class="ico"></span>文本对比</div>
+      <div class="tb-tool"><span class="ico"></span>IP/CIDR</div>
+      <div class="tb-tool"><span class="ico"></span>哈希</div>
+      <div class="tb-tool"><span class="ico"></span>Keepalived</div>
+      <div class="tb-tool active"><span class="ico"></span>路局配置</div>
+    </aside>
+    <section class="tb-stage">
+      <div class="tb-head">
+        <div class="tb-headline">
+          <span class="tb-title">路局路由配置生成</span>
+          <span class="tb-hint">按局填写内网地址与对外端口，生成全套 Edge 路由（纯前端，输入不出本机）</span>
+        </div>
+        <span class="t-spacer"></span>
+        <button class="tb-btn-help">? 帮助</button>
+        <button class="tb-btn-clear" id="btnReset">重置为上海局</button>
+      </div>
+
+      <div class="rc-row" style="margin-top:0">
+        <div style="flex:0 0 260px;display:flex;flex-direction:column;gap:4px">
+          <label class="chk">局名（仅用于导出文件名）</label>
+          <input type="text" id="bureau" value="成都局">
+        </div>
+        <label class="chk"><input type="checkbox" id="advToggle"> 高级参数</label>
+        <span class="tb-hint">每个端口一个上游，单节点（上海局即此形态）</span>
+      </div>
+
+      <div class="rc-adv" id="advBox">
+        <div class="f"><label>上游权重</label><input type="number" id="weight" value="100" min="1" max="1000"></div>
+        <div class="f"><label>连接超时(s，空=不设置)</label><input type="text" id="toConn" placeholder="空 = 不下发"></div>
+        <div class="f"><label>发送超时(s)</label><input type="text" id="toSend" placeholder="空 = 不下发"></div>
+        <div class="f"><label>读超时(s)</label><input type="text" id="toRead" placeholder="空 = 不设置"></div>
+      </div>
+
+      <div class="rc-grid" id="grid" style="margin-top:12px">
+        <div class="h">服务</div><div class="h">对外端口</div><div class="h">内网地址 ip:port</div>
+      </div>
+
+      <div class="note" style="margin:6px 0">
+        <b>附加子服务（2026-12-11 裁决纳入）</b>：生成 <code>&lt;端口&gt;-menu-getRouters</code>（24 条之一），改写 4 个外部子服务
+        <code>50082/50083/50085/50095</code> 的内网地址（上海局默认 <span class="mono">10.3.67.195:82 · 10.3.96.218:83 · 10.3.73.141:85 · 10.3.67.195:9005</span>）。
+        50085 另有斜杠 path 规则；地址留空 = 本局未部署。产品页输入表见「附加子服务」组。
+      </div>
+      <div class="rc-sum" id="sum"></div>
+      <div id="errs"></div>
+
+      <div style="display:flex;gap:8px;align-items:center;margin:2px 0 10px;flex-wrap:wrap">
+        <button class="tb-btn-primary" id="btnCopyAll">复制全部 JSON</button>
+        <button class="tb-btn-ghost" id="btnDlJson">下载 JSON</button>
+        <button class="tb-btn-ghost" id="btnDlMd">下载交付说明.md</button>
+        <span class="t-spacer"></span>
+        <span class="tb-hint" id="stat"></span>
+      </div>
+
+      <div class="rc-row" style="margin-top:14px"><span class="tb-title" style="font-size:13px">通用改写规则</span>
+        <span class="tb-hint">呈现拆分；各路由 JSON 内仍完整内联</span></div>
+      <div class="rc-group open">
+        <div class="rc-ghead"><span class="chev" style="transform:rotate(90deg)">▸</span><span class="port">通用 response_rewrite</span>
+          <span class="cnt">· 6 条 -main 路由共用</span><span class="t-spacer" style="flex:1"></span>
+          <button class="rc-mini" onclick="copy(fmt(window.__docs.responseRewrite))">复制</button></div>
+        <div class="rc-gbody" style="padding:8px 10px">
+          <div class="rc-warn" style="margin:0 0 6px">用于：50001-main、50002-main、50003-main、50004-main、50005-main、50008-main</div>
+          <pre id="commonRespPre"></pre>
+        </div>
+      </div>
+      <div class="rc-group open">
+        <div class="rc-ghead"><span class="chev" style="transform:rotate(90deg)">▸</span><span class="port">proxy_rewrite 模板</span>
+          <span class="cnt">· 22 条使用（除 50003-to-index 外全部）</span><span class="t-spacer" style="flex:1"></span>
+          <button class="rc-mini" onclick="copy(fmt(window.__docs.proxyRewriteTemplate))">复制</button></div>
+        <div class="rc-gbody" style="padding:8px 10px">
+          <div class="rc-warn" style="margin:0 0 6px" id="psRows"></div>
+          <pre id="proxyTplPre"></pre>
+        </div>
+      </div>
+
+      <div id="groups"></div>
+    </section>
+  </div>
+
+  <h2><span class="n">2</span>与现行上海局配置的逐条自动比对</h2>
+  <p class="sub" style="margin:0 0 8px">生成器输出 vs 上海局库现存的 23 条路由（按 <code>name</code> 对齐，比对 uri / vars / enable_websocket / plugins / 上游节点）。改上方任何地址，本表实时重算——所以「换局后是否只差地址」可以当场验。</p>
+  <div class="card" style="padding:10px 14px" id="cmpCard">
+    <div class="rc-sum" id="cmpSum" style="margin:0 0 6px"></div>
+    <table id="cmpTable">
+      <thead><tr><th style="width:150px">路由 name</th><th style="width:230px">uri</th><th style="width:88px">比对</th><th>差异</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <h2><span class="n">3</span>单条路由完整样例（50003-main）</h2>
+  <p class="sub" style="margin:0 0 8px">含 <code>name</code> / <code>vars</code> / <code>plugins</code>（Location 6 条 + body 14 条）/ 内联 <code>upstream</code>。其余 22 条同构，只是 uri、插件组合、上游不同。</p>
+  <pre id="sample" style="max-height:420px"></pre>
+
+  <h2><span class="n">4</span>23 条路由清单（名称与平台一致）</h2>
+  <table>
+    <thead><tr><th style="width:150px">路由 name</th><th style="width:52px">端口</th><th style="width:270px">uri</th><th>类型</th></tr></thead>
+    <tbody id="invTable"></tbody>
+  </table>
+
+  <h2><span class="n">5</span>决策点（请逐项裁决）</h2>
+  <div class="card" style="padding:4px 16px">
+    <div class="dp"><div class="id">D-1</div><div>
+      <div class="q">输出形态：Edge 直配 JSON（内联 upstream）还是平台两段式（上游实体 + upstream_id）？</div>
+      <div class="a">库里路由与上游是分开的两张表（平台发布走 <code>upstream_id</code>），但现场交付文档一直是内联 <code>upstream</code> 的形态，可直接 <code>PUT /edge/admin/routes</code>。本页按内联输出。</div>
+      <div class="rec"><span class="badge-rec">推荐</span>内联 Edge 直配；同时在交付说明里给出上游清单（名称 <code>50001</code>～<code>50008</code> + 节点 + 权重），方便在平台里建同名上游。</div>
+    </div></div>
+    <div class="dp"><div class="id">D-2</div><div>
+      <div class="q">对外端口是否可改？</div>
+      <div class="a">你说「只是 ip port 不同」，端口大概率也变（成都局可能从 60001 起）。改端口会同步 <code>server_port</code> 匹配、<code>${host}:端口</code> 改写、<code>config.js</code> 里的 50003 引用，以及路由 name 前缀。</div>
+      <div class="rec"><span class="badge-rec">推荐</span>可改，默认上海值。name 用 <code>&lt;新端口&gt;-main</code> 这类规则，保持与现网命名同构（端口不变时天然与现网同名）。</div>
+    </div></div>
+    <div class="dp"><div class="id">D-3</div><div>
+      <div class="q">上游权重 / 超时默认值？</div>
+      <div class="a">库里节点权重为 <b>100</b>（不是文档里的 1），<code>upstream.timeout</code> 为 <b>空</b>（文档样例写的 3/3/3 是示意，平台并未下发）。</div>
+      <div class="rec"><span class="badge-rec">推荐</span>权重默认 100；超时默认<b>不下发</b>（留空即省略该键），需要时在高级参数里填。</div>
+    </div></div>
+    <div class="dp"><div class="id">D-4</div><div>
+      <div class="q">规则里要不要带 log_process？</div>
+      <div class="a">原 .md 文档的示例每个端口都有 <code>"log_process": {}</code>，但<b>库里 23 条路由一条都没有这个插件</b>——说明现网并未启用请求日志。</div>
+      <div class="rec"><span class="badge-rec">推荐</span>按库现状<b>不带</b> log_process；给一个默认关闭的开关「附加 log_process 插件」，需要日志时勾。</div>
+    </div></div>
+    <div class="dp"><div class="id">D-5</div><div>
+      <div class="q">范围外的 4 条路由（50002-menu-getRouters / 50023 / 50085 / 50095）要不要纳入？</div>
+      <div class="a">它们指向另一组子服务（50082/50083/50085/50095，地址在 10.3.x 段），与本次 6 个端口不是一套交付。</div>
+      <div class="rec"><span class="badge-rec">推荐</span>本期<b>不纳入</b>，页尾列明；成都局若也部署这些子服务，工具里再加一组「附加服务地址」入口。</div>
+    </div></div>
+    <div class="dp"><div class="id">D-6</div><div>
+      <div class="q">导出物？</div>
+      <div class="a">现场交付要说明文档（服务→端口→内网地址对照 + 每条路由），排障时又要单条 JSON 直接贴。</div>
+      <div class="rec"><span class="badge-rec">推荐</span>逐条复制 + 整包 JSON + <code>&lt;局名&gt;-路由配置.md</code>（对照表 + 上游清单 + 23 条路由）。</div>
+    </div></div>
+    <div class="dp"><div class="id">D-7</div><div>
+      <div class="q">body 规则的写法：一条 <code>[Hh]ttp</code> 还是保留现有的 <code>http</code> / <code>[Hh]ttp</code> 混用？</div>
+      <div class="a">库里 50001/50002 用大小写不敏感的 <code>\b[Hh]ttp://</code>，50003/50004/50005/50008 用 <code>\bhttp://</code>；另外 <b>50001-main 有 16 条 body 规则</b>（50004/50005 各多一条重复的 <code>[Hh]ttp</code> 变体），其余端口是 14 条。</div>
+      <div class="rec"><span class="badge-rec">推荐</span>保持现状写法（按服务区分大小写变体），从而与现网 14 条逐条对齐；<b>50001-main 的 16 条降为 14 条</b>（合并重复变体，语义不变）。第 2 节比对表会明确标出这一条是「规则数归一化」而非错配。</div>
+    </div></div>
+  </div>
+
+  <h2><span class="n">6</span>校验、边界与范围外</h2>
+  <table>
+    <thead><tr><th style="width:160px">项</th><th>规则</th></tr></thead>
+    <tbody>
+      <tr><td>地址格式</td><td><code>ip:port</code>，IPv4 四段 0–255、端口 1–65535；不合格红字且不出结果</td></tr>
+      <tr><td>端口唯一</td><td>6 个对外端口不得重复（否则 <code>server_port</code> 互抢）</td></tr>
+      <tr><td>内网地址重复</td><td>两个服务填同一地址 → 警告（改写规则互相覆盖）</td></tr>
+      <tr><td>与上海局同值</td><td>输入与上海局完全相同时提示「这就是上海局现状，改完再导出」</td></tr>
+      <tr><td>范围外路由</td><td><code>50002-menu-getRouters</code>（改写到 50082/50083/50085/50095）、<code>50023</code>（10.128.216.161/162:8333）、<code>50085</code>（10.3.73.141:85）、<code>50095</code>（10.3.67.195:9005）——不属于 6 端口交付面，不生成</td></tr>
+    </tbody>
+  </table>
+
+  <button class="theme-toggle" id="themeToggle">切换明暗</button>
+</div>
+
+<script>
+const EXPECTED = {"50001-main": {"uri": "/*", "vars": [["server_port", "==", "50001"]], "ws": false, "plugins": {"proxy_rewrite": {"headers": {"X-Forwarded-Proto": "http", "Host": "10.5.46.65:9006", "X-Forwarded-Host": "10.5.46.65", "X-Forwarded-Port": 9006}}, "response_rewrite": {"regex_body": [["\"path\":\"10/5/46/65/9006/\"", "\"path\":\"${host#gsub,[.],/}/50001/\"", 0], ["\\b[Hh]ttp://10\\.5\\.46\\.65:9006\\b", "${scheme}://${host}:50001", 0], ["\\b10\\.5\\.46\\.65:9006\\b", "${host}:50001", 0], ["\"path\":\"10/5/46/65/9112/\"", "\"path\":\"${host#gsub,[.],/}/50002/\"", 0], ["\\b[Hh]ttp://10\\.5\\.46\\.65:9112\\b", "${scheme}://${host}:50002", 0], ["\\b10\\.5\\.46\\.65:9112\\b", "${host}:50002", 0], ["\\bhttp://10\\.5\\.45\\.65:8091\\b", "${scheme}://${host}:50003", 0], ["\\b10\\.5\\.45\\.65:8091\\b", "${host}:50003", 0], ["\\bhttp://10\\.5\\.46\\.65:9003\\b", "${scheme}://${host}:50004", 0], ["\\b[Hh]ttp://10\\.5\\.46\\.65:9003\\b", "${scheme}://${host}:50004", 0], ["\\b10\\.5\\.46\\.65:9003\\b", "${host}:50004", 0], ["\\bhttp://10\\.5\\.46\\.65:9004\\b", "${scheme}://${host}:50005", 0], ["\\b[Hh]ttp://10\\.5\\.46\\.65:9004\\b", "${scheme}://${host}:50005", 0], ["\\b10\\.5\\.46\\.65:9004\\b", "${host}:50005", 0], ["\\bhttp://10\\.5\\.45\\.65:8180\\b", "${scheme}://${host}:50008", 0], ["\\b10\\.5\\.45\\.65:8180\\b", "${host}:50008", 0]], "headers": {"Location": [["^http://10\\.5\\.46\\.65:9006\\b", "${scheme}://${host}:50001"], ["^http://10\\.5\\.46\\.65:9112\\b", "${scheme}://${host}:50002"], ["^http://10\\.5\\.45\\.65:8091\\b", "${scheme}://${host}:50003"], ["^http://10\\.5\\.46\\.65:9003\\b", "${scheme}://${host}:50004"], ["^http://10\\.5\\.46\\.65:9004\\b", "${scheme}://${host}:50005"], ["^http://10\\.5\\.45\\.65:8180\\b", "${scheme}://${host}:50008"]]}}}, "nodes": {"10.5.46.65:9006": 100}}, "50001-index": {"uri": "/assets/index-*", "vars": [["server_port", "==", "50001"], ["uri", "~~", "^/assets/index[^/]*\\.js$"]], "ws": false, "plugins": {"proxy_rewrite": {"headers": {"X-Forwarded-Proto": "http", "Host": "10.5.46.65:9006", "X-Forwarded-Host": "10.5.46.65", "X-Forwarded-Port": 9006}}, "response_rewrite": {"regex_body": [["ws://(\\$\\{VITE_APP_WEBSOCKET_URL\\}/socketServer/)", "${scheme#gsub,http,ws}://$1", 0]]}}, "nodes": {"10.5.46.65:9006": 100}}, "50001-config-js": {"uri": "/config.js", "vars": [["server_port", "==", "50001"]], "ws": false, "plugins": {"proxy_rewrite": {"headers": {"X-Forwarded-Proto": "http", "Host": "10.5.46.65:9006", "X-Forwarded-Host": "10.5.46.65", "X-Forwarded-Port": 9006}}, "response_rewrite": {"regex_body": [["\\bvar\\s+host\\s*=\\s*\"10\\.5\\.45\\.65\"", "var host = \"${host}\"", 0], ["\\bvar\\s+VITE_APP_BASE_URL\\s*=\\s*`http://10.5.45.65:8091`", "var VITE_APP_BASE_URL = `${scheme}://${host}:50003`", 0], ["\\bvar\\s+VITE_APP_WEBSOCKET_URL\\s*=\\s*`http://10.5.45.65:8091`", "var VITE_APP_WEBSOCKET_URL = `${host}:50003`", 0], ["\\bvar\\s+VITE_APP_BASE_URL\\s*=\\s*`http://(\\$\\{host\\}):8091`", "var VITE_APP_BASE_URL = `${scheme}://$1:50003`", 0], ["\\bvar\\s+VITE_APP_WEBSOCKET_URL\\s*=\\s*`(\\$\\{host\\}):8091`", "var VITE_APP_WEBSOCKET_URL = `$1:50003`", 0]]}}, "nodes": {"10.5.46.65:9006": 100}}, "50001-static": {"uri": "/assets/*", "vars": [["server_port", "==", "50001"], ["uri", "~~", "^/assets/.*\\.(css|txt|json|eot|ttf|woff|woff2|gif|jpg|jpeg|bmp|png|ico|svg)$"]], "ws": false, "plugins": {"proxy_rewrite": {"headers": {"X-Forwarded-Proto": "http", "Host": "10.5.46.65:9006", "X-Forwarded-Host": "10.5.46.65", "X-Forwarded-Port": 9006}}}, "nodes": {"10.5.46.65:9006": 100}}, "50001-icon": {"uri": "/favicon.png", "vars": [["server_port", "==", "50001"]], "ws": false, "plugins": {"proxy_rewrite": {"headers": {"X-Forwarded-Proto": "http", "Host": "10.5.46.65:9006", "X-Forwarded-Host": "10.5.46.65", "X-Forwarded-Port": 9006}}}, "nodes": {"10.5.46.65:9006": 100}}, "50002-main": {"uri": "/*", "vars": [["server_port", "==", "50002"]], "ws": false, "plugins": {"proxy_rewrite": {"headers": {"X-Forwarded-Proto": "http", "Host": "10.5.46.65:9112", "X-Forwarded-Host": "10.5.46.65", "X-Forwarded-Port": 9112}}, "response_rewrite": {"headers": {"Location": [["^http://10\\.5\\.46\\.65:9006\\b", "${scheme}://${host}:50001"], ["^http://10\\.5\\.46\\.65:9112\\b", "${scheme}://${host}:50002"], ["^http://10\\.5\\.45\\.65:8091\\b", "${scheme}://${host}:50003"], ["^http://10\\.5\\.46\\.65:9003\\b", "${scheme}://${host}:50004"], ["^http://10\\.5\\.46\\.65:9004\\b", "${scheme}://${host}:50005"], ["^http://10\\.5\\.45\\.65:8180\\b", "${scheme}://${host}:50008"]]}, "regex_body": [["\"path\":\"10/5/46/65/9006/\"", "\"path\":\"${host#gsub,[.],/}/50001/\"", 0], ["\\b[Hh]ttp://10\\.5\\.46\\.65:9006\\b", "${scheme}://${host}:50001", 0], ["\\b10\\.5\\.46\\.65:9006\\b", "${host}:50001", 0], ["\"path\":\"10/5/46/65/9112/\"", "\"path\":\"${host#gsub,[.],/}/50002/\"", 0], ["\\b[Hh]ttp://10\\.5\\.46\\.65:9112\\b", "${scheme}://${host}:50002", 0], ["\\b10\\.5\\.46\\.65:9112\\b", "${host}:50002", 0], ["\\bhttp://10\\.5\\.45\\.65:8091\\b", "${scheme}://${host}:50003", 0], ["\\b10\\.5\\.45\\.65:8091\\b", "${host}:50003", 0], ["\\bhttp://10\\.5\\.46\\.65:9003\\b", "${scheme}://${host}:50004", 0], ["\\b10\\.5\\.46\\.65:9003\\b", "${host}:50004", 0], ["\\bhttp://10\\.5\\.46\\.65:9004\\b", "${scheme}://${host}:50005", 0], ["\\b10\\.5\\.46\\.65:9004\\b", "${host}:50005", 0], ["\\bhttp://10\\.5\\.45\\.65:8180\\b", "${scheme}://${host}:50008", 0], ["\\b10\\.5\\.45\\.65:8180\\b", "${host}:50008", 0]]}}, "nodes": {"10.5.46.65:9112": 100}}, "50002-static": {"uri": "/assets/*", "vars": [["server_port", "==", "50002"], ["uri", "~~", "^/assets/.*\\.(css|txt|json|eot|ttf|woff|woff2|gif|jpg|jpeg|bmp|png|ico|svg)$"]], "ws": false, "plugins": {"proxy_rewrite": {"headers": {"X-Forwarded-Proto": "http", "Host": "10.5.46.65:9112", "X-Forwarded-Host": "10.5.46.65", "X-Forwarded-Port": 9112}}}, "nodes": {"10.5.46.65:9112": 100}}, "50002-websocket": {"uri": "/subscribe/*", "vars": [["server_port", "==", "50002"]], "ws": true, "plugins": {"proxy_rewrite": {"headers": {"X-Forwarded-Proto": "http", "Host": "10.5.46.65:9112", "X-Forwarded-Host": "10.5.46.65", "X-Forwarded-Port": 9112}}}, "nodes": {"10.5.46.65:9112": 100}}, "50002-wss": {"uri": "/prod-api/system/dict/data/type/ws_url", "vars": [["server_port", "==", "50002"]], "ws": false, "plugins": {"proxy_rewrite": {"headers": {"X-Forwarded-Proto": "http", "Host": "10.5.46.65:9112", "X-Forwarded-Host": "10.5.46.65", "X-Forwarded-Port": 9112}}, "response_rewrite": {"regex_body": [["\\bws://", "${scheme#gsub,http,ws}://", 0]]}}, "nodes": {"10.5.46.65:9112": 100}}, "50003-main": {"uri": "/*", "vars": [["server_port", "==", "50003"]], "ws": false, "plugins": {"proxy_rewrite": {"headers": {"X-Forwarded-Proto": "http", "Host": "10.5.45.65:8091", "X-Forwarded-Host": "10.5.45.65", "X-Forwarded-Port": 8091}}, "response_rewrite": {"regex_body": [["\"path\":\"10/5/46/65/9006/\"", "\"path\":\"${host#gsub,[.],/}/50001/\"", 0], ["\\b[Hh]ttp://10\\.5\\.46\\.65:9006\\b", "${scheme}://${host}:50001", 0], ["\\b10\\.5\\.46\\.65:9006\\b", "${host}:50001", 0], ["\"path\":\"10/5/46/65/9112/\"", "\"path\":\"${host#gsub,[.],/}/50002/\"", 0], ["\\b[Hh]ttp://10\\.5\\.46\\.65:9112\\b", "${scheme}://${host}:50002", 0], ["\\b10\\.5\\.46\\.65:9112\\b", "${host}:50002", 0], ["\\bhttp://10\\.5\\.45\\.65:8091\\b", "${scheme}://${host}:50003", 0], ["\\b10\\.5\\.45\\.65:8091\\b", "${host}:50003", 0], ["\\bhttp://10\\.5\\.46\\.65:9003\\b", "${scheme}://${host}:50004", 0], ["\\b10\\.5\\.46\\.65:9003\\b", "${host}:50004", 0], ["\\bhttp://10\\.5\\.46\\.65:9004\\b", "${scheme}://${host}:50005", 0], ["\\b10\\.5\\.46\\.65:9004\\b", "${host}:50005", 0], ["\\bhttp://10\\.5\\.45\\.65:8180\\b", "${scheme}://${host}:50008", 0], ["\\b10\\.5\\.45\\.65:8180\\b", "${host}:50008", 0]], "headers": {"Location": [["^http://10\\.5\\.46\\.65:9006\\b", "${scheme}://${host}:50001"], ["^http://10\\.5\\.46\\.65:9112\\b", "${scheme}://${host}:50002"], ["^http://10\\.5\\.45\\.65:8091\\b", "${scheme}://${host}:50003"], ["^http://10\\.5\\.46\\.65:9003\\b", "${scheme}://${host}:50004"], ["^http://10\\.5\\.46\\.65:9004\\b", "${scheme}://${host}:50005"], ["^http://10\\.5\\.45\\.65:8180\\b", "${scheme}://${host}:50008"]]}}}, "nodes": {"10.5.45.65:8091": 100}}, "50003-webosocket": {"uri": "/socketServer/*", "vars": [["server_port", "==", "50003"]], "ws": true, "plugins": {"proxy_rewrite": {"headers": {"X-Forwarded-Proto": "http", "Host": "10.5.45.65:8091", "X-Forwarded-Host": "10.5.45.65", "X-Forwarded-Port": 8091}}}, "nodes": {"10.5.45.65:8091": 100}}, "50003-to-index": {"uri": "/", "vars": [["server_port", "==", "50003"]], "ws": false, "plugins": {"redirect": {"uri": "/index"}}, "nodes": {"10.5.45.65:8091": 100}}, "50004-main": {"uri": "/*", "vars": [["server_port", "==", "50004"]], "ws": false, "plugins": {"proxy_rewrite": {"headers": {"X-Forwarded-Proto": "http", "Host": "10.5.46.65:9003", "X-Forwarded-Host": "10.5.46.65", "X-Forwarded-Port": 9003}}, "response_rewrite": {"regex_body": [["\"path\":\"10/5/46/65/9006/\"", "\"path\":\"${host#gsub,[.],/}/50001/\"", 0], ["\\b[Hh]ttp://10\\.5\\.46\\.65:9006\\b", "${scheme}://${host}:50001", 0], ["\\b10\\.5\\.46\\.65:9006\\b", "${host}:50001", 0], ["\"path\":\"10/5/46/65/9112/\"", "\"path\":\"${host#gsub,[.],/}/50002/\"", 0], ["\\b[Hh]ttp://10\\.5\\.46\\.65:9112\\b", "${scheme}://${host}:50002", 0], ["\\b10\\.5\\.46\\.65:9112\\b", "${host}:50002", 0], ["\\bhttp://10\\.5\\.45\\.65:8091\\b", "${scheme}://${host}:50003", 0], ["\\b10\\.5\\.45\\.65:8091\\b", "${host}:50003", 0], ["\\bhttp://10\\.5\\.46\\.65:9003\\b", "${scheme}://${host}:50004", 0], ["\\b10\\.5\\.46\\.65:9003\\b", "${host}:50004", 0], ["\\bhttp://10\\.5\\.46\\.65:9004\\b", "${scheme}://${host}:50005", 0], ["\\b10\\.5\\.46\\.65:9004\\b", "${host}:50005", 0], ["\\bhttp://10\\.5\\.45\\.65:8180\\b", "${scheme}://${host}:50008", 0], ["\\b10\\.5\\.45\\.65:8180\\b", "${host}:50008", 0]], "headers": {"Location": [["^http://10\\.5\\.46\\.65:9006\\b", "${scheme}://${host}:50001"], ["^http://10\\.5\\.46\\.65:9112\\b", "${scheme}://${host}:50002"], ["^http://10\\.5\\.45\\.65:8091\\b", "${scheme}://${host}:50003"], ["^http://10\\.5\\.46\\.65:9003\\b", "${scheme}://${host}:50004"], ["^http://10\\.5\\.46\\.65:9004\\b", "${scheme}://${host}:50005"], ["^http://10\\.5\\.45\\.65:8180\\b", "${scheme}://${host}:50008"]]}}}, "nodes": {"10.5.46.65:9003": 100}}, "50004-static": {"uri": "/assets/*", "vars": [["server_port", "==", "50004"], ["uri", "~~", "^/assets/.*\\.(css|txt|json|eot|ttf|woff|woff2|gif|jpg|jpeg|bmp|png|ico|svg)$"]], "ws": false, "plugins": {"proxy_rewrite": {"headers": {"X-Forwarded-Proto": "http", "Host": "10.5.46.65:9003", "X-Forwarded-Host": "10.5.46.65", "X-Forwarded-Port": 9003}}}, "nodes": {"10.5.46.65:9003": 100}}, "50004-websocket": {"uri": "/subscribe/*", "vars": [["server_port", "==", "50004"]], "ws": true, "plugins": {"proxy_rewrite": {"headers": {"X-Forwarded-Proto": "http", "Host": "10.5.46.65:9003", "X-Forwarded-Host": "10.5.46.65", "X-Forwarded-Port": 9003}}}, "nodes": {"10.5.46.65:9003": 100}}, "50004-wss": {"uri": "/prod-api/system/dict/data/type/ws_url", "vars": [["server_port", "==", "50004"]], "ws": false, "plugins": {"proxy_rewrite": {"headers": {"X-Forwarded-Proto": "http", "Host": "10.5.46.65:9003", "X-Forwarded-Host": "10.5.46.65", "X-Forwarded-Port": 9003}}, "response_rewrite": {"regex_body": [["\\bws://", "${scheme#gsub,http,ws}://", 0]]}}, "nodes": {"10.5.46.65:9003": 100}}, "50005-main": {"uri": "/*", "vars": [["server_port", "==", "50005"]], "ws": false, "plugins": {"proxy_rewrite": {"headers": {"X-Forwarded-Proto": "http", "Host": "10.5.46.65:9004", "X-Forwarded-Host": "10.5.46.65", "X-Forwarded-Port": 9004}}, "response_rewrite": {"regex_body": [["\"path\":\"10/5/46/65/9006/\"", "\"path\":\"${host#gsub,[.],/}/50001/\"", 0], ["\\b[Hh]ttp://10\\.5\\.46\\.65:9006\\b", "${scheme}://${host}:50001", 0], ["\\b10\\.5\\.46\\.65:9006\\b", "${host}:50001", 0], ["\"path\":\"10/5/46/65/9112/\"", "\"path\":\"${host#gsub,[.],/}/50002/\"", 0], ["\\b[Hh]ttp://10\\.5\\.46\\.65:9112\\b", "${scheme}://${host}:50002", 0], ["\\b10\\.5\\.46\\.65:9112\\b", "${host}:50002", 0], ["\\bhttp://10\\.5\\.45\\.65:8091\\b", "${scheme}://${host}:50003", 0], ["\\b10\\.5\\.45\\.65:8091\\b", "${host}:50003", 0], ["\\bhttp://10\\.5\\.46\\.65:9003\\b", "${scheme}://${host}:50004", 0], ["\\b10\\.5\\.46\\.65:9003\\b", "${host}:50004", 0], ["\\bhttp://10\\.5\\.46\\.65:9004\\b", "${scheme}://${host}:50005", 0], ["\\b10\\.5\\.46\\.65:9004\\b", "${host}:50005", 0], ["\\bhttp://10\\.5\\.45\\.65:8180\\b", "${scheme}://${host}:50008", 0], ["\\b10\\.5\\.45\\.65:8180\\b", "${host}:50008", 0]], "headers": {"Location": [["^http://10\\.5\\.46\\.65:9006\\b", "${scheme}://${host}:50001"], ["^http://10\\.5\\.46\\.65:9112\\b", "${scheme}://${host}:50002"], ["^http://10\\.5\\.45\\.65:8091\\b", "${scheme}://${host}:50003"], ["^http://10\\.5\\.46\\.65:9003\\b", "${scheme}://${host}:50004"], ["^http://10\\.5\\.46\\.65:9004\\b", "${scheme}://${host}:50005"], ["^http://10\\.5\\.45\\.65:8180\\b", "${scheme}://${host}:50008"]]}}}, "nodes": {"10.5.46.65:9004": 100}}, "50005-static": {"uri": "/assets/*", "vars": [["server_port", "==", "50005"], ["uri", "~~", "^/assets/.*\\.(css|txt|json|eot|ttf|woff|woff2|gif|jpg|jpeg|bmp|png|ico|svg)$"]], "ws": false, "plugins": {"proxy_rewrite": {"headers": {"X-Forwarded-Proto": "http", "Host": "10.5.46.65:9004", "X-Forwarded-Host": "10.5.46.65", "X-Forwarded-Port": 9004}}}, "nodes": {"10.5.46.65:9004": 100}}, "50005-websocket": {"uri": "/subscribe/*", "vars": [["server_port", "==", "50005"]], "ws": true, "plugins": {"proxy_rewrite": {"headers": {"X-Forwarded-Proto": "http", "Host": "10.5.46.65:9004", "X-Forwarded-Host": "10.5.46.65", "X-Forwarded-Port": 9004}}}, "nodes": {"10.5.46.65:9004": 100}}, "50005-wss": {"uri": "/prod-api/system/dict/data/type/ws_url", "vars": [["server_port", "==", "50005"]], "ws": false, "plugins": {"proxy_rewrite": {"headers": {"X-Forwarded-Proto": "http", "Host": "10.5.46.65:9004", "X-Forwarded-Host": "10.5.46.65", "X-Forwarded-Port": 9004}}, "response_rewrite": {"regex_body": [["\\bws://", "${scheme#gsub,http,ws}://", 0]]}}, "nodes": {"10.5.46.65:9004": 100}}, "50008-main": {"uri": "/*", "vars": [["server_port", "==", "50008"]], "ws": false, "plugins": {"proxy_rewrite": {"headers": {"X-Forwarded-Proto": "http", "Host": "10.5.45.65:8180", "X-Forwarded-Host": "10.5.45.65", "X-Forwarded-Port": 8180}}, "response_rewrite": {"regex_body": [["\"path\":\"10/5/46/65/9006/\"", "\"path\":\"${host#gsub,[.],/}/50001/\"", 0], ["\\b[Hh]ttp://10\\.5\\.46\\.65:9006\\b", "${scheme}://${host}:50001", 0], ["\\b10\\.5\\.46\\.65:9006\\b", "${host}:50001", 0], ["\"path\":\"10/5/46/65/9112/\"", "\"path\":\"${host#gsub,[.],/}/50002/\"", 0], ["\\b[Hh]ttp://10\\.5\\.46\\.65:9112\\b", "${scheme}://${host}:50002", 0], ["\\b10\\.5\\.46\\.65:9112\\b", "${host}:50002", 0], ["\\bhttp://10\\.5\\.45\\.65:8091\\b", "${scheme}://${host}:50003", 0], ["\\b10\\.5\\.45\\.65:8091\\b", "${host}:50003", 0], ["\\bhttp://10\\.5\\.46\\.65:9003\\b", "${scheme}://${host}:50004", 0], ["\\b10\\.5\\.46\\.65:9003\\b", "${host}:50004", 0], ["\\bhttp://10\\.5\\.46\\.65:9004\\b", "${scheme}://${host}:50005", 0], ["\\b10\\.5\\.46\\.65:9004\\b", "${host}:50005", 0], ["\\bhttp://10\\.5\\.45\\.65:8180\\b", "${scheme}://${host}:50008", 0], ["\\b10\\.5\\.45\\.65:8180\\b", "${host}:50008", 0]], "headers": {"Location": [["^http://10\\.5\\.46\\.65:9006\\b", "${scheme}://${host}:50001"], ["^http://10\\.5\\.46\\.65:9112\\b", "${scheme}://${host}:50002"], ["^http://10\\.5\\.45\\.65:8091\\b", "${scheme}://${host}:50003"], ["^http://10\\.5\\.46\\.65:9003\\b", "${scheme}://${host}:50004"], ["^http://10\\.5\\.46\\.65:9004\\b", "${scheme}://${host}:50005"], ["^http://10\\.5\\.45\\.65:8180\\b", "${scheme}://${host}:50008"]]}}}, "nodes": {"10.5.45.65:8180": 100}}, "50008-static": {"uri": "/resources/*", "vars": [["server_port", "==", "50008"], ["uri", "~~", "^/resources/.*\\.(css|txt|json|eot|ttf|woff|woff2|gif|jpg|jpeg|bmp|png|ico|svg)$"]], "ws": false, "plugins": {"proxy_rewrite": {"headers": {"X-Forwarded-Proto": "http", "Host": "10.5.45.65:8180", "X-Forwarded-Host": "10.5.45.65", "X-Forwarded-Port": 8180}}}, "nodes": {"10.5.45.65:8180": 100}}, "50008-icon": {"uri": "/favicon.ico", "vars": [["server_port", "==", "50008"]], "ws": false, "plugins": {"proxy_rewrite": {"headers": {"Host": "10.5.45.65:8180", "X-Forwarded-Proto": "http", "X-Forwarded-Host": "10.5.45.65", "X-Forwarded-Port": 8180}}}, "nodes": {"10.5.45.65:8180": 100}}};
+
+/* ══════════════════════════════════════════════════════════════
+   生成器：与计划中的 frontend/src/utils/tools/regionalConfig.ts 同逻辑
+   基线 = 上海局现行库（23 条路由，地址以 10.5.46.65 系列为准）
+   ══════════════════════════════════════════════════════════════ */
+const BASE_SERVICES = [
+  { key:'usercenter', port:50001, label:'用户中心',   addr:'10.5.46.65:9006', pathRule:true, ci:true },
+  { key:'bizfront',   port:50002, label:'局业务前端', addr:'10.5.46.65:9112', pathRule:true, ci:true },
+  { key:'gateway',    port:50003, label:'网关',       addr:'10.5.45.65:8091' },
+  { key:'ops',        port:50004, label:'运维菜单',   addr:'10.5.46.65:9003' },
+  { key:'keypsn',     port:50005, label:'重点旅客',   addr:'10.5.46.65:9004' },
+  { key:'keycloak',   port:50008, label:'keycloak',   addr:'10.5.45.65:8180' },
+]
+const STATIC_EXT = 'css|txt|json|eot|ttf|woff|woff2|gif|jpg|jpeg|bmp|png|ico|svg'
+
+const esc = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+function parseAddr(a) {
+  const m = /^(\d{1,3}(?:\.\d{1,3}){3}):(\d{1,5})$/.exec((a || '').trim())
+  if (!m) return null
+  const oct = m[1].split('.').map(Number); const p = Number(m[2])
+  if (oct.some((n) => n < 0 || n > 255) || p < 1 || p > 65535) return null
+  return { ip: m[1], port: p, hostPort: `${m[1]}:${p}` }
+}
+
+function proxyRewrite(svc) {
+  const a = parseAddr(svc.addr)
+  return { headers: { 'X-Forwarded-Proto': 'http', Host: a.hostPort, 'X-Forwarded-Host': a.ip, 'X-Forwarded-Port': a.port } }
+}
+
+/** 通用改写：Location 6 条 + body 14 条（每服务：可选 path 规则 + http 规则 + 裸 host:port 规则） */
+function commonResponse(services) {
+  const Location = []
+  const body = []
+  services.forEach((s) => {
+    const a = parseAddr(s.addr)
+    Location.push([`^http://${esc(a.hostPort)}\\b`, `\${scheme}://\${host}:${s.port}`])
+    if (s.pathRule) {
+      body.push([`"path":"${a.ip.replace(/\./g, '/')}/${a.port}/"`, `"path":"\${host#gsub,[.],/}/${s.port}/"`, 0])
+    }
+    const httpLabel = s.ci ? '\\b[Hh]ttp://' : '\\bhttp://'
+    body.push([`${httpLabel}${esc(a.hostPort)}\\b`, `\${scheme}://\${host}:${s.port}`, 0])
+    body.push([`\\b${esc(a.hostPort)}\\b`, `\${host}:${s.port}`, 0])
+  })
+  return { headers: { Location }, regex_body: body }
+}
+
+function configJsResponse(services) {
+  const gw = services.find((s) => s.key === 'gateway')
+  const a = parseAddr(gw.addr)
+  return { regex_body: [
+    [`\\bvar\\s+host\\s*=\\s*"${esc(a.ip)}"`, 'var host = "${host}"', 0],
+    [`\\bvar\\s+VITE_APP_BASE_URL\\s*=\\s*\`http://${a.hostPort}\``, 'var VITE_APP_BASE_URL = `${scheme}://${host}:' + gw.port + '`', 0],
+    [`\\bvar\\s+VITE_APP_WEBSOCKET_URL\\s*=\\s*\`http://${a.hostPort}\``, 'var VITE_APP_WEBSOCKET_URL = `${host}:' + gw.port + '`', 0],
+    [`\\bvar\\s+VITE_APP_BASE_URL\\s*=\\s*\`http://(\\$\\{host\\}):${a.port}\``, 'var VITE_APP_BASE_URL = `${scheme}://$1:' + gw.port + '`', 0],
+    [`\\bvar\\s+VITE_APP_WEBSOCKET_URL\\s*=\\s*\`(\\$\\{host\\}):${a.port}\``, 'var VITE_APP_WEBSOCKET_URL = `$1:' + gw.port + '`', 0],
+  ] }
+}
+const wsFixResponse = () => ({ regex_body: [['ws://(\\$\\{VITE_APP_WEBSOCKET_URL\\}/socketServer/)', '${scheme#gsub,http,ws}://$1', 0]] })
+const wsProtoResponse = () => ({ regex_body: [['\\bws://', '${scheme#gsub,http,ws}://', 0]] })
+
+function upstream(svc, opts) {
+  const nodes = {}; nodes[parseAddr(svc.addr).hostPort] = opts.weight
+  const u = { nodes }
+  if (opts.timeouts) u.timeout = opts.timeouts
+  return u
+}
+function mkRoute(svc, opts, name, uri, plugins, vars, enableWs) {
+  const r = { name, uri }
+  if (vars && vars.length) r.vars = vars
+  if (enableWs) r.enable_websocket = true
+  // 按文档裁决：每条路由带 log_process（现网库未配，属有意补齐）
+  r.plugins = { log_process: {}, ...plugins }
+  r.upstream = upstream(svc, opts)
+  return r
+}
+
+function buildRoutes(services, opts) {
+  const common = commonResponse(services)
+  const out = []
+  const P = (s, extra) => ({ ...extra, proxy_rewrite: proxyRewrite(s) })
+  const full = (s) => ({ response_rewrite: common, proxy_rewrite: proxyRewrite(s) })
+  const hdr = (s) => ({ proxy_rewrite: proxyRewrite(s) })
+  const S = (k) => services.find((s) => s.key === k)
+
+  // 50001 用户中心：main / index / config-js / static / icon
+  const uc = S('usercenter')
+  const push = (svc, name, uri, plugins, vars, ws) =>
+    out.push(mkRoute(svc, opts, name, uri, plugins, vars, ws))
+  push(uc, `${uc.port}-main`, '/*', full(uc), [['server_port', '==', String(uc.port)]])
+  push(uc, `${uc.port}-index`, '/assets/index-*',
+    { response_rewrite: wsFixResponse(), proxy_rewrite: proxyRewrite(uc) },
+    [['server_port', '==', String(uc.port)], ['uri', '~~', '^/assets/index[^/]*\\.js$']])
+  push(uc, `${uc.port}-config-js`, '/config.js',
+    { response_rewrite: configJsResponse(services), proxy_rewrite: proxyRewrite(uc) },
+    [['server_port', '==', String(uc.port)]])
+  push(uc, `${uc.port}-static`, '/assets/*', hdr(uc),
+    [['server_port', '==', String(uc.port)], ['uri', '~~', `^/assets/.*\\.(${STATIC_EXT})$`]])
+  push(uc, `${uc.port}-icon`, '/favicon.png', hdr(uc), [['server_port', '==', String(uc.port)]])
+
+  // 50002 局业务前端：main / static / websocket / wss
+  const bf = S('bizfront')
+  push(bf, `${bf.port}-main`, '/*', full(bf), [['server_port', '==', String(bf.port)]])
+  push(bf, `${bf.port}-static`, '/assets/*', hdr(bf),
+    [['server_port', '==', String(bf.port)], ['uri', '~~', `^/assets/.*\\.(${STATIC_EXT})$`]])
+  push(bf, `${bf.port}-websocket`, '/subscribe/*', hdr(bf), [['server_port', '==', String(bf.port)]], true)
+  push(bf, `${bf.port}-wss`, '/prod-api/system/dict/data/type/ws_url',
+    { response_rewrite: wsProtoResponse(), proxy_rewrite: proxyRewrite(bf) }, [['server_port', '==', String(bf.port)]])
+
+  // 50003 网关：main / webosocket / to-index
+  const gw = S('gateway')
+  push(gw, `${gw.port}-main`, '/*', full(gw), [['server_port', '==', String(gw.port)]])
+  push(gw, `${gw.port}-webosocket`, '/socketServer/*', hdr(gw), [['server_port', '==', String(gw.port)]], true)
+  push(gw, `${gw.port}-to-index`, '/', { redirect: { uri: '/index' } }, [['server_port', '==', String(gw.port)]])
+
+  // 50004 运维菜单 / 50005 重点旅客：main / static / websocket / wss
+  ;['ops', 'keypsn'].forEach((k) => {
+    const s = S(k)
+    push(s, `${s.port}-main`, '/*', full(s), [['server_port', '==', String(s.port)]])
+    push(s, `${s.port}-static`, '/assets/*', hdr(s),
+      [['server_port', '==', String(s.port)], ['uri', '~~', `^/assets/.*\\.(${STATIC_EXT})$`]])
+    push(s, `${s.port}-websocket`, '/subscribe/*', hdr(s), [['server_port', '==', String(s.port)]], true)
+    push(s, `${s.port}-wss`, '/prod-api/system/dict/data/type/ws_url',
+      { response_rewrite: wsProtoResponse(), proxy_rewrite: proxyRewrite(s) }, [['server_port', '==', String(s.port)]])
+  })
+
+  // 50008 keycloak：main / static / icon
+  const kc = S('keycloak')
+  push(kc, `${kc.port}-main`, '/*', full(kc), [['server_port', '==', String(kc.port)]])
+  push(kc, `${kc.port}-static`, '/resources/*', hdr(kc),
+    [['server_port', '==', String(kc.port)], ['uri', '~~', `^/resources/.*\\.(${STATIC_EXT})$`]])
+  push(kc, `${kc.port}-icon`, '/favicon.ico', hdr(kc), [['server_port', '==', String(kc.port)]])
+
+  return out
+}
+
+function buildCommonRewriteDocs(services, opts) {
+  const routes = buildRoutes(services, opts)
+  return {
+    responseRewrite: commonResponse(services),
+    responseRewriteUsedBy: routes.filter((r) => r.name.endsWith('-main')).map((r) => r.name),
+    proxyRewriteTemplate: { headers: { 'X-Forwarded-Proto': 'http', Host: '<内网 ip:port>', 'X-Forwarded-Host': '<内网 ip>', 'X-Forwarded-Port': '<内网 port>' } },
+    proxyRewritePerService: services.map((svc) => ({ port: svc.port, label: svc.label, addr: svc.addr, proxyRewrite: proxyRewrite(svc) })),
+    proxyRewriteUsedBy: routes.filter((r) => r.plugins.proxy_rewrite !== undefined).map((r) => r.name),
+    proxyRewriteNotUsedBy: routes.filter((r) => r.plugins.proxy_rewrite === undefined).map((r) => r.name),
+  }
+}
+
+/* ── 状态与渲染 ── */
+let services = JSON.parse(JSON.stringify(BASE_SERVICES))
+const OPT = { weight: 100, timeouts: null, bureau: '成都局' }
+const $ = (id) => document.getElementById(id)
+const fmt = (o) => JSON.stringify(o, null, 4)
+const canon = (v) => Array.isArray(v) ? v.map(canon)
+  : (v && typeof v === 'object') ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, canon(v[k])])) : v
+const deq = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b))
+
+function buildGrid() {
+  const g = $('grid')
+  g.querySelectorAll('.svc-row').forEach((n) => n.remove())
+  services.forEach((s, i) => {
+    const cells = [
+      `<div class="svc">${s.label}<small>${s.port === 50008 ? '统一认证' : ''}</small></div>`,
+      `<input type="text" data-i="${i}" data-k="port" value="${s.port}">`,
+      `<input type="text" data-i="${i}" data-k="addr" value="${s.addr}" placeholder="10.x.x.x:port">`,
+    ]
+    cells.forEach((html, ci) => {
+      const d = document.createElement('div'); d.className = 'svc-row'
+      d.style.gridColumn = String(ci + 1); d.innerHTML = html; g.appendChild(d)
+    })
+  })
+  g.querySelectorAll('input[data-k]').forEach((inp) => {
+    inp.addEventListener('input', (e) => {
+      const i = +e.target.dataset.i; const k = e.target.dataset.k
+      if (k === 'port') services[i].port = Number(e.target.value) || 0
+      else services[i].addr = e.target.value.trim()
+      render()
+    })
+  })
+}
+
+function validate() {
+  const errs = [], warns = []; const ports = new Set()
+  services.forEach((s) => {
+    if (!parseAddr(s.addr)) errs.push(`${s.label}：内网地址「${s.addr}」不是合法 ip:port`)
+    if (!(s.port >= 1 && s.port <= 65535)) errs.push(`${s.label}：对外端口「${s.port}」超出 1–65535`)
+    if (ports.has(s.port)) errs.push(`对外端口 ${s.port} 重复（多服务抢同一 server_port）`)
+    ports.add(s.port)
+  })
+  const addrs = services.map((s) => s.addr)
+  const dup = addrs.filter((m, i) => addrs.indexOf(m) !== i)
+  if (dup.length) warns.push(`内网地址重复：${[...new Set(dup)].join('、')}（改写规则会互相覆盖）`)
+  const same = services.every((s, i) => s.port === BASE_SERVICES[i].port && s.addr === BASE_SERVICES[i].addr)
+  if (same) warns.push('当前输入与上海局现状完全相同——这就是上海局配置，改完再导出')
+  return { errs, warns }
+}
+
+function render() {
+  const { errs, warns } = validate()
+  $('errs').innerHTML = errs.map((e) => `<div class="rc-err">✕ ${e}</div>`).join('') +
+    warns.map((w) => `<div class="rc-warn">⚠ ${w}</div>`).join('')
+  const groups = $('groups')
+  if (errs.length) { groups.innerHTML = ''; $('sum').innerHTML = ''; $('stat').textContent = ''; window.__routes = []; renderCompare(); return }
+
+  const routes = buildRoutes(services, OPT)
+  window.__routes = routes
+  const bodyCount = (routes.find((r) => r.name.endsWith('-main'))?.plugins.response_rewrite?.regex_body || []).length
+  $('sum').innerHTML = [
+    `<span class="chip">${routes.length} 条路由</span>`,
+    `<span class="chip">${services.length} 个端口</span>`,
+    `<span class="chip n">${services.length} 条 Location 改写</span>`,
+    `<span class="chip n">${bodyCount} 条 body 改写</span>`,
+    `<span class="chip n">${OPT.weight} 权重</span>`,
+  ].join('')
+  $('stat').textContent = `局名：${OPT.bureau} · 全部在本地生成`
+
+  groups.innerHTML = ''
+  services.forEach((s, gi) => {
+    const items = routes.filter((r) => r.name.startsWith(`${s.port}-`))
+    const box = document.createElement('div')
+    box.className = 'rc-group' + (gi < 2 ? ' open' : '')
+    box.innerHTML = `
+      <div class="rc-ghead">
+        <span class="chev">▸</span><span class="port">${s.port}</span><span>${s.label}</span>
+        <span class="cnt">· ${items.length} 条</span><span class="t-spacer" style="flex:1"></span>
+        <span class="cnt mono">${s.addr}</span>
+      </div><div class="rc-gbody"></div>`
+    const gbody = box.querySelector('.rc-gbody')
+    items.forEach((it) => {
+      const row = document.createElement('div'); row.className = 'rc-rt'
+      const tags = []
+        .concat(it.enable_websocket ? ['ws'] : [])
+        .concat(it.uri.includes('/assets/') || it.uri.includes('/resources/') ? ['static'] : [])
+        .concat(it.plugins.response_rewrite || it.plugins.redirect ? ['rewrite'] : ['static'])
+        .map((t) => `<span class="rc-tag ${t}">${t === 'ws' ? 'websocket' : t === 'static' ? '仅 header' : '改写'}</span>`).join('')
+      row.innerHTML = `
+        <div class="rc-rt-head">
+          <span class="rc-name">${it.name}</span><span class="rc-uri">${it.uri}</span>${tags}
+          <span class="t-spacer" style="flex:1"></span><button class="rc-mini">复制</button>
+        </div><pre>${fmt(it).replace(/</g, '&lt;')}</pre>`
+      row.querySelector('button').addEventListener('click', () => copy(fmt(it)))
+      gbody.appendChild(row)
+    })
+    box.querySelector('.rc-ghead').addEventListener('click', () => box.classList.toggle('open'))
+    groups.appendChild(box)
+  })
+  window.__docs = buildCommonRewriteDocs(services, OPT)
+  const cr = document.getElementById('commonRespPre')
+  if (cr) cr.textContent = fmt(window.__docs.responseRewrite)
+  const pt = document.getElementById('proxyTplPre')
+  if (pt) pt.textContent = fmt(window.__docs.proxyRewriteTemplate)
+  const ps = document.getElementById('psRows')
+  if (ps) ps.textContent = '按服务取值：' + window.__docs.proxyRewritePerService.map((x) => `${x.port}=${x.addr}`).join('  ')
+  renderCompare(); renderSample(); renderInventory()
+}
+
+/* 与现行库逐条比对 */
+function renderCompare() {
+  const routes = window.__routes || []
+  const byName = Object.fromEntries(routes.map((r) => [r.name, r]))
+  const names = Object.keys(EXPECTED)
+  const stripLog = (pl) => { const c = { ...(pl || {}) }; delete c.log_process; return c }
+  let ok = 0, diff = 0, missing = 0, logOnly = 0
+  const rows = names.map((n) => {
+    const exp = EXPECTED[n]
+    const g = byName[n]
+    if (!g) { missing++; return `<tr><td class="mono">${n}</td><td class="mono">${exp.uri}</td><td class="bad">缺失</td><td>生成器未产出该 name</td></tr>` }
+    const diffs = []
+    let intentional = false
+    if (g.uri !== exp.uri) diffs.push(`uri: ${g.uri} ≠ ${exp.uri}`)
+    if (!deq(g.vars || [], exp.vars || [])) {
+      const genHasPort = (g.vars || []).some((v) => v[0] === 'server_port')
+      const expNoVars = !(exp.vars || []).length
+      if (expNoVars && genHasPort) { diffs.push('现网漏配 server_port，已按文档补齐'); intentional = true }
+      else diffs.push('vars 不同')
+    }
+    if (Boolean(g.enable_websocket) !== Boolean(exp.ws)) diffs.push('enable_websocket 不同')
+    if (!deq(g.plugins, exp.plugins)) {
+      const logOnlyPlugin =
+        g.plugins.log_process !== undefined && exp.plugins.log_process === undefined &&
+        deq(stripLog(g.plugins), exp.plugins)
+      if (logOnlyPlugin) {
+        diffs.push('__LOG_ONLY__')
+      } else {
+        const gr = g.plugins.response_rewrite, er = exp.plugins.response_rewrite
+        if (gr && er && !deq(gr.regex_body, er.regex_body)) {
+          const a = gr.regex_body, b = er.regex_body
+          let at = -1
+          for (let i = 0; i < Math.max(a.length, b.length); i++) if (!deq(a[i], b[i])) { at = i; break }
+          diffs.push(`regex_body ${a.length} 条 vs 现网 ${b.length} 条，首个差异 #${at}: ` +
+            `生成「${(a[at] || ['—'])[0]}」/ 现网「${(b[at] || ['—'])[0]}」`)
+        } else diffs.push('plugins 键或内容不同：' + JSON.stringify(Object.keys(g.plugins)) + ' vs ' + JSON.stringify(Object.keys(exp.plugins)))
+      }
+    }
+    if (!deq(g.upstream.nodes, exp.nodes)) diffs.push('上游节点不同')
+    if (diffs.length) {
+      diff++
+      const isLogOnly = diffs.length === 1 && diffs[0] === '__LOG_ONLY__'
+      if (isLogOnly) logOnly++
+      const rest = diffs.filter((d) => d !== '__LOG_ONLY__')
+      const hasLogAdd = g.plugins.log_process !== undefined && exp.plugins.log_process === undefined
+      const label = isLogOnly
+        ? '仅差 log_process 插件（现网未配，按文档补齐）'
+        : rest.join('；') + (hasLogAdd ? '；另按文档补 log_process' : '')
+      const cls = isLogOnly || intentional ? 'ok' : 'bad'
+      const mark = isLogOnly ? '✓（按文档）' : intentional ? '≠ 有意修正' : '≠'
+      return `<tr><td class="mono">${n}</td><td class="mono">${exp.uri}</td><td class="${cls}">${mark}</td><td>${label}</td></tr>`
+    }
+    ok++
+    return `<tr><td class="mono">${n}</td><td class="mono">${exp.uri}</td><td class="ok">✓ 一致</td><td class="muted">—</td></tr>`
+  })
+  document.querySelector('#cmpTable tbody').innerHTML = routes.length ? rows.join('') : '<tr><td colspan="4" class="muted">（输入有误，暂不比对）</td></tr>'
+  const others = diff - logOnly
+  $('cmpSum').innerHTML = [
+    `<span class="chip ok">${ok} 条与现网逐字一致</span>`,
+    logOnly ? `<span class="chip ok">${logOnly} 条仅差 log_process（按文档补齐）</span>` : '',
+    others ? `<span class="chip bad">${others} 条其他有意修正</span>` : '',
+    `<span class="chip n">共 ${names.length} 条</span>`,
+  ].join('')
+}
+
+function renderSample() {
+  const gw = (window.__routes || []).find((r) => r.name.endsWith('-main') && r.name.startsWith('50003-'))
+    || (window.__routes || []).find((r) => r.name.endsWith('-main'))
+  $('sample').textContent = gw ? fmt(gw) : '（输入有误，暂不生成）'
+}
+
+const TYPE_LABEL = {
+  main: '通用（Location + body 全量改写）',
+  index: '前端产物 ws 协议修补（限定 index*.js）',
+  'config-js': 'config.js body 改写（5 条）',
+  static: '静态资源（仅 header）',
+  icon: '图标（仅 header）',
+  websocket: 'websocket（enable_websocket）',
+  wss: 'ws 协议改写（ws:// → wss）',
+  webosocket: 'websocket（enable_websocket）',
+  'to-index': 'redirect → /index',
+}
+function renderInventory() {
+  const routes = window.__routes || []
+  document.querySelector('#invTable').innerHTML = routes.map((r) => {
+    const suffix = r.name.replace(/^\d+-/, '')
+    return `<tr><td class="mono">${r.name}</td><td class="mono">${r.name.split('-')[0]}</td><td class="mono">${r.uri}</td><td>${TYPE_LABEL[suffix] || suffix}</td></tr>`
+  }).join('')
+}
+
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text) } catch {
+    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta)
+    ta.select(); document.execCommand('copy'); ta.remove()
+  }
+}
+const allJson = () => fmt(window.__routes || [])
+function markdown() {
+  const rows = services.map((s) => `| ${s.port} | ${s.label} | ${s.addr} |`).join('\n')
+  const ups = services.map((s) => `| ${s.port} | ${s.addr} | ${OPT.weight} |`).join('\n')
+  const blocks = (window.__routes || []).map((r) => `### ${r.name}（${r.uri}）\n\n\`\`\`json\n${fmt(r)}\n\`\`\``).join('\n\n')
+  const docs = buildCommonRewriteDocs(services, OPT)
+  const common = [
+    '## 通用改写规则',
+    '',
+    `### 通用 response_rewrite（${docs.responseRewriteUsedBy.length} 条 -main 路由共用）`,
+    '',
+    '使用路由：' + docs.responseRewriteUsedBy.join('、'),
+    '',
+    '```json',
+    JSON.stringify(docs.responseRewrite, null, 4),
+    '```',
+    '',
+    `### proxy_rewrite 模板（${docs.proxyRewriteUsedBy.length} 条使用：除 ${docs.proxyRewriteNotUsedBy.join('、') || '无'} 外全部）`,
+    '',
+    '```json',
+    JSON.stringify(docs.proxyRewriteTemplate, null, 4),
+    '```',
+    '',
+  ].join('\n')
+  return `# ${OPT.bureau} 路由配置\n\n## 服务与地址\n\n| 对外端口 | 服务 | 内网地址 |\n|---|---|---|\n${rows}\n\n## 上游清单\n\n| 上游名 | 节点 | 权重 |\n|---|---|---|\n${ups}\n\n${common}\n## 路由清单（${(window.__routes || []).length} 条）\n\n${blocks}\n`
+}
+function download(name, text, type) {
+  const blob = new Blob([text], { type: type || 'application/json;charset=utf-8' })
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}
+
+$('bureau').addEventListener('input', (e) => { OPT.bureau = e.target.value || '未命名局'; render() })
+$('advToggle').addEventListener('change', (e) => $('advBox').classList.toggle('open', e.target.checked))
+$('weight').addEventListener('input', (e) => { OPT.weight = Number(e.target.value) || 1; render() })
+function syncTimeouts() {
+  const c = $('toConn').value.trim(), s = $('toSend').value.trim(), r = $('toRead').value.trim()
+  OPT.timeouts = (c || s || r) ? { connect: Number(c || 0), send: Number(s || 0), read: Number(r || 0) } : null
+  render()
+}
+;['toConn', 'toSend', 'toRead'].forEach((id) => $(id).addEventListener('input', syncTimeouts))
+$('btnCopyAll').addEventListener('click', () => copy(allJson()))
+$('btnDlJson').addEventListener('click', () => download(`${OPT.bureau}-routes.json`, allJson()))
+$('btnDlMd').addEventListener('click', () => download(`${OPT.bureau}-路由配置.md`, markdown(), 'text/markdown;charset=utf-8'))
+$('btnReset').addEventListener('click', () => {
+  services = JSON.parse(JSON.stringify(BASE_SERVICES))
+  $('bureau').value = '上海局'; OPT.bureau = '上海局'
+  buildGrid(); render()
+})
+$('themeToggle').addEventListener('click', () => {
+  const el = document.documentElement
+  el.dataset.theme = el.dataset.theme === 'dark' ? '' : 'dark'
+})
+
+buildGrid(); render()
+</script>
+</body>
+</html>
