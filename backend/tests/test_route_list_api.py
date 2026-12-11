@@ -6,6 +6,9 @@
 断言过滤后恰好只剩目标条目 + total 正确 + 未分组语义正确。
 """
 
+import pytest
+pytestmark = pytest.mark.xdist_group("shared-resources")  # 并行测试：端口/共享目录类用例固定同 worker 串行
+
 from app.main import app
 from app.models.cluster import Cluster, Route, RoutePlugin
 

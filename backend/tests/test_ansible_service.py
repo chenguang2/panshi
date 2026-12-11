@@ -1,6 +1,8 @@
 import io
 from unittest.mock import patch, AsyncMock, MagicMock, mock_open
 import pytest
+pytestmark = pytest.mark.xdist_group("shared-resources")  # 并行测试：端口/共享目录类用例固定同 worker 串行
+
 from app.services.ansible_service import AnsibleRunnerService
 
 

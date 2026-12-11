@@ -12,6 +12,10 @@
 
 from __future__ import annotations
 
+import pytest
+
+pytestmark = pytest.mark.xdist_group("shared-resources")  # 并行测试：端口/共享目录类用例固定同 worker 串行
+
 import ast
 from pathlib import Path
 
@@ -46,14 +50,16 @@ class TestNoServiceToApiDependency:
             offenders.extend(_imports_app_api(path))
         assert offenders == [], f"services 层禁止反向依赖 api 层：{offenders}"
 
-    def test_guard_itself_detects_a_violation(self):
-        """反向验证：临时文件里写一条反向 import，守卫应能抓到（防止 AST 逻辑空转）。"""
-        probe = SERVICES_DIR / "_layering_probe_tmp.py"
+    def test_guard_itself_detects_a_violation(self, tmp_path):
+        """反向验证：临时文件里写一条反向 import，守卫应能抓到（防止 AST 逻辑空转）。
+
+        探针必须写在 tmp 目录——曾写在 `app/services/` 内，并行执行时其他
+        「rglob 扫描 app/**/*.py」的守卫会扫到半写状态的探针而偶发失败
+        （test-suite-parallel-xdist 加固）。
+        """
+        probe = tmp_path / "_layering_probe_tmp.py"
         probe.write_text("from app.api.v1 import cluster_static_resources  # noqa\n", encoding="utf-8")
-        try:
-            assert _imports_app_api(probe), "守卫未能识别反向 import（AST 逻辑失效）"
-        finally:
-            probe.unlink(missing_ok=True)
+        assert _imports_app_api(probe), "守卫未能识别反向 import（AST 逻辑失效）"
 
 
 class TestStaticStorageSingleSource:

@@ -21,6 +21,9 @@
 脚本执行类测试在 macOS 无 /proc 假身可用，源码断言是本仓库已验证的替代。
 """
 
+import pytest
+pytestmark = pytest.mark.xdist_group("shared-resources")  # 并行测试：端口/共享目录类用例固定同 worker 串行
+
 from pathlib import Path
 import re
 

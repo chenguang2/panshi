@@ -3,6 +3,8 @@
 import asyncio
 import io
 import pytest
+pytestmark = pytest.mark.xdist_group("shared-resources")  # 并行测试：端口/共享目录类用例固定同 worker 串行
+
 from unittest.mock import patch
 from tests.api_helpers import AuthedTestClient, isolated_app_lifespan
 from sqlalchemy.ext.asyncio import AsyncSession

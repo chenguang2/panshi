@@ -15,6 +15,8 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.xdist_group("shared-resources")  # 并行测试：端口/共享目录类用例固定同 worker 串行
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 MANUAL_DIR = REPO_ROOT / "docs" / "user-manual"
 IMAGES_DIR = MANUAL_DIR / "images"

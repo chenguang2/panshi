@@ -30,12 +30,18 @@ SSH_ENTRY_NAMES = {
 ALLOWLIST: dict[str, str] = {}
 
 
-def _iter_ssh_calls() -> list[tuple[str, int, str]]:
-    """返回 (相对路径, 行号, 方法名) 的未透传端口调用点。"""
+def _iter_ssh_calls(root: Path | None = None) -> list[tuple[str, int, str]]:
+    """返回 (相对路径, 行号, 方法名) 的未透传端口调用点。
+
+    root 可指向临时目录：反向验证探针写 tmp，**禁止写进 app/ 源码树**——
+    并行执行时同文件的其他用例可能正在扫描 app/，会扫到探针（
+    test-suite-parallel-xdist 加固；2026-12-11 实测偶发失败）。
+    """
+    base = root or APP_DIR
     missing: list[tuple[str, int, str]] = []
-    for path in APP_DIR.rglob("*.py"):
+    for path in base.rglob("*.py"):
         tree = ast.parse(path.read_text(encoding="utf-8"))
-        rel = str(path.relative_to(APP_DIR.parent))
+        rel = str(path.relative_to(base.parent))
         for node in ast.walk(tree):
             if not isinstance(node, ast.Call):
                 continue
@@ -62,16 +68,14 @@ class TestSshPortThreading:
         stale = [p for p in ALLOWLIST if not any(c[0] == p for c in _iter_ssh_calls())]
         assert stale == [], f"以下白名单条目已无必要（调用已透传或已删除），请清理：{stale}"
 
-    def test_guard_can_detect_violation(self, tmp_path: Path, monkeypatch):
-        """反向验证：故意少传 ssh_port 的调用必须被识别。"""
-        src = APP_DIR / "api" / "v1" / "_port_guard_probe.py"
+    def test_guard_can_detect_violation(self, tmp_path: Path):
+        """反向验证：故意少传 ssh_port 的调用必须被识别（探针写 tmp，不污染 app/）。"""
+        src = tmp_path / "api" / "v1" / "_port_guard_probe.py"
+        src.parent.mkdir(parents=True)
         src.write_text(
             "async def f(svc, node):\n"
             "    return await svc.generic_run(ip=node.ip, tag='edge_read_env', extravars={})\n",
             encoding="utf-8",
         )
-        try:
-            bad = _iter_ssh_calls()
-        finally:
-            src.unlink()
+        bad = _iter_ssh_calls(tmp_path)
         assert any(p.endswith("_port_guard_probe.py") for p, _ln, _n in bad)

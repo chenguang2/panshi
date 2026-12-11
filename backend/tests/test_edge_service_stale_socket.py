@@ -27,6 +27,8 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.xdist_group("shared-resources")  # 并行测试：端口/共享目录类用例固定同 worker 串行
+
 from app.services.ansible_service import build_edge_service_content
 
 NGINX_CMD_SH = Path(__file__).resolve().parents[1] / "ansible" / "cmd_scripts" / "nginx_cmd.sh"

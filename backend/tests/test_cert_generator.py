@@ -3,6 +3,8 @@
 TDD: Write failing test -> verify fail -> implement -> verify pass.
 """
 import pytest
+pytestmark = pytest.mark.xdist_group("shared-resources")  # 并行测试：端口/共享目录类用例固定同 worker 串行
+
 import subprocess
 from pathlib import Path
 
