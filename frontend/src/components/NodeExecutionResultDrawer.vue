@@ -261,6 +261,15 @@ const emit = defineEmits<{
 }>()
 
 const activeTab = ref('summary')
+// modal-open-state-reset：抽屉常驻挂载，打开（false→true）即回「关键信息」概要，
+// 不残留上一次会话停驻的 Tab（如失败任务自动跳的 stderr）。「rc≠0 且有 stderr →
+// 跳 stderr」由下方 result watch 在结果到达时触发，二者先后有序、互不覆盖。
+watch(
+  () => props.visible,
+  (v) => {
+    if (v) activeTab.value = 'summary'
+  },
+)
 const stdoutLogBox = ref<HTMLElement | null>(null)
 
 /** 不确定态生效条件（D8）：调用方声明 indeterminate 且仍在执行中、且服务端尚未上报任何

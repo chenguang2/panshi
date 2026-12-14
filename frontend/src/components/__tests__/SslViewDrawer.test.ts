@@ -213,3 +213,18 @@ describe('SslViewDrawer 证书 SAN 行（uapm 修复）', () => {
     expect(row.text()).toContain('—')
   })
 })
+
+// ── modal-open-state-reset：换证书复位（盘查定案 ②）────────────────────────────
+// 防串钥 watch（ssl-ux-review-fixes）复位了 showPrivateKey/showSignKey，漏了 mtlsViewExpanded：
+// 查看证书 A 展开过 mTLS 后换证书 B，折叠块保持展开（上一次会话的残留态）。
+describe('SslViewDrawer 换证书复位（modal-open-state-reset）', () => {
+  it('查看证书 A 展开 mTLS 后切换证书 B，折叠态复位为收起', async () => {
+    const w = await mountView(baseCert({ client_ca: 'CLIENT-CA-PEM' }))
+    expect(w.find('.mtls-header').exists()).toBe(true)
+    await w.find('.mtls-header').trigger('click')
+    expect(w.find('.mtls-arrow').text()).toBe('▼')
+    await w.setProps({ cert: baseCert({ id: 2, name: 'srv-b', client_ca: 'CLIENT-CA-PEM-B' }) })
+    await w.vm.$nextTick()
+    expect(w.find('.mtls-arrow').text()).toBe('▶')
+  })
+})

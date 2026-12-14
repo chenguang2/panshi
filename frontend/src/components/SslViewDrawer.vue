@@ -276,6 +276,8 @@ watch(
     liveKeys.value = { private_key: '', sign_key: '' }
     showPrivateKey.value = false
     showSignKey.value = false
+    // modal-open-state-reset：mTLS 折叠态属上一次会话的查看残留，换证书一并复位
+    mtlsViewExpanded.value = false
   },
 )
 

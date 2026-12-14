@@ -142,3 +142,36 @@ describe('NodeExecutionResultDrawer indeterminate 不确定态', () => {
     expect(bodyText()).toContain('0%')
   })
 })
+
+// ── modal-open-state-reset：打开复位（盘查定案 ①）────────────────────────────
+// 抽屉常驻挂载（Teleport to body），activeTab 跨打开保留；唯一既有写点是「rc≠0 → 跳 stderr」，
+// 失败任务看过 stderr 后再开成功任务会停在 stderr（且该 Tab 已随成功结果隐藏，
+// 出现「无激活 Tab + 停在空 stderr 内容」的残留态）。修复 = visible false→true 复位回概要。
+// 注意：内容 Teleport 到 body，断言必须走 document 级查询（与既有 bodyText() 同理）。
+function activeTabText(): string {
+  return document.querySelector('.ner-tab.active')?.textContent?.trim() || ''
+}
+
+describe('NodeExecutionResultDrawer 打开复位（modal-open-state-reset）', () => {
+  it('失败任务自动跳 stderr 后，重开显示成功任务应回到「关键信息」概要 Tab', async () => {
+    const wrapper = await mountDrawer({
+      title: '任务 A',
+      progress: { percent: 0, status: 'active' as const },
+      result: null,
+    })
+    await wrapper.setProps({ result: { stdout: '', stderr: 'boom', command: 'c', rc: 1 } })
+    await nextTick()
+    // 既有行为：失败结果到达自动跳「stderr」Tab，保持不变
+    expect(activeTabText()).toContain('stderr')
+    // 关闭后重开显示成功任务 → 必须回到概要，不残留上一次的 stderr Tab
+    await wrapper.setProps({ visible: false, result: null })
+    await wrapper.setProps({ visible: true, title: '任务 B', result: successResult() })
+    await nextTick()
+    expect(activeTabText()).toContain('关键信息')
+  })
+
+  it('成功任务打开保持概要 Tab，不被误跳转', async () => {
+    await mountDrawer({ title: '任务 B', result: successResult() })
+    expect(activeTabText()).toContain('关键信息')
+  })
+})
