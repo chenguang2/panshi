@@ -1062,12 +1062,12 @@ const diffError = ref('')
 const regionalBureau = ref('成都局')
 const regionalServices = ref<RegionalService[]>(JSON.parse(JSON.stringify(REGIONAL_BASE_SERVICES)))
 const regionalSubServices = ref<RegionalSubService[]>(JSON.parse(JSON.stringify(REGIONAL_BASE_SUB_SERVICES)))
-const regionalAdvanced = ref(false)
+const regionalAdvanced = ref(true)
 const regionalWeight = ref(100)
 const regionalTimeouts = ref({
-  connect: 3 as number | undefined,
-  send: 3 as number | undefined,
-  read: 3 as number | undefined,
+  connect: 12 as number | undefined,
+  send: 12 as number | undefined,
+  read: 12 as number | undefined,
 })
 const regionalOpenGroups = ref<string[]>([])
 const regionalValidation = computed(() => validateRegionalInput(regionalServices.value, regionalSubServices.value))
