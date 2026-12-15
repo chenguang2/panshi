@@ -161,7 +161,7 @@
           <div class="tb-head">
             <div class="tb-headline">
               <span class="tb-title">SM4 加解密（ECB + PKCS7）</span>
-              <span class="tb-hint">用于调试平台 ↔ Edge 通道的加密链路</span>
+              <span class="tb-hint">可直接粘贴 tcpdump -A 抓包输出，自动提取密文并解密；用于调试平台 ↔ Edge 通道</span>
             </div>
             <span class="t-spacer"></span>
             <button class="tb-btn-help" @click="openHelp"><StrokeIcon name="help" :size="13" />帮助</button>
@@ -195,17 +195,15 @@
               <button class="btn btn-primary" @click="sm4Ciphertext = toolsSm4.encrypt(sm4Plaintext, sm4Key)">
                 加密 →
               </button>
-              <button class="btn btn-secondary" @click="sm4Plaintext = toolsSm4.decrypt(sm4Ciphertext, sm4Key)">
-                ← 解密
-              </button>
+              <button class="btn btn-secondary" @click="doSm4Decrypt()">← 解密</button>
             </div>
             <div class="tb-pane">
-              <div class="tb-plabel">密文（Base64）</div>
+              <div class="tb-plabel">密文（Base64 / 可整段粘贴 tcpdump -A 输出）</div>
               <a-textarea
                 v-model:value="sm4Ciphertext"
                 :rows="textareaRows"
                 class="tb-ta"
-                placeholder="输入 Base64 密文"
+                placeholder="粘贴 Base64 密文，或整段 tcpdump -A 抓包输出（自动提取密文）"
               />
               <div class="tb-copyrow">
                 <button class="tb-mini" @click="copyToClipboard(sm4Ciphertext)">复制</button>
@@ -213,6 +211,7 @@
               </div>
             </div>
           </div>
+          <div v-if="sm4Diag" class="sm4-diag" :class="sm4Diag.kind">{{ sm4Diag.text }}</div>
         </div>
 
         <!-- Base64 编解码 -->
@@ -1024,6 +1023,32 @@ const jsonInput = ref('')
 const jsonOutput = ref('')
 const sm4Plaintext = ref('')
 const sm4Ciphertext = ref('')
+const sm4Diag = ref<{ kind: 'ok' | 'err'; text: string } | null>(null)
+
+/** 智能解密：整段 tcpdump 输出自动提取+清洗+剥粘字节；失败按根因分级（sm4-tool-smart-paste） */
+function doSm4Decrypt() {
+  const out = toolsSm4.decryptSmart(sm4Ciphertext.value, sm4Key.value)
+  const lineCount = sm4Ciphertext.value.split('\n').length
+  const candCount = out.results.length + out.fails.length
+  if (out.results.length === 0 && out.fails.length === 0) {
+    sm4Diag.value = {
+      kind: 'err',
+      text: `未找到有效密文（已扫描 ${lineCount} 行输入）：输入中没有连续 24 字符以上的 Base64 内容（检查是否粘错窗口）`,
+    }
+    sm4Plaintext.value = ''
+    return
+  }
+  sm4Plaintext.value = out.results.map((r) => r.text).join('\n\n')
+  const parts: string[] = []
+  if (out.results.length > 0) {
+    const metas = out.results
+      .map((r, i) => `候选${i + 1}·${r.length}字符${r.strip ? `·剥前缀${r.strip}` : ''}`)
+      .join('｜')
+    parts.push(`✅ 解密成功 ${out.results.length} 条（已扫描 ${lineCount} 行输入，提取 ${candCount} 个候选）｜${metas}`)
+  }
+  for (const f of out.fails) parts.push(`❌ ${f.reason}`)
+  sm4Diag.value = { kind: out.results.length > 0 ? 'ok' : 'err', text: parts.join('\n') }
+}
 const base64Input = ref('')
 const base64Output = ref('')
 const yamlInput = ref('')
@@ -1103,6 +1128,7 @@ function clearTool(key: string): void {
     sm4: () => {
       sm4Plaintext.value = ''
       sm4Ciphertext.value = ''
+      sm4Diag.value = null
     },
     base64: () => {
       base64Input.value = ''
@@ -1971,6 +1997,26 @@ async function pasteFromClipboard(setter: (text: string) => void, evt?: Event): 
 .tb-warn :deep(svg) {
   flex-shrink: 0;
   margin-top: 2px;
+}
+
+/* SM4 智能解密诊断行（sm4-tool-smart-paste）：过程（扫描行数/候选数）+ 根因分级结果 */
+.sm4-diag {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  font-size: 12.5px;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+.sm4-diag.ok {
+  background: oklch(55% 0.14 150 / 10%);
+  border: 1px solid oklch(55% 0.14 150 / 25%);
+  color: oklch(45% 0.12 150);
+}
+.sm4-diag.err {
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-line);
+  color: var(--danger);
 }
 
 .tb-keyrow {

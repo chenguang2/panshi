@@ -540,3 +540,69 @@ describe('Tools 帮助抽屉（tools-help-drawer）', () => {
     expect(wrapper.find('.tb-result').exists()).toBe(true)
   })
 })
+
+describe('Tools SM4 智能解密（sm4-tool-smart-paste）', () => {
+  // 2026-12-15 上海局 8111 上游发布真实抓包形态：行首粘 1 个 pcap 记录头字节 + URL-safe 回执
+  const GLUED_REQ =
+    'qqgZ3t1ktY2jayk7g/IiN6DbYkguesmF3pXnqsxdcSIpT8bM2AQrSEno/BrYUzM/68ar41huIlgSIEqkqYABzEZmlnGo+s3GWeYeEceIZTdqtjqdPijjZUTYqnplOt9MChrevklfQ9w2aW4/6+RcmzQ=='
+  const RESP_URLSAFE =
+    'MLR50rXhPCkXOvJtSPI2bMtX38XipjwobrVdm2u0Cpk9f1DHUYRmuRlsJmcJxfID4pdvIox9LOT12I9ijA1LR55Eo4uoqzjKY0iJ3esPC9sbPM3dVRfptT_UbrU4T8ieRi_6_SFxDNjOsWvp0POisQLrKvQQtQDYxjpgU3p5nvYSAyqQBGgg82cT27OJ_1oPej2HAqVjcxB9wiuCezw5qnlsN0RWz0bIfoNGrA4M40Me-LNCPiSPmLcBJkLLjU0NWiuYjYwY1Ia1cyD8Kg2Ak2fYeh01UDZgyT9UfmwscByTxbrEScdPGZDjZGX-4Mx0UdduV4_Pw4Mn9uYUasoHGkizTFhfoTxJ9j0xT-b-WppagbJhHUTeBYZB48ozFoxZSLObOsu6_bRgzUdvyt3Hom-dCY5HTsjsTIh7Q4ch3aw'
+  const TCPDUMP_TEXT = [
+    '08:50:33.763990 eth0  Out IP bogon.50344 > bogon.16620: Flags [P.], seq 1:304, ack 1, length 303',
+    '..i...h.PUT /edge/admin/upstreams/42f1e660-658a-4d42-8ac3-73699de2da03 HTTP/1.1',
+    'Host: 192.168.63.213:16620',
+    'X-API-KEY: f9357106bff442f89d4de7169c37c61e',
+    'Content-Length: 172',
+    '..i...h.' + GLUED_REQ,
+    '08:50:33.807856 eth0  In  IP bogon.16620 > bogon.50344: Flags [P.], length 427',
+    'HTTP/1.1 201 Created',
+    RESP_URLSAFE,
+  ].join('\n')
+
+  async function decryptCipher(wrapper: Awaited<ReturnType<typeof mountTools>>, value: string) {
+    const tas = textareas(wrapper)
+    await tas[1].setValue(value)
+    const decBtn = wrapper.findAll('.tb-mid .btn').find((b) => b.text().includes('解密'))!
+    await decBtn.trigger('click')
+    await flushPromises()
+  }
+
+  it('粘贴整段 tcpdump 输出自动提取并解出 2 条候选（诊断行显示过程）', async () => {
+    const wrapper = await mountTools(makeRouter(), '/tools?tool=sm4')
+    await decryptCipher(wrapper, TCPDUMP_TEXT)
+    const plain = textareas(wrapper)[0].element.value
+    expect(plain).toContain('"name": "8111"')
+    expect(plain).toContain('"action":"set"')
+    const diag = wrapper.find('.sm4-diag')
+    expect(diag.exists()).toBe(true)
+    expect(diag.classes()).toContain('ok')
+    expect(diag.text()).toContain('解密成功 2 条')
+    expect(diag.text()).toContain('已扫描 9 行输入')
+  })
+
+  it('纯垃圾输入报「未找到有效密文」（诊断行 err）', async () => {
+    const wrapper = await mountTools(makeRouter(), '/tools?tool=sm4')
+    await decryptCipher(wrapper, '随便一点文字 hello world 这不是密文')
+    const diag = wrapper.find('.sm4-diag')
+    expect(diag.exists()).toBe(true)
+    expect(diag.classes()).toContain('err')
+    expect(diag.text()).toContain('未找到有效密文')
+    expect(textareas(wrapper)[0].element.value).toBe('')
+  })
+
+  it('钥不对诊断行报「密钥不匹配」（干净单行，确定性场景）', async () => {
+    const wrapper = await mountTools(makeRouter(), '/tools?tool=sm4')
+    const keyInput = wrapper.find('.tb-keyinp')
+    await keyInput.setValue('0123456789abcdef')
+    // 粘字节+钥错属语义模糊区（报数据不完整+密钥指引）；干净单行的钥错才可确定定性
+    await decryptCipher(wrapper, GLUED_REQ.slice(1))
+    const diag = wrapper.find('.sm4-diag')
+    expect(diag.classes()).toContain('err')
+    expect(diag.text()).toContain('密钥不匹配')
+  })
+
+  it('工具描述行提示可直接粘贴 tcpdump 输出', async () => {
+    const wrapper = await mountTools(makeRouter(), '/tools?tool=sm4')
+    expect(wrapper.find('.tb-hint').text()).toContain('tcpdump -A 抓包输出')
+  })
+})
