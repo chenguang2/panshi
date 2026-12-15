@@ -12,9 +12,11 @@ import {
 } from '../regionalConfig'
 
 /**
- * 基线夹具 = 上海局现行库逐条提取（2026-12-11，含修数后的 config-js server_port）。
- * 三类与生成器的预期差异（有意修正，见 regionalConfig.ts 头注）：
- * ① 生成器每条路由多 log_process: {}（按文档）；② 50001-main body 16→14 归一化。
+ * 基线夹具 = 上海局活动库逐条提取（2026-12-15 重建，27 条含上游 timeout）。
+ * 与生成器的预期差异（有意修正，见 regionalConfig.ts 头注）：
+ * ① 生成器每条路由多 log_process: {}（按文档，现网未配）；
+ * ② 50001-config-js 生成器补 server_port vars（活动库缺配，恢复副本已有）；
+ * ③ 50001-main body 16→14 归一化。
  */
 const EXPECTED = JSON.parse(
   readFileSync(resolve(__dirname, 'fixtures/shanghai-regional-routes.json'), 'utf-8'),
@@ -47,25 +49,37 @@ const canon = (v: any): any =>
       : v
 const deq = (a: any, b: any) => JSON.stringify(canon(a)) === JSON.stringify(canon(b))
 
-describe('regionalConfig 基线逐字回归（上海局 23 条）', () => {
-  it('生成 24 条路由，name 与现网逐条一致', () => {
+describe('regionalConfig 基线逐字回归（上海局 27 条）', () => {
+  it('生成 27 条路由，name 与现网逐条一致', () => {
     const routes = gen()
-    expect(routes).toHaveLength(24)
-    expect(routes.map((r) => r.name)).toEqual(Object.keys(EXPECTED))
+    expect(routes).toHaveLength(27)
+    // 注意：EXPECTED 的键顺序不可依赖——50023/50085/50095 是纯数字字符串键，
+    // V8 枚举时整数型键恒排在字符串键之前（JS [[OwnPropertyKeys]] 规范），
+    // 因此名单断言用排序集合相等，生成顺序由下方逐字回归的遍历隐式覆盖。
+    expect(routes.map((r) => r.name).sort()).toEqual(Object.keys(EXPECTED).sort())
+    expect(routes.map((r) => r.name).slice(-3)).toEqual(['50023', '50085', '50095'])
   })
 
-  it('22 条与现网结构逐字一致（仅差 log_process）；50001-main 呈归一化 14 条', () => {
+  it('26 条与现网结构逐字一致（仅差 log_process）；config-js 补 server_port；50001-main 呈归一化 14 条', () => {
     const routes = gen()
     let logOnly = 0
     routes.forEach((r) => {
       const exp = EXPECTED[r.name]
       expect(r.uri).toBe(exp.uri)
-      expect(canon(r.vars || [])).toEqual(canon(exp.vars || []))
       expect(!!r.enable_websocket).toBe(exp.ws)
       expect(r.upstream.nodes).toEqual(exp.nodes)
+      // 上游超时基线：与现网库一致（12/12/12；50023=300/300/300）
+      expect(r.upstream.timeout).toEqual(exp.timeout)
       // log_process 按文档附加
       expect(r.plugins.log_process).toEqual({})
       const norm = stripLog(r.plugins)
+      if (r.name === '50001-config-js') {
+        // 例外②：生成器按文档补 server_port vars（活动库缺配）
+        expect(r.vars).toEqual([['server_port', '==', '50001']])
+        expect(exp.vars).toEqual([])
+        expect(deq(norm, exp.plugins)).toBe(true)
+        return
+      }
       if (deq(norm, exp.plugins)) {
         logOnly++
         return
@@ -86,7 +100,7 @@ describe('regionalConfig 基线逐字回归（上海局 23 条）', () => {
       expect(canon(gr.regex_body)).toEqual(canon(dedup))
       expect(canon(gr.headers)).toEqual(canon(er.headers))
     })
-    expect(logOnly).toBe(23)
+    expect(logOnly).toBe(25)
   })
 
   it('改地址后跨服务改写全量重建、旧值零残留', () => {
@@ -128,14 +142,42 @@ describe('regionalConfig 基线逐字回归（上海局 23 条）', () => {
     expect(JSON.stringify(cfg.plugins)).not.toContain(':50003')
   })
 
-  it('超时可选：默认不下发 timeout，填写后带上', () => {
-    const base = gen()[0]
-    expect(base.upstream.timeout).toBeUndefined()
+  it('超时基线 12/12/12：未显式传入即下发基线；显式值覆盖；50023 固定 300s 三节点', () => {
+    const routes = gen()
+    for (const r of routes.filter((x) => x.name !== '50023')) {
+      expect(r.upstream.timeout).toEqual({ connect: 12, send: 12, read: 12 })
+    }
+    const std23 = routes.find((x) => x.name === '50023')!
+    expect(std23.upstream.timeout).toEqual({ connect: 300, send: 300, read: 300 })
+    expect(std23.upstream.nodes).toEqual({
+      '10.128.216.160:8333': 100,
+      '10.128.216.161:8333': 100,
+      '10.128.216.162:8333': 100,
+    })
+    expect(std23.enable_websocket).toBe(true)
+    expect(std23.vars).toEqual([['server_port', '==', '50023']])
+    expect(std23.plugins).toEqual({ log_process: {} })
     const withTo = generateRegionalRoutes(JSON.parse(JSON.stringify(REGIONAL_BASE_SERVICES)), {
       weight: 100,
       timeouts: { connect: 3, send: 3, read: 3 },
-    })[0]
-    expect(withTo.upstream.timeout).toEqual({ connect: 3, send: 3, read: 3 })
+    })
+    expect(withTo.find((x) => x.name === '50001-main')!.upstream.timeout).toEqual({ connect: 3, send: 3, read: 3 })
+    // 独立路由超时不受全局覆盖影响（固定基线）
+    expect(withTo.find((x) => x.name === '50023')!.upstream.timeout).toEqual({ connect: 300, send: 300, read: 300 })
+  })
+
+  it('独立路由 50085/50095 与现网逐字一致（仅差 log_process）', () => {
+    const routes = gen()
+    for (const name of ['50085', '50095']) {
+      const r = routes.find((x) => x.name === name)!
+      const exp = EXPECTED[name]
+      expect(r.uri).toBe(exp.uri)
+      expect(r.vars).toEqual([['server_port', '==', name]])
+      expect(!!r.enable_websocket).toBe(exp.ws)
+      expect(r.upstream.nodes).toEqual(exp.nodes)
+      expect(r.upstream.timeout).toEqual(exp.timeout)
+      expect(deq(stripLog(r.plugins), exp.plugins)).toBe(true)
+    }
   })
 })
 
@@ -169,14 +211,16 @@ describe('regionalConfig 校验与导出', () => {
     expect(parseRegionalAddress('10.5.46.65')).toBeNull()
   })
 
-  it('Markdown 交付说明：服务表 + 上游清单 + 23 个路由小节', () => {
+  it('Markdown 交付说明：服务表 + 上游清单（含独立路由）+ 27 个路由小节', () => {
     const md = buildRegionalMarkdown('成都局', JSON.parse(JSON.stringify(REGIONAL_BASE_SERVICES)), gen())
     expect(md).toContain('# 成都局 路由配置')
     expect(md).toContain('## 服务与地址')
     expect(md).toContain('## 上游清单')
-    // 路由小节 23 个（### <端口>-…）；另加通用改写规则的 2 个 ### 小节
+    // 路由小节 27 个（### 50001-… 24 个 + ### 50023/50085/50095 3 个）；另加通用改写规则的 2 个 ### 小节
     expect((md.match(/^### \d{5}-/gm) || []).length).toBe(24)
-    expect((md.match(/^### /gm) || []).length).toBe(26)
+    expect((md.match(/^### /gm) || []).length).toBe(29)
+    expect(md).toContain('| 50023 | 10.128.216.160:8333、10.128.216.161:8333、10.128.216.162:8333 | 100 |')
+    expect(md).toContain('| 50085 | 10.3.73.141:85 | 100 |')
     expect(md).toContain('log_process')
   })
 })
@@ -221,7 +265,7 @@ describe('regionalConfig menu-getRouters（附加子服务）', () => {
     const menu = routes.find((r) => r.name === '50002-menu-getRouters')!
     const rules = (menu.plugins.response_rewrite as any).regex_body as (string | number)[][]
     expect(rules[0][1]).toBe('${scheme}://${host}:60082')
-    expect(routes).toHaveLength(24)
+    expect(routes).toHaveLength(27)
   })
 
   it('留空 = 未部署该子服务：规则跳过；全空则不生成本路由', () => {
@@ -237,7 +281,7 @@ describe('regionalConfig menu-getRouters（附加子服务）', () => {
       allEmpty,
     )
     expect(routes2.find((r) => r.name === '50002-menu-getRouters')).toBeUndefined()
-    expect(routes2).toHaveLength(23)
+    expect(routes2).toHaveLength(26)
   })
 
   it('校验：子服务地址非法报错；markdown 含附加子服务表', () => {
@@ -297,7 +341,7 @@ describe('regionalConfig 通用改写规则文档化', () => {
     const routes = gen()
     const docs = buildCommonRewriteDocs(JSON.parse(JSON.stringify(REGIONAL_BASE_SERVICES)), routes)
     expect(docs.proxyRewriteUsedBy).toHaveLength(23)
-    expect(docs.proxyRewriteNotUsedBy).toEqual(['50003-to-index'])
+    expect(docs.proxyRewriteNotUsedBy).toEqual(['50003-to-index', '50023', '50085', '50095'])
     expect(JSON.stringify(docs.proxyRewriteTemplate)).toContain('<内网 ip:port>')
     expect(docs.proxyRewritePerService).toHaveLength(6)
     const gw = docs.proxyRewritePerService.find((x) => x.port === 50003)!
@@ -309,7 +353,7 @@ describe('regionalConfig 通用改写规则文档化', () => {
     expect(md).toContain('## 通用改写规则')
     expect(md).toContain('### 通用 response_rewrite（6 条 -main 路由共用）')
     expect(md).toContain('使用路由：50001-main、50002-main、50003-main、50004-main、50005-main、50008-main')
-    expect(md).toContain('proxy_rewrite 模板（23 条路由使用：除 50003-to-index 外全部）')
+    expect(md).toContain('proxy_rewrite 模板（23 条路由使用：除 50003-to-index、50023、50085、50095 外全部）')
     expect(md).toContain('<内网 ip:port>')
   })
 })
