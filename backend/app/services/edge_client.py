@@ -293,7 +293,12 @@ class EdgeClient:
                         error_data
                     )
                 except EdgeEncryptionError:
-                    raise EdgeAPIError(response.status_code, response.text)
+                    # 响应既非 JSON 也非密文：多为 HTML 错误页（节点未启用对应功能/管理面异常）——
+                    # 转译为简洁中文，不把整页 HTML 塞进异常消息（2026-12-15 实测）
+                    raise EdgeAPIError(
+                        response.status_code,
+                        "Edge 管理面返回 HTML 错误页——常见于该节点未启用对应功能（如 stream 模式未开启）或管理面异常",
+                    )
 
         if response.status_code == 204 or not response.text:
             return {}
@@ -380,7 +385,12 @@ class EdgeClient:
                         error_data
                     )
                 except EdgeEncryptionError:
-                    raise EdgeAPIError(response.status_code, response.text)
+                    # 响应既非 JSON 也非密文：多为 HTML 错误页（节点未启用对应功能/管理面异常）——
+                    # 转译为简洁中文，不把整页 HTML 塞进异常消息（2026-12-15 实测）
+                    raise EdgeAPIError(
+                        response.status_code,
+                        "Edge 管理面返回 HTML 错误页——常见于该节点未启用对应功能（如 stream 模式未开启）或管理面异常",
+                    )
 
         if response.status_code == 204 or not response.text:
             return {}
