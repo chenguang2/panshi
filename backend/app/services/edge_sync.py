@@ -19,6 +19,7 @@ from app.models.cluster import Cluster, Node, ConfigVersion, Upstream, Route, Pl
 from app.models.static_resource import StaticResource
 from app.schemas.cluster import ConfigVersionListResponse, ConfigVersionResponse
 from app.services.edge_client import EdgeClient, EdgeConnectionError, EdgeAPIError
+from app.services.plugin_metadata_legs import MetadataLegError
 from app.services.edge_logger import get_edge_logger
 
 logger = logging.getLogger(__name__)
@@ -492,7 +493,7 @@ async def delete_on_nodes(
             response = await asyncio.to_thread(edge_delete_fn, client, edge_uuid)
             node_result["status"] = "success"
             node_result["response"] = response
-        except (EdgeConnectionError, EdgeAPIError) as e:
+        except (EdgeConnectionError, EdgeAPIError, MetadataLegError) as e:
             node_result["status"] = "failed"
             node_result["error"] = str(e)
         results.append(node_result)
@@ -571,7 +572,7 @@ async def publish_to_nodes(
                 if post_log_fn:
                     post_log_fn(node_result, post_response, None, None)
 
-        except (EdgeConnectionError, EdgeAPIError) as e:
+        except (EdgeConnectionError, EdgeAPIError, MetadataLegError) as e:
             node_result["status"] = "failed"
             node_result["error"] = str(e)
             fail_count += 1

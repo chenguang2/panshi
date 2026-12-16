@@ -19,6 +19,16 @@ from app.config.plugin_definitions import BUILTIN_PLUGINS
 #: 展示用腿名（错误信息前缀：``stream 腿失败：…``）
 LEG_LABELS = {"http": "HTTP", "stream": "stream"}
 
+
+class MetadataLegError(RuntimeError):
+    """插件元数据腿失败（双腿编排统一错误类型）。
+
+    继承 RuntimeError 以兼容既有按 RuntimeError 捕获的调用方；类型化是为了
+    发布编排（publish_to_nodes）能精确捕获并呈现为逐节点失败明细，
+    而不是逃逸为整请求 500（sm4/md 2026-12-15 实测：stream 腿打未启用
+    stream 的节点 → Edge 500 + HTML 页 → 腿失败逃逸 → 前端「服务器内部错误」）。
+    """
+
 _DEFAULT_LEGS: tuple[str, ...] = ("http",)
 
 
@@ -55,7 +65,7 @@ def publish(client: Any, plugin_name: str, data: dict) -> dict:
         try:
             responses[leg] = _write(client, leg, plugin_name, data)
         except Exception as e:  # noqa: BLE001 —— 转成带腿名的中文错误供逐节点明细
-            raise RuntimeError(f"{LEG_LABELS.get(leg, leg)} 腿失败：{e}") from e
+            raise MetadataLegError(f"{LEG_LABELS.get(leg, leg)} 腿失败：{e}") from e
     return {"legs": list(responses), "responses": responses}
 
 
@@ -66,7 +76,7 @@ def delete(client: Any, plugin_name: str) -> dict:
         try:
             responses[leg] = _remove(client, leg, plugin_name)
         except Exception as e:  # noqa: BLE001
-            raise RuntimeError(f"{LEG_LABELS.get(leg, leg)} 腿删除失败：{e}") from e
+            raise MetadataLegError(f"{LEG_LABELS.get(leg, leg)} 腿删除失败：{e}") from e
     return {"legs": list(responses), "responses": responses}
 
 
@@ -77,7 +87,7 @@ def reload(client: Any, legs: tuple[str, ...] | list[str]) -> dict:
         try:
             responses[leg] = _reload_one(client, leg)
         except Exception as e:  # noqa: BLE001
-            raise RuntimeError(f"{LEG_LABELS.get(leg, leg)} 腿热载失败：{e}") from e
+            raise MetadataLegError(f"{LEG_LABELS.get(leg, leg)} 腿热载失败：{e}") from e
     return {"legs": list(responses), "responses": responses}
 
 
