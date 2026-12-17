@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>磐石 · 页面骨架现代化示例（批次④ frontend-page-skeleton-modernization）</title>
+<style>
+:root {
+  --bg: oklch(97% 0.005 250); --surface: oklch(100% 0 0);
+  --fg: oklch(20% 0.02 240); --muted: oklch(50% 0.018 240); --border: oklch(88% 0.008 240);
+  --accent: oklch(56% 0.16 210); --accent-bg: oklch(56% 0.16 210 / 10%);
+  --accent-line: color-mix(in oklch, var(--accent), transparent 70%);
+  --success: oklch(55% 0.15 145);
+  --login-bg: oklch(24% 0.02 250);
+  --login-card: oklch(98% 0.004 250);
+  --login-input-bg: oklch(100% 0 0);
+  --font-body: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'IBM Plex Mono', 'SF Mono', ui-monospace, Menlo, monospace;
+  --radius-sm: 4px; --radius-md: 6px; --radius-lg: 10px;
+  --shadow-sm: 0 1px 2px oklch(0% 0 0 / 6%); --shadow-lg: 0 8px 24px oklch(0% 0 0 / 10%);
+}
+[data-theme='dark'] {
+  --bg: oklch(16% 0.01 250); --surface: oklch(21% 0.012 250);
+  --fg: oklch(88% 0.01 250); --muted: oklch(62% 0.015 250); --border: oklch(30% 0.01 250);
+  --accent: oklch(68% 0.14 210); --accent-bg: oklch(68% 0.14 210 / 12%);
+  --login-bg: oklch(13% 0.012 250);
+  --login-card: oklch(21% 0.012 250);
+  --login-input-bg: oklch(25% 0.012 250);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { color-scheme: light; }
+[data-theme='dark'] { color-scheme: dark; }
+body { font-family: var(--font-body); color: var(--fg); background: var(--bg); line-height: 1.5; font-size: 12.5px; }
+.mono { font-family: var(--font-mono); }
+.theme-toggle { position: fixed; bottom: 20px; right: 20px; z-index: 60; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--fg); font-size: 11px; cursor: pointer; box-shadow: var(--shadow-sm); }
+.page-head { padding: 20px 24px 4px; display: flex; align-items: baseline; gap: 12px; }
+.page-head h1 { font-size: 17px; font-weight: 600; }
+.ph-lite { font-size: 11px; color: var(--muted); }
+.page-sub { padding: 2px 24px 14px; font-size: 11px; color: var(--muted); }
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; box-shadow: var(--shadow-sm); margin: 0 24px 12px; }
+.panel-head { padding: 13px 16px 4px; }
+.panel-head .t { font-size: 15px; font-weight: 600; }
+.panel-head .d { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.pbody { padding: 12px 16px 16px; }
+.demo-tag { font-family: var(--font-mono); font-size: 11px; color: var(--muted); margin: 10px 0 6px; }
+.shot-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.shot { border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+.shot img { width: 100%; display: block; }
+.shot .cap { padding: 5px 8px; font-size: 11px; color: var(--muted); border-top: 1px solid var(--border); display: flex; justify-content: space-between; }
+.pill-ok { color: var(--success); }
+.pill { font-size: 10px; padding: 0 6px; border-radius: 999px; }
+.pill.ok { background: color-mix(in oklch, var(--success), transparent 86%); }
+table.wire { width: 100%; border-collapse: collapse; font-size: 12px; }
+table.wire th { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--border); font-size: 11px; color: var(--muted); }
+table.wire td { padding: 6px 10px 6px 0; border-bottom: 1px dashed var(--border); vertical-align: top; }
+.note { margin: 4px 24px 24px; padding: 10px 14px; border: 1px dashed var(--accent-line); border-radius: 4px; font-size: 11px; color: var(--muted); line-height: 1.7; }
+.note b { color: var(--accent); }
+
+/* Login 重建 mock（活体） */
+.login-stage { border-radius: 6px; overflow: hidden; padding: 40px 0 46px; background:
+  radial-gradient(1200px 500px at 50% -10%, color-mix(in oklch, var(--accent), transparent 88%), transparent),
+  var(--login-bg); display: flex; justify-content: center; }
+.login-card { width: 380px; background: var(--login-card); border: 1px solid color-mix(in oklch, var(--fg), transparent 92%); border-radius: var(--radius-lg); padding: 36px 34px 26px; box-shadow: var(--shadow-lg); }
+.lc-brand { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-bottom: 26px; }
+.lc-logo { width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, var(--accent), color-mix(in oklch, var(--accent), white 35%)); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 18px; font-family: var(--font-mono); }
+.lc-name { font-size: 17px; font-weight: 700; letter-spacing: 0.01em; }
+.lc-sub { font-size: 11px; color: var(--muted); }
+.lc-field { margin-bottom: 14px; }
+.lc-field label { display: block; font-size: 12px; color: var(--fg); margin-bottom: 5px; font-weight: 500; }
+.lc-input { height: 40px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--login-input-bg); display: flex; align-items: center; padding: 0 12px; gap: 8px; color: var(--muted); font-size: 12.5px; }
+.lc-input:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+.lc-aux { display: flex; justify-content: space-between; align-items: center; margin: 2px 0 16px; font-size: 11.5px; color: var(--muted); }
+.lc-aux .lnk { color: var(--accent); }
+.lc-btn { width: 100%; height: 40px; border-radius: var(--radius-md); border: none; background: var(--accent); color: #fff; font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: var(--font-body); }
+.lc-btn:hover { filter: brightness(1.06); }
+.lc-foot { margin-top: 22px; padding-top: 14px; border-top: 1px solid color-mix(in oklch, var(--fg), transparent 94%); text-align: center; font-size: 10.5px; color: var(--muted); }
+.del-strike { text-decoration: line-through; opacity: .55; }
+</style>
+</head>
+<body>
+<button class="theme-toggle" onclick="const h=document.documentElement;h.dataset.theme=h.dataset.theme==='dark'?'':'dark';this.textContent=h.dataset.theme==='dark'?'☀ 亮色':'🌙 暗色'">🌙 暗色</button>
+
+<div class="page-head"><h1>页面骨架现代化 · 实物对照</h1><span class="ph-lite">批次④ frontend-page-skeleton-modernization · G12 复核收窄 + Login 重建 + Metrics 落地</span></div>
+<div class="page-sub">截图均为真机实拍（2026-12-08 · 12345 常驻实例）；第二节 Login 重建为可交互活体 mock；右下角切亮/暗</div>
+
+<div class="panel">
+  <div class="panel-head"><span class="t">一 · G12 四页复核结果：前提大半过时（范围收窄建议）</span><div class="d">差距分析（12-04）断言四页「自成一体的控制台语言」——真机复核三页已在后续 parity 波次中对齐统一语言；数据库管理页被功能门控关闭（运行态配置，不擅动）无法截图</div></div>
+  <div class="pbody">
+    <div class="shot-grid">
+      <div class="shot"><img src="shots-batch4/g12-edge-autostart.png" alt="自启动管理"><div class="cap"><span>自启动管理</span><span class="pill ok pill-ok">✓ 已对齐</span></div></div>
+      <div class="shot"><img src="shots-batch4/g12-node-tasks.png" alt="节点任务"><div class="cap"><span>节点任务</span><span class="pill ok pill-ok">✓ 已对齐（console-restyle 波次）</span></div></div>
+      <div class="shot"><img src="shots-batch4/g12-db-migration.png" alt="数据迁移"><div class="cap"><span>数据迁移</span><span class="pill ok pill-ok">✓ 已对齐</span></div></div>
+    </div>
+    <div class="demo-tag">G12 改判：整页返正 → <b>残余差异审计</b>（按 mockup-parity 五步法对深层组件做逐元素量测：迁移进度抽屉 / 操作日志抽屉 / 安装指南块），差异清单先行、你批准后修。DatabaseManagement 在功能门控开启后补照补审。</div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><span class="t">二 · Login 重建（G14 · 活体 mock）</span><div class="d">左=现状截图（径向光晕黑底 + antd 输入 + Bearer 装饰点）；右=重建稿（统一 token + 焦点环 + 中文字体栈 + 零装饰）；本节下方为可交互 mock（输入框可聚焦看焦点环）</div></div>
+  <div class="pbody">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
+      <div class="shot"><img src="shots-batch4/l3-login.png" alt="现状"><div class="cap"><span>现状（2026-12-08 真机）</span></div></div>
+      <div class="shot"><img src="shots-batch4/l3-metrics-dashboard.png" alt="指标总览现状"><div class="cap"><span>指标总览现状（批次③已实装新语言的近亲页面）</span></div></div>
+    </div>
+    <div class="login-stage">
+      <div class="login-card">
+        <div class="lc-brand">
+          <div class="lc-logo">磐</div>
+          <div class="lc-name">磐石 Gateway</div>
+          <div class="lc-sub">统一接入平台</div>
+        </div>
+        <div class="lc-field">
+          <label>用户名</label>
+          <div class="lc-input" tabindex="0">请输入管理员账号</div>
+        </div>
+        <div class="lc-field">
+          <label>密码</label>
+          <div class="lc-input" tabindex="0">请输入密码 <span style="margin-left:auto">👁</span></div>
+        </div>
+        <div class="lc-aux"><span><input type="checkbox" checked> 记住我</span><span class="lnk">忘记密码？</span></div>
+        <button class="lc-btn">登 录</button>
+        <div class="lc-foot">Panshi Gateway Admin v3.1 · © 2011~2026 EmbraceSource</div>
+      </div>
+    </div>
+    <div class="demo-tag">重建要点：① 径向光晕黑底 → 纯净深底 + accent 微光；② antd 输入 → 统一 40px 输入 + accent 焦点环（批次③焦点环同款语义）；③ <span class="del-strike">🔑 Bearer ●●●●● 装饰行</span> 删除；④ 忘记密码链接改 accent 弱链接；⑤ 品牌 logo 化（占位「磐」字，正式 logo 就位后替换）；⑥ 全 token 化（暗色自动跟随，AGENTS #1 的 #username/#password id 契约不动）</div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><span class="t">三 · Metrics 两页落地（G14 · 引既有获批示例）</span></div>
+  <div class="pbody">
+    <div class="demo-tag">阶段 4 已批示例 = <span class="mono">docs/ui/tmp/modernization-metrics-preview.html</span>（Stripe 动线 headline→chart→table + 亮暗双态）；本批将其**实装**到 MetricsDashboard / Metrics 两页并回填 proposal-c 基线（一页一份，#91）；#64 头部口径约束（窗口聚合）不动。</div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><span class="t">四 · 批次④范围（收窄后）与守卫面</span></div>
+  <div class="pbody">
+    <table class="wire">
+      <thead><tr><th>件</th><th>范围</th><th>守卫面</th><th>裁决点</th></tr></thead>
+      <tbody>
+        <tr><td>G12 复核改判</td><td>三页截图证据归档；残余差异审计清单（深层组件）→ 批准后小批修；DatabaseManagement 门控后补</td><td>无新守卫（审计文档落 docs/refactoring/）</td><td>S-1 范围收窄采纳？</td></tr>
+        <tr><td>Love Login 重建</td><td>Login.vue 表现层重写（id 契约 #1 不动）</td><td>modalShell 无关；新增 login 表现层断言（无 Bearer 装饰/焦点环）</td><td>S-2 重建稿采纳？</td></tr>
+        <tr><td>Metrics 两页实装</td><td>按已批示例实装 + proposal-c 基线回填（metrics-dashboard.html / metrics.html）</td><td>mockupParity 新增两页断言；#64 口径不动</td><td>S-3 基线回填时机（随实装）？</td></tr>
+        <tr><td>其余 L3 四处</td><td>NodeTaskDetail / NotFound / Tools / ClickHouseConfig → 不进本批（触碰才改）</td><td>—</td><td>S-4 延后采纳？</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="note">
+  <b>阅读指引</b>：① 第一节三张真机截图 = G12 复核证据；② 第二节右下 mock 输入框可 Tab 聚焦看焦点环、切暗色看全套跟随；③ 裁决点 S-1~S-4 在第四节表格。<b>本批与前三批不同</b>：G12 证据表明「大改」需求已消失，批次④实质 = Login 重建 + Metrics 实装 + 一份残余差异审计文档，体量 S-M。
+</div>
+
+</body>
+</html>

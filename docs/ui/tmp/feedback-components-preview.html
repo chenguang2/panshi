@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>磐石 · 反馈层组件示例（批次② frontend-feedback-components）</title>
+<style>
+:root {
+  --bg: oklch(97% 0.005 250); --surface: oklch(100% 0 0);
+  --fg: oklch(20% 0.02 240); --muted: oklch(50% 0.018 240); --border: oklch(88% 0.008 240);
+  --accent: oklch(56% 0.16 210); --accent-bg: oklch(56% 0.16 210 / 10%);
+  --accent-line: color-mix(in oklch, var(--accent), transparent 70%);
+  --skel: color-mix(in oklch, var(--muted), transparent 82%);
+  --font-body: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'IBM Plex Mono', 'SF Mono', ui-monospace, Menlo, monospace;
+  --radius-sm: 4px; --radius-md: 6px;
+  --shadow-sm: 0 1px 2px oklch(0% 0 0 / 6%);
+}
+[data-theme='dark'] {
+  --bg: oklch(16% 0.01 250); --surface: oklch(21% 0.012 250);
+  --fg: oklch(88% 0.01 250); --muted: oklch(62% 0.015 250); --border: oklch(30% 0.01 250);
+  --accent: oklch(68% 0.14 210); --accent-bg: oklch(68% 0.14 210 / 12%);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { color-scheme: light; }
+[data-theme='dark'] { color-scheme: dark; }
+body { font-family: var(--font-body); color: var(--fg); background: var(--bg); line-height: 1.5; font-size: 12.5px; }
+.mono { font-family: var(--font-mono); }
+.theme-toggle { position: fixed; bottom: 20px; right: 20px; z-index: 10; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--fg); font-size: 11px; cursor: pointer; box-shadow: var(--shadow-sm); }
+.page-head { padding: 20px 24px 4px; display: flex; align-items: baseline; gap: 12px; }
+.page-head h1 { font-size: 17px; font-weight: 600; }
+.ph-lite { font-size: 11px; color: var(--muted); }
+.page-sub { padding: 2px 24px 14px; font-size: 11px; color: var(--muted); }
+
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; box-shadow: var(--shadow-sm); margin: 0 24px 12px; }
+.panel-head { padding: 13px 16px 4px; }
+.panel-head .t { font-size: 15px; font-weight: 600; }
+.panel-head .d { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.pbody { padding: 12px 16px 16px; }
+.cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.demo-box { border: 1px dashed var(--border); border-radius: 4px; padding: 14px; min-height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.demo-tag { font-family: var(--font-mono); font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+
+/* EmptyState（D1 契约实物） */
+.empty-state { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 18px 0; text-align: center; }
+.empty-state svg { width: 28px; height: 28px; stroke: var(--muted); }
+.empty-title { font-size: 13px; font-weight: 600; margin-top: 2px; }
+.empty-desc { font-size: 11px; color: var(--muted); }
+.empty-cta { margin-top: 8px; }
+
+/* .btn（产品既有 .btn.btn-secondary.btn-sm 近似） */
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); color: var(--fg); font-size: 12.5px; cursor: pointer; }
+.btn.btn-secondary { background: var(--surface); }
+.btn.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.btn-sm { padding: 3px 10px; font-size: 11px; }
+
+/* 骨架 pulse（D2：1.6s 环境节奏） */
+@keyframes feedback-pulse { 50% { opacity: .45 } }
+.skel { background: var(--skel); border-radius: 4px; animation: feedback-pulse 1.6s ease-in-out infinite; }
+.reduced .skel { animation: none; }
+
+/* TableSkeleton：行高 40px ≈ 表格行（10px 内距 + 13px×1.5） */
+.tbl-sk { width: 100%; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+.tbl-sk .thead { display: flex; gap: 14px; padding: 9px 12px; border-bottom: 1px solid var(--border); background: color-mix(in oklch, var(--muted), transparent 94%); }
+.tbl-sk .trow { display: flex; gap: 14px; padding: 10px 12px; border-bottom: 1px dashed var(--border); align-items: center; }
+.tbl-sk .trow:last-child { border-bottom: none; }
+.tbl-sk .trow .skel { height: 15px; }
+
+/* 真表格对照 */
+table.real { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.real th { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); background: color-mix(in oklch, var(--muted), transparent 94%); font-weight: 600; font-size: 11px; color: var(--muted); }
+table.real td { padding: 10px 12px; border-bottom: 1px dashed var(--border); }
+tr.empty-row td { border-bottom: none; }
+
+/* CardGridSkeleton（复用 .card-grid 断点语义） */
+.card-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+@media (max-width: 1200px) { .card-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 768px) { .card-grid { grid-template-columns: 1fr; } }
+.sk-card { border: 1px solid var(--border); border-radius: 6px; padding: 14px; background: var(--surface); }
+.sk-card .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.sk-card .line { margin-bottom: 8px; }
+
+/* StatSkeleton */
+.stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.sk-stat { border: 1px solid var(--border); border-radius: 6px; padding: 14px; background: var(--surface); }
+
+/* 真卡片对照 */
+.real-card { border: 1px solid var(--border); border-radius: 6px; padding: 14px; background: var(--surface); box-shadow: var(--shadow-sm); }
+.real-card .rc-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.real-card .rc-name { font-size: 15px; font-weight: 600; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-family: var(--font-mono); }
+.chip.ok { color: oklch(55% 0.15 145); background: oklch(55% 0.15 145 / 12%); }
+
+/* 焦点环 */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.focus-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.link-btn { border: none; background: none; color: var(--accent); font-size: 12px; cursor: pointer; padding: 2px 4px; }
+.op-pub { display: inline-flex; padding: 0 10px; height: 24px; align-items: center; border-radius: var(--radius-sm); border: 1px solid color-mix(in oklch, var(--accent), transparent 70%); background: var(--accent-bg); color: var(--accent); font-size: 12.5px; font-weight: 500; cursor: pointer; }
+.n-act { border: none; background: none; color: var(--accent); font-weight: 600; font-size: 12.5px; cursor: pointer; }
+.n-act.ghost { opacity: .75; font-weight: 500; }
+.f-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-size: 11px; cursor: pointer; }
+.f-chip.on { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
+.mi { display: flex; flex-direction: column; padding: 7px 10px; border-radius: 4px; cursor: pointer; line-height: 1.4; }
+.mi:hover { background: color-mix(in oklch, var(--muted), transparent 92%); }
+.mi b { font-size: 13px; font-weight: 600; }
+.mi small { color: var(--muted); font-size: 11px; }
+.ring-static { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* 触发时机 demo */
+.sim-note { font-size: 11px; color: var(--muted); margin-top: 6px; }
+.spin { display: inline-block; width: 13px; height: 13px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: rot .8s linear infinite; }
+@keyframes rot { to { transform: rotate(360deg) } }
+
+.note { margin: 4px 24px 24px; padding: 10px 14px; border: 1px dashed var(--accent-line); border-radius: 4px; font-size: 11px; color: var(--muted); line-height: 1.7; }
+.note b { color: var(--accent); }
+</style>
+</head>
+<body>
+<button class="theme-toggle" onclick="const h=document.documentElement;h.dataset.theme=h.dataset.theme==='dark'?'':'dark';this.textContent=h.dataset.theme==='dark'?'☀ 亮色':'🌙 暗色'">🌙 暗色</button>
+
+<div class="page-head"><h1>反馈层组件 · 实物对照</h1><span class="ph-lite">批次② frontend-feedback-components · EmptyState / 骨架族 / 焦点环</span></div>
+<div class="page-sub">值全部取自批次① token（含暗色值集，右下角切换实测）；骨架 pulse 已真实可动；焦点环可按 Tab 实测</div>
+
+<div class="panel">
+  <div class="panel-head"><span class="t">一 · EmptyState 三件套（G9）</span><div class="d">完整形态 / 最小形态 / a-table #emptyText 槽消费（左下真表格内即宿主形态）</div></div>
+  <div class="pbody">
+    <div class="cols2">
+      <div>
+        <div class="demo-tag">完整三件套（icon + 标题 + 描述 + CTA）</div>
+        <div class="demo-box">
+          <div class="empty-state">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+            <div class="empty-title">暂无路由</div>
+            <div class="empty-desc">当前集群还没有配置任何转发路由</div>
+            <div class="empty-cta"><button class="btn btn-secondary btn-sm">新建路由</button></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="demo-tag">最小形态（只传 title，无描述/CTA 占位）</div>
+        <div class="demo-box">
+          <div class="empty-state">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+            <div class="empty-title">暂无数据</div>
+          </div>
+        </div>
+        <div class="demo-tag" style="margin-top:12px">宿主形态：a-table #emptyText 槽内</div>
+        <table class="real">
+          <thead><tr><th>名称</th><th>协议</th><th>目标</th><th>状态</th></tr></thead>
+          <tbody>
+            <tr class="empty-row"><td colspan="4" style="padding:0">
+              <div class="empty-state">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" style="width:28px;height:28px;stroke:var(--muted)"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+                <div class="empty-title">暂无上游</div>
+                <div class="empty-desc">先创建集群，再为它配置上游</div>
+                <div class="empty-cta"><button class="btn btn-secondary btn-sm">新建上游</button></div>
+              </div>
+            </td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><span class="t">二 · TableSkeleton（G7）+ 触发时机契约</span><div class="d">左=首次加载（骨架替换空表）；右=已有数据刷新（表格保持 + Spin，D-2 契约）；行高 40px 对齐真实表格几何</div></div>
+  <div class="pbody">
+    <div class="cols2">
+      <div>
+        <div class="demo-tag">首次加载 → 骨架（点按钮模拟）</div>
+        <div id="first-demo">
+          <div class="tbl-sk" id="first-sk" style="display:none">
+            <div class="thead"><span class="skel" style="width:10%"></span><span class="skel" style="width:22%"></span><span class="skel" style="width:14%"></span><span class="skel" style="width:30%"></span><span class="skel" style="width:12%"></span></div>
+            <div class="trow"><span class="skel" style="width:10%"></span><span class="skel" style="width:22%"></span><span class="skel" style="width:14%"></span><span class="skel" style="width:30%"></span><span class="skel" style="width:12%"></span></div>
+            <div class="trow"><span class="skel" style="width:10%"></span><span class="skel" style="width:20%"></span><span class="skel" style="width:16%"></span><span class="skel" style="width:28%"></span><span class="skel" style="width:12%"></span></div>
+            <div class="trow"><span class="skel" style="width:10%"></span><span class="skel" style="width:24%"></span><span class="skel" style="width:13%"></span><span class="skel" style="width:31%"></span><span class="skel" style="width:12%"></span></div>
+            <div class="trow"><span class="skel" style="width:10%"></span><span class="skel" style="width:21%"></span><span class="skel" style="width:15%"></span><span class="skel" style="width:29%"></span><span class="skel" style="width:12%"></span></div>
+          </div>
+          <table class="real" id="first-tbl" style="display:none">
+            <thead><tr><th>#</th><th>名称</th><th>协议</th><th>URI</th><th>状态</th></tr></thead>
+            <tbody><tr><td>1</td><td class="mono">api-gw</td><td>TCP</td><td class="mono">/api/*</td><td><span class="chip ok">已发布</span></td></tr></tbody>
+          </table>
+          <div style="margin-top:8px"><button class="btn btn-sm" onclick="simFirst(this)">模拟首次加载</button></div>
+          <div class="sim-note">数据空 + loading = 骨架替换空表格</div>
+        </div>
+      </div>
+      <div>
+        <div class="demo-tag">已有数据刷新 → 表格不动 + Spin</div>
+        <div id="refresh-demo">
+          <table class="real">
+            <thead><tr><th>#</th><th>名称</th><th>协议</th><th>URI</th><th>状态</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td class="mono">api-gw</td><td>TCP</td><td class="mono">/api/*</td><td><span class="chip ok">已发布</span></td></tr>
+              <tr><td>2</td><td class="mono">ws-echo</td><td>TCP</td><td class="mono">/ws/</td><td><span class="chip ok">已发布</span></td></tr>
+            </tbody>
+          </table>
+          <div style="margin-top:8px"><button class="btn btn-sm" onclick="simRefresh(this)">模拟刷新</button><span id="refresh-spin" style="display:none;margin-left:10px"><span class="spin"></span></span></div>
+          <div class="sim-note">已渲染布局不被骨架替换（避免闪烁）；Spin 为既有行为</div>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:12px">
+      <div class="demo-tag">reduced-motion 降级（静态灰块，动画停止）</div>
+      <div class="reduced">
+        <div class="tbl-sk" style="max-width:420px">
+          <div class="thead"><span class="skel" style="width:12%"></span><span class="skel" style="width:30%"></span><span class="skel" style="width:40%"></span></div>
+          <div class="trow"><span class="skel" style="width:12%"></span><span class="skel" style="width:30%"></span><span class="skel" style="width:40%"></span></div>
+          <div class="trow"><span class="skel" style="width:12%"></span><span class="skel" style="width:30%"></span><span class="skel" style="width:40%"></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><span class="t">三 · CardGridSkeleton 与 StatSkeleton</span><div class="d">卡片骨架复用 .card-grid 容器类（#78 断点单点）；骨架 vs 真卡片左右对照</div></div>
+  <div class="pbody">
+    <div class="demo-tag">卡片骨架（CardGridSkeleton ×3）vs 真卡片对照</div>
+    <div class="card-grid">
+      <div class="sk-card">
+        <div class="head"><span class="skel" style="width:45%;height:15px"></span><span class="skel" style="width:18%;height:15px"></span></div>
+        <div class="line skel" style="width:70%;height:13px"></div>
+        <div class="line skel" style="width:55%;height:13px"></div>
+      </div>
+      <div class="sk-card">
+        <div class="head"><span class="skel" style="width:40%;height:15px"></span><span class="skel" style="width:20%;height:15px"></span></div>
+        <div class="line skel" style="width:62%;height:13px"></div>
+        <div class="line skel" style="width:50%;height:13px"></div>
+      </div>
+      <div class="sk-card">
+        <div class="head"><span class="skel" style="width:50%;height:15px"></span><span class="skel" style="width:15%;height:15px"></span></div>
+        <div class="line skel" style="width:68%;height:13px"></div>
+        <div class="line skel" style="width:58%;height:13px"></div>
+      </div>
+      <div class="real-card">
+        <div class="rc-head"><span class="rc-name">:9970</span><span class="chip ok">已发布</span></div>
+        <div style="font-size:12.5px;color:var(--muted)">加权轮询 · 目标 7 个 · v4 待发布</div>
+      </div>
+    </div>
+    <div class="demo-tag" style="margin-top:14px">指标骨架（StatSkeleton ×4，Dashboard 首载）</div>
+    <div class="stat-row">
+      <div class="sk-stat"><div class="skel" style="width:40%;height:22px;margin-bottom:8px"></div><div class="skel" style="width:60%;height:12px"></div></div>
+      <div class="sk-stat"><div class="skel" style="width:35%;height:22px;margin-bottom:8px"></div><div class="skel" style="width:55%;height:12px"></div></div>
+      <div class="sk-stat"><div class="skel" style="width:45%;height:22px;margin-bottom:8px"></div><div class="skel" style="width:50%;height:12px"></div></div>
+      <div class="sk-stat"><div class="skel" style="width:38%;height:22px;margin-bottom:8px"></div><div class="skel" style="width:58%;height:12px"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><span class="t">四 · 焦点环（G8）：键盘可见、鼠标无环</span><div class="d">下方控件真实可聚焦——用 <b>Tab 键</b>走一遍看 accent 环；鼠标点击不出现环（:focus-visible 语义）；静态样张见右</div></div>
+  <div class="pbody">
+    <div class="cols2">
+      <div>
+        <div class="demo-tag">Tab 走查区（真实 ：focus-visible）</div>
+        <div class="focus-row" style="padding:14px;border:1px dashed var(--border);border-radius:4px">
+          <button class="btn btn-primary btn-sm">新建四层代理</button>
+          <button class="btn btn-secondary btn-sm">批量管理</button>
+          <button class="op-pub">发布</button>
+          <button class="link-btn">查看差异</button>
+          <button class="n-act">重发失败节点</button>
+          <button class="n-act ghost">查看差异</button>
+          <button class="f-chip on">全部 17</button>
+          <button class="f-chip">未发布 7</button>
+          <div class="mi" tabindex="0"><b>删除</b><small>删平台配置，可同步删 Edge 已发布配置</small></div>
+        </div>
+        <div class="sim-note">自绘交互类（.btn / .op-pub / .link-btn / .n-act / .f-chip / .mi）全部吃全局环；antd 自带焦点态组件（a-button/a-input/a-select）实现时逐类核对防双环，命中即豁免</div>
+      </div>
+      <div>
+        <div class="demo-tag">静态样张（环形态放大）</div>
+        <div class="demo-box" style="gap:14px">
+          <button class="btn btn-secondary btn-sm ring-static">secondary + 焦点环</button>
+          <button class="op-pub ring-static">发布 + 焦点环</button>
+          <button class="f-chip on ring-static">全部 17 + 焦点环</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><span class="t">五 · 批次②接线清单（试点 = 本批回归范围）</span></div>
+  <div class="pbody">
+    <table class="real">
+      <thead><tr><th>页</th><th>骨架</th><th>EmptyState</th><th>回归点</th></tr></thead>
+      <tbody>
+        <tr><td>RouteList</td><td>TableSkeleton</td><td>✓</td><td>首载 / 翻页 / 筛选 / 搜索</td></tr>
+        <tr><td>UpstreamList</td><td>TableSkeleton</td><td>✓</td><td>首载 / 翻页 / 筛选</td></tr>
+        <tr><td>NodeList</td><td>TableSkeleton</td><td>✓</td><td>同上（含分组视图空态）</td></tr>
+        <tr><td>StreamProxyList</td><td>CardGridSkeleton</td><td>✓</td><td>首载 / 切集群 / 筛选</td></tr>
+        <tr><td>Dashboard</td><td>StatSkeleton ×4</td><td>—</td><td>首载</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="note">
+  <b>阅读指引</b>：① 第一节 EmptyState 三种形态；② 第二节点「模拟首次加载 / 模拟刷新」实测触发时机契约（D-2），pulse 为真实动画（1.6s 环境节奏，非交互过渡 300ms 档）；③ 第三节骨架 vs 真卡片对照；④ 第四节 <b>点进控件后按 Tab</b> 实测焦点环、鼠标点击验证无环；⑤ 右下角切暗色验证全套组件 token 跟随。本页为静态注入示例；实施批次的真机验收在 12345 试点五页三态截图。
+</div>
+
+<script>
+function simFirst(btn) {
+  const sk = document.getElementById('first-sk'), tbl = document.getElementById('first-tbl')
+  sk.style.display = 'block'; tbl.style.display = 'none'
+  btn.disabled = true
+  setTimeout(() => { sk.style.display = 'none'; tbl.style.display = 'table'; btn.disabled = false }, 1600)
+}
+function simRefresh() {
+  const sp = document.getElementById('refresh-spin')
+  sp.style.display = 'inline'
+  setTimeout(() => { sp.style.display = 'none' }, 1200)
+}
+</script>
+</body>
+</html>

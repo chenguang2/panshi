@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>磐石 · 待发布聚合页示例（modernization G5）</title>
+<style>
+:root {
+  --bg: oklch(97% 0.005 250); --surface: oklch(100% 0 0);
+  --fg: oklch(20% 0.02 240); --muted: oklch(50% 0.018 240); --border: oklch(88% 0.008 240);
+  --accent: oklch(56% 0.16 210); --accent-bg: oklch(56% 0.16 210 / 10%);
+  --accent-line: color-mix(in oklch, var(--accent), transparent 70%);
+  --warning: oklch(65% 0.15 85); --warning-bg: oklch(65% 0.15 85 / 12%);
+  --danger: oklch(55% 0.18 28); --danger-bg: oklch(55% 0.18 28 / 10%);
+  --success: oklch(55% 0.15 145); --success-bg: oklch(55% 0.15 145 / 12%);
+  --sidebar-bg: oklch(18% 0.015 250); --sidebar-fg: oklch(80% 0.01 250); --sidebar-active: oklch(56% 0.16 210);
+  --dur-fast: 150ms; --fs-label: 11px; --fs-body: 12.5px; --fs-table: 13px; --fs-title: 15px; --fs-head: 17px;
+  --font-body: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'IBM Plex Mono', 'SF Mono', ui-monospace, Menlo, monospace;
+  --radius-sm: 4px; --radius-md: 6px; --radius-lg: 8px;
+  --shadow-sm: 0 1px 2px oklch(0% 0 0 / 6%); --shadow-md: 0 4px 12px oklch(0% 0 0 / 8%);
+  --sidebar-w: 240px;
+}
+[data-theme='dark'] {
+  --bg: oklch(16% 0.01 250); --surface: oklch(21% 0.012 250);
+  --fg: oklch(88% 0.01 250); --muted: oklch(62% 0.015 250); --border: oklch(30% 0.01 250);
+  --accent: oklch(68% 0.14 210); --accent-bg: oklch(68% 0.14 210 / 12%);
+  --warning: oklch(72% 0.14 85); --warning-bg: oklch(72% 0.14 85 / 14%);
+  --danger: oklch(65% 0.16 28); --danger-bg: oklch(65% 0.16 28 / 12%);
+  --success: oklch(65% 0.14 145); --success-bg: oklch(65% 0.14 145 / 14%);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { color-scheme: light; }
+[data-theme='dark'] { color-scheme: dark; }
+body { font-family: var(--font-body); font-size: var(--fs-body); color: var(--fg); background: var(--bg); line-height: 1.5; }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.shell { display: flex; min-height: 100vh; }
+.side { width: var(--sidebar-w); background: var(--sidebar-bg); color: var(--sidebar-fg); padding: 16px 12px; flex-shrink: 0; }
+.side .logo { font-size: var(--fs-title); font-weight: 600; color: #fff; padding: 4px 10px 18px; }
+.side .sec { font-size: var(--fs-label); opacity: .55; padding: 14px 10px 6px; }
+.side a { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: var(--radius-sm); color: inherit; text-decoration: none; font-size: var(--fs-body); }
+.side a.on { background: color-mix(in oklch, var(--sidebar-active), transparent 82%); color: #fff; }
+.side a.on .dot { background: var(--sidebar-active); }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: oklch(45% 0.01 250); flex-shrink: 0; }
+.side a .cnt { margin-left: auto; background: var(--warning); color: #fff; border-radius: 999px; font-size: 10px; font-family: var(--font-mono); padding: 0 6px; line-height: 16px; }
+.main { flex: 1; min-width: 0; }
+.theme-toggle { position: fixed; bottom: 20px; right: 20px; z-index: 10; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--fg); font-size: var(--fs-label); cursor: pointer; box-shadow: var(--shadow-sm); }
+
+/* 页头 */
+.page-head { display: flex; align-items: baseline; gap: 12px; padding: 20px 24px 4px; }
+.page-head h1 { font-size: var(--fs-head); font-weight: 600; }
+.ph-lite { font-size: var(--fs-label); color: var(--muted); }
+.ph-lite b { color: var(--accent); font-weight: 600; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.ph-lite b.w { color: var(--warning); }
+.page-sub { padding: 2px 24px 16px; font-size: var(--fs-label); color: var(--muted); }
+.head-actions { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.btn { height: 30px; padding: 0 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); color: var(--fg); font-size: var(--fs-body); cursor: pointer; }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 500; }
+.link-btn { background: none; border: none; color: var(--accent); cursor: pointer; font-size: var(--fs-body); }
+
+/* 集群分组带（.l5-band 同构） */
+.wrap { padding: 0 24px 32px; display: flex; flex-direction: column; gap: 14px; }
+.band { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); overflow: hidden; }
+.band-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border); background: color-mix(in oklch, var(--accent), transparent 97%); }
+.band-head .nm { font-size: var(--fs-title); font-weight: 600; }
+.band-head .rg { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--muted); border: 1px solid var(--border); border-radius: 4px; padding: 0 6px; line-height: 18px; }
+.band-head .cnt { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: var(--fs-label); color: var(--warning); background: var(--warning-bg); border-radius: 999px; padding: 1px 8px; }
+.band-head .ok-cnt { color: var(--success); background: var(--success-bg); }
+.band-head .rt { margin-left: auto; }
+.chip-collapse { color: var(--muted); font-size: var(--fs-label); cursor: pointer; user-select: none; }
+
+/* 资源域行 */
+.res-row { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+.res-row:last-child { border-bottom: none; }
+.res-row:hover { background: color-mix(in oklch, var(--accent), transparent 97%); }
+.res-tag { flex-shrink: 0; width: 84px; text-align: center; font-size: var(--fs-label); font-weight: 600; color: var(--accent); background: var(--accent-bg); border-radius: 4px; line-height: 22px; }
+.res-items { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.it { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; font-size: var(--fs-label); background: var(--surface); }
+.it .v { font-family: var(--font-mono); color: var(--muted); }
+.it .arrow { color: var(--warning); font-family: var(--font-mono); }
+.res-acts { flex-shrink: 0; display: flex; align-items: center; gap: 10px; }
+.diff-btn { height: 20px; padding: 0 9px; border-radius: 999px; border: 1px solid var(--accent-line); background: var(--accent-bg); color: var(--accent); font-size: var(--fs-label); font-weight: 600; cursor: pointer; }
+.op-pub { height: 24px; padding: 0 10px; border-radius: var(--radius-sm); border: 1px solid var(--accent-line); background: var(--accent-bg); color: var(--accent); font-size: var(--fs-body); font-weight: 500; cursor: pointer; }
+
+/* G9 空态组件示范（EmptyState 三件套） */
+.empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 26px 14px 22px; color: var(--muted); }
+.empty .ico { width: 40px; height: 40px; border-radius: 50%; border: 1px dashed var(--border); display: flex; align-items: center; justify-content: center; color: var(--success); }
+.empty .t { font-size: var(--fs-table); color: var(--fg); font-weight: 500; }
+.empty .d { font-size: var(--fs-label); }
+.empty .cta { margin-top: 4px; }
+
+.note { margin: 4px 24px 24px; padding: 10px 14px; border: 1px dashed var(--accent-line); border-radius: var(--radius-sm); font-size: var(--fs-label); color: var(--muted); line-height: 1.7; }
+.note b { color: var(--accent); }
+</style>
+</head>
+<body>
+<button class="theme-toggle" onclick="const h=document.documentElement;h.dataset.theme=h.dataset.theme==='dark'?'':'dark';this.textContent=h.dataset.theme==='dark'?'☀ 亮色':'🌙 暗色'">🌙 暗色</button>
+<div class="shell">
+  <nav class="side">
+    <div class="logo">磐石 Gateway</div>
+    <div class="sec">集群配置</div>
+    <a><span class="dot"></span>集群管理</a>
+    <a><span class="dot"></span>路由</a>
+    <a><span class="dot"></span>上游</a>
+    <a class="on"><span class="dot"></span>待发布变更<span class="cnt">12</span></a>
+    <div class="sec">观测</div>
+    <a><span class="dot"></span>指标总览</a>
+    <a><span class="dot"></span>仪表盘</a>
+    <div class="sec">运维</div>
+    <a><span class="dot"></span>节点任务</a>
+    <a><span class="dot"></span>操作审计</a>
+  </nav>
+  <main class="main">
+    <div class="page-head">
+      <h1>待发布变更</h1>
+      <span class="ph-lite"><b class="w">3</b> 个集群 · <b class="w">12</b> 条变更待发布</span>
+      <div class="head-actions">
+        <button class="btn">刷新</button>
+        <button class="btn btn-primary">逐集群发布</button>
+      </div>
+    </div>
+    <div class="page-sub">聚合全部集群域资源的 pending_publish 状态——数据为演示注入（真实数据 = 前端聚合既有列表端点，零后端改动；口径与各页状态 chips 同源）</div>
+
+    <div class="wrap">
+      <!-- 集群 1：多资源域待发布 -->
+      <div class="band">
+        <div class="band-head">
+          <span class="nm">prod-bj</span><span class="rg">bj</span>
+          <span class="cnt">7 条待发布</span>
+          <span class="rt"><span class="chip-collapse">▾ 收起</span></span>
+        </div>
+        <div class="res-row">
+          <span class="res-tag">路由</span>
+          <div class="res-items">
+            <span class="it">order-api<span class="arrow v">v4 → v5</span></span>
+            <span class="it">user-center<span class="arrow v">v12 → v13</span></span>
+            <span class="it">pay-callback<span class="arrow v">v3 → v4</span></span>
+          </div>
+          <div class="res-acts"><button class="diff-btn">差异</button><button class="op-pub">发布</button></div>
+        </div>
+        <div class="res-row">
+          <span class="res-tag">上游</span>
+          <div class="res-items"><span class="it">jboss-pool<span class="arrow v">v8 → v9</span></span></div>
+          <div class="res-acts"><button class="diff-btn">差异</button><button class="op-pub">发布</button></div>
+        </div>
+        <div class="res-row">
+          <span class="res-tag">插件组</span>
+          <div class="res-items"><span class="it">限流-订单组<span class="arrow v">v2 → v3</span></span><span class="it">鉴权-公共组<span class="arrow v">v5 → v6</span></span></div>
+          <div class="res-acts"><button class="diff-btn">差异</button><button class="op-pub">发布</button></div>
+        </div>
+        <div class="res-row">
+          <span class="res-tag">SSL</span>
+          <div class="res-items"><span class="it">*.bj.example.com<span class="v">（到期前轮换）</span></span></div>
+          <div class="res-acts"><button class="diff-btn">差异</button><button class="op-pub">发布</button></div>
+        </div>
+      </div>
+
+      <!-- 集群 2：少量待发布 -->
+      <div class="band">
+        <div class="band-head">
+          <span class="nm">demo-cluster</span><span class="rg">aoh</span>
+          <span class="cnt">3 条待发布</span>
+          <span class="rt"><span class="chip-collapse">▾ 收起</span></span>
+        </div>
+        <div class="res-row">
+          <span class="res-tag">路由</span>
+          <div class="res-items"><span class="it">ws-relay<span class="arrow v">v6 → v7</span></span></div>
+          <div class="res-acts"><button class="diff-btn">差异</button><button class="op-pub">发布</button></div>
+        </div>
+        <div class="res-row">
+          <span class="res-tag">四层代理</span>
+          <div class="res-items"><span class="it">:9970 tcp<span class="arrow v">v4 → v5</span></span><span class="it">:9971 udp<span class="arrow v">v2 → v3</span></span></div>
+          <div class="res-acts"><button class="diff-btn">差异</button><button class="op-pub">发布</button></div>
+        </div>
+      </div>
+
+      <!-- 集群 3：全部已发布 → G9 EmptyState 示范 -->
+      <div class="band">
+        <div class="band-head">
+          <span class="nm">relay-test</span><span class="rg">luju</span>
+          <span class="cnt ok-cnt">全部已发布</span>
+        </div>
+        <div class="empty">
+          <div class="ico">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <div class="t">该集群没有待发布变更</div>
+          <div class="d">全部配置已同步至 Edge 节点</div>
+          <div class="cta"><button class="link-btn">前往该集群的配置历史 →</button></div>
+        </div>
+      </div>
+
+      <!-- 集群 4：发布未完全生效（衔接既有 partial 流） -->
+      <div class="band">
+        <div class="band-head">
+          <span class="nm">prod-sh</span><span class="rg">sh</span>
+          <span class="cnt" style="color:var(--danger);background:var(--danger-bg)">2 条发布未完全生效</span>
+          <span class="rt"><span class="chip-collapse">▾ 收起</span></span>
+        </div>
+        <div class="res-row">
+          <span class="res-tag">上游</span>
+          <div class="res-items"><span class="it" style="border-color:color-mix(in oklch,var(--danger),transparent 60%)">web-pool<span class="v" style="color:var(--danger)">（192.168.0.14 超时，可重发失败节点）</span></span></div>
+          <div class="res-acts"><button class="diff-btn">差异</button><button class="op-pub">重发失败节点</button></div>
+        </div>
+        <div class="res-row">
+          <span class="res-tag">全局规则</span>
+          <div class="res-items"><span class="it">correlation-id<span class="v" style="color:var(--danger)">（1 节点未生效）</span></span></div>
+          <div class="res-acts"><button class="diff-btn">差异</button><button class="op-pub">重发失败节点</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="note">
+      本页展示 <b>G5 待发布聚合视图</b>（对标 Traefik Hub Pending changes）：① 按集群分带、资源域成行、逐条「差异 → 发布」衔接既有 publish-diff-preview 单资源流；② 版本箭头（v4 → v5）表达「已发布 → 待发布」；③ 部分失败集群直接衔接「重发失败节点」既有动作（partial-publish-recovery 同源）；④ 集群 3 为 <b>G9 EmptyState 组件</b>三件套示范（图标 + 一句话 + CTA）；⑤ 页头统计徽标为补充维度（#92 口径，不与正文数字重复计分母）；⑥ 右下角<b>亮/暗双主题</b>切换（D-1 token 层）。侧栏「待发布变更」徽标数与页头同源（侧栏为缩略示意）。
+    </div>
+  </main>
+</div>
+</body>
+</html>

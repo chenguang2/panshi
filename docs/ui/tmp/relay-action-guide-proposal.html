@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>中继区域管理 · 三种「写网关机」动作说明块 — 设计提案 r1</title>
+<style>
+  /* ── 平台 token（摘自 src/style.css / docs/ui/Live-Artifact-5/proposal-c/theme.css） ── */
+  :root {
+    --bg: oklch(97% 0.005 250);
+    --surface: oklch(100% 0 0);
+    --fg: oklch(20% 0.02 240);
+    --muted: oklch(50% 0.018 240);
+    --border: oklch(88% 0.008 240);
+    --accent: oklch(56% 0.16 210);
+    --accent-bg: oklch(56% 0.16 210 / 10%);
+    --accent-line: oklch(56% 0.16 210 / 25%);
+    --success: oklch(55% 0.15 145);
+    --warning: oklch(65% 0.15 85);
+    --danger: oklch(55% 0.18 28);
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --radius-lg: 8px;
+    --font-body: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', 'IBM Plex Mono', 'SF Mono', ui-monospace, Menlo, monospace;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-body); background: var(--bg); color: var(--fg); font-size: 14px; line-height: 1.5; padding: 28px 32px 100px; }
+  .wrap { max-width: 1360px; margin: 0 auto; }
+  h1 { font-size: 20px; margin-bottom: 4px; }
+  h2 { font-size: 16px; margin: 34px 0 4px; padding-top: 8px; }
+  h3 { font-size: 14px; margin: 18px 0 6px; }
+  .lead { color: var(--muted); font-size: 13px; margin-bottom: 6px; }
+  .meta { font-size: 12px; color: var(--muted); margin-bottom: 18px; }
+  .meta b { color: var(--fg); }
+  p { margin: 6px 0; }
+  code, .mono { font-family: var(--font-mono); font-size: 12px; }
+  code { background: oklch(94% 0.004 250); border: 1px solid var(--border); border-radius: 3px; padding: 0 4px; }
+  ul, ol { margin: 6px 0 6px 18px; }
+  li { margin: 3px 0; }
+
+  /* 章节卡 */
+  .sec { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 18px 20px; margin-top: 14px; }
+  .sec.note { background: oklch(56% 0.16 210 / 5%); border-color: var(--accent-line); }
+  .sec.bad { background: oklch(55% 0.18 28 / 4%); border-color: oklch(55% 0.18 28 / 22%); }
+
+  /* 编号问题清单 */
+  .pitem { display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px dashed var(--border); }
+  .pitem:last-child { border-bottom: 0; }
+  .ptag { flex-shrink: 0; font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: #fff; background: var(--muted); border-radius: 3px; padding: 1px 6px; height: 18px; }
+  .ptag.p1 { background: var(--danger); }
+  .ptag.p2 { background: oklch(65% 0.15 55); }
+  .ptag.p3 { background: var(--accent); }
+  .pbody b { font-weight: 600; }
+  .pbody .ev { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+
+  /* ── 现状复现（忠实还原：原生 details 无壳样式 + 三列塌成竖排） ── */
+  .repro { border: 1px dashed oklch(55% 0.18 28 / 45%); border-radius: var(--radius-md); padding: 14px 16px; background: var(--surface); }
+  .repro-label { font-size: 11px; color: var(--danger); font-weight: 600; margin-bottom: 8px; }
+  .repro .guide-body-repro { }
+  .repro .guide-col h4 { font-size: 13px; margin: 8px 0 2px; }
+  .repro .guide-col .when { font-size: 12px; color: var(--accent); font-weight: 600; }
+  .repro .guide-col ul { padding-left: 16px; font-size: 12px; color: var(--muted); line-height: 1.7; }
+  .repro .guide-symptom { margin-top: 10px; padding: 10px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; }
+  .repro .guide-symptom h5 { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .repro .guide-symptom table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .repro .guide-symptom td { padding: 4px 8px 4px 0; vertical-align: top; color: var(--muted); }
+  .repro .guide-symptom td:first-child { color: var(--danger); white-space: nowrap; padding-right: 16px; }
+
+  /* ── 被提议的视觉语言：折叠壳（对齐 CA 页 install-guide 范式） ── */
+  .vlabel { display: flex; align-items: baseline; gap: 8px; margin: 26px 0 8px; }
+  .vlabel .vname { font-size: 15px; font-weight: 700; }
+  .vlabel .vrole { font-size: 12px; color: var(--muted); }
+  .badge { font-size: 11px; font-weight: 600; border-radius: 999px; padding: 1px 9px; }
+  .badge.rec { background: var(--accent-bg); color: var(--accent); border: 1px solid var(--accent-line); }
+  .badge.alt { background: oklch(94% 0.004 250); color: var(--muted); border: 1px solid var(--border); }
+
+  .guide {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+  .guide > summary {
+    list-style: none; cursor: pointer; padding: 11px 16px; font-size: 13px; font-weight: 600;
+    color: var(--accent); display: flex; align-items: center; gap: 9px; user-select: none; transition: background .12s;
+  }
+  .guide > summary:hover { background: var(--bg); }
+  .guide > summary::-webkit-details-marker { display: none; }
+  .guide > summary .chev {
+    flex-shrink: 0; width: 28px; height: 28px; border-radius: var(--radius-md); background: var(--accent-bg);
+    color: var(--accent); display: flex; align-items: center; justify-content: center;
+  }
+  .guide > summary .chev svg { transition: transform .15s; }
+  .guide[open] > summary .chev svg { transform: rotate(90deg); }
+  .guide > summary .hint { margin-left: auto; font-size: 11px; font-weight: 400; color: var(--muted); }
+  .gbody { border-top: 1px solid var(--border); padding: 16px; display: grid; gap: 14px; }
+
+  /* 一句话区分 */
+  .oneline { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .oneline div { background: var(--accent-bg); border: 1px solid var(--accent-line); border-radius: var(--radius-md); padding: 8px 12px; font-size: 12px; line-height: 1.6; }
+  .oneline b { display: block; color: var(--accent); font-size: 12.5px; }
+
+  /* 三卡 */
+  .cards3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: start; }
+  .acard { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); overflow: hidden; }
+  .acard header { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: var(--bg); border-bottom: 1px solid var(--border); }
+  .acard header .ic { width: 24px; height: 24px; border-radius: var(--radius-sm); background: var(--accent-bg); color: var(--accent); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .acard header .t { font-size: 13px; font-weight: 700; }
+  .acard header .s { font-size: 11px; color: var(--muted); margin-left: auto; white-space: nowrap; }
+  .acard .in { padding: 10px 12px 12px; display: grid; gap: 9px; }
+  .fld { font-size: 12px; line-height: 1.65; }
+  .fld > .k { display: block; font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: .02em; margin-bottom: 2px; }
+  .fld.when > .k { color: var(--accent); }
+  .fld ul { margin: 0 0 0 15px; color: var(--fg); }
+  .fld li { margin: 2px 0; }
+  .fld.risk { border-top: 1px dashed var(--border); padding-top: 8px; color: var(--danger); }
+  .fld.risk > .k { color: var(--danger); }
+  .fld .muted { color: var(--muted); }
+  .fld.def { color: var(--muted); }
+
+  /* 通用表 */
+  table.t { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.t th { text-align: left; font-size: 11px; font-weight: 700; color: var(--muted); padding: 6px 10px; background: var(--bg); border-bottom: 1px solid var(--border); white-space: nowrap; }
+  table.t td { padding: 7px 10px; border-bottom: 1px solid var(--border); vertical-align: top; line-height: 1.6; }
+  table.t tr:last-child td { border-bottom: 0; }
+  table.t td.act { white-space: nowrap; color: var(--accent); font-weight: 600; }
+  table.t td.sym { white-space: nowrap; color: var(--danger); }
+  table.t caption { caption-side: top; text-align: left; font-size: 12px; font-weight: 700; padding: 0 0 6px; }
+  .tbox { border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; }
+  .tnote { font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+
+  /* 只读动作行 */
+  .readonly { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; border: 1px dashed var(--border); border-radius: var(--radius-md); padding: 10px 12px; }
+  .readonly .ro { font-size: 12px; line-height: 1.6; }
+  .readonly .ro b { display: block; font-size: 12.5px; }
+  .readonly .ro .ph { font-size: 11px; color: var(--success); font-weight: 600; }
+
+  /* 六步时间线 */
+  .timeline { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; }
+  .tstep { flex: 1 1 0; min-width: 150px; background: var(--surface); border: 1px solid var(--accent-line); border-radius: var(--radius-md); padding: 7px 10px; font-size: 12px; }
+  .tstep b { color: var(--accent); font-family: var(--font-mono); font-size: 11px; display: block; }
+  .tstep i { display: block; font-style: normal; color: var(--muted); font-size: 11px; margin-top: 1px; }
+  .tstep.opt { border-style: dashed; }
+  .arrow { align-self: center; color: var(--accent); font-weight: 700; }
+
+  /* 术语定义格 */
+  .deflist { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .deflist div { font-size: 12px; line-height: 1.65; padding: 9px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-md); }
+  .deflist b { color: var(--accent); }
+
+  /* 决策 */
+  .ditem { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px dashed var(--border); font-size: 13px; }
+  .ditem:last-child { border-bottom: 0; }
+  .ditem .dtag { flex-shrink: 0; font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--accent); background: var(--accent-bg); border: 1px solid var(--accent-line); border-radius: 3px; padding: 1px 7px; height: 18px; }
+  .ditem .rec { color: var(--success); font-weight: 600; }
+
+  /* 方案对比 */
+  .cmp th:first-child, .cmp td:first-child { width: 130px; }
+  .verdict { font-size: 12px; padding: 10px 12px; border-radius: var(--radius-md); background: var(--accent-bg); border: 1px solid var(--accent-line); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>中继区域管理 · 三种「写网关机」动作说明块</h1>
+  <div class="metadata meta">设计提案 · r1 · <b>待裁决</b> · 目标页：中继区域管理（<code>RelayGateways.vue</code>）· 依据：页面现状量测 + 后端 relay_init / relay_push / relay_sshd 实现核对</div>
+  <p class="lead">这份页面回答两件事：① 现在这块为什么看起来「没有格式」；② 改成什么样、文案写什么。三个方案都是可点开的实渲染，内容一致、排布不同，请挑一个。</p>
+
+  <h2>一、现状问题清单（含量测证据）</h2>
+  <div class="sec bad">
+    <div class="pitem">
+      <span class="ptag p1">P1</span>
+      <div class="pbody"><b>折叠块完全没吃到样式</b> —— CSS 选择器挂在错误的祖先上：样式写成 <code>.relay-guide &gt; summary</code> 与 <code>.relay-guide .guide-body</code>，而真实 DOM 是 <code>&lt;details class="install-guide"&gt;</code> 位于 <code>.relay-guide-body</code> 内，与 <code>.relay-guide</code>（横幅行）平级，二者都不匹配。
+        <span class="ev">实测计算值：<code>details.install-guide</code> → border 0 / background 透明 / padding 0；<code>summary</code> → 14px、字重 400、颜色 oklch(0.2 0.02 240)、无 padding、无 accent，原生三角 marker 保留。</span>
+      </div>
+    </div>
+    <div class="pitem">
+      <span class="ptag p1">P2</span>
+      <div class="pbody"><b>三列对照塌成竖排</b> —— <code>grid-template-columns: repeat(3, 1fr)</code> 写在同样不匹配的选择器里，于是三张卡依次向下堆叠，读者被迫纵向扫 3×3 条要点。
+        <span class="ev">截图证据：<code>/tmp/opencode/relay-current-guide.png</code>（展开后整块高 480px，横向 1312px 几乎空置）。</span>
+      </div>
+    </div>
+    <div class="pitem">
+      <span class="ptag p2">P3</span>
+      <div class="pbody"><b>标题文案与真实交互相反</b> —— 收起状态下写「（点击可收起）」，但此刻它只能展开；开合状态本身也没有视觉指示（chevron 被 P1 一并吞掉）。
+        <span class="ev">纯文案提示替代了视觉可发现性，属 CA 页 <code>ca-install-guide-restyle</code> D8 已修过的同类问题，此处回流。</span>
+      </div>
+    </div>
+    <div class="pitem">
+      <span class="ptag p2">P4</span>
+      <div class="pbody"><b>两层折叠 + 内容自我重复</b> —— 点击首行「查看首次装机流程 →」展开后，得到的第一个块又用<b>同一句标题</b>「哪些局需要建中继区域？—— 局内网络与平台不互通时」重讲一遍（首行已有同名标题与一句摘要），然后才是本说明块。
+        <span class="ev">首行 .relay-guide 与展开区 .relay-banner 标题逐字相同；用户点「装机流程」却在读一段定义。</span>
+      </div>
+    </div>
+    <div class="pitem">
+      <span class="ptag p2">P5</span>
+      <div class="pbody"><b>内容不够回答「何时用哪个」</b> —— 每列只有 3 条要点，缺前置条件、缺「不做会怎样」、缺作用范围（哪条腿）、缺三个动作之间的互斥/先后；「测试」「查看配置」两个只读动作完全没提，而它们恰恰是「不确定时先点哪个」的答案。
+      </div>
+    </div>
+    <div class="pitem">
+      <span class="ptag p3">P6</span>
+      <div class="pbody"><b>语录式细节不统一</b> —— 标题用 emoji（🚀 📦 🔑）而全站其它说明块不用；首行步骤条只有 3 步（登记→初始化→下发），漏掉「挂接集群」「配置跳板转发」「测试验证」，与右边说明块的三动作对不上。
+      </div>
+    </div>
+    <div class="pitem">
+      <span class="ptag p3">P7</span>
+      <div class="pbody"><b>设计基线缺此块</b> —— <code>proposal-c/relay-regions.html</code> 只有首行横幅，没有展开区，故本块当前无设计稿可比对，历次 parity 巡检也照不到它。改造需同时补进设计基线（AGENTS #82 / #90）。
+      </div>
+    </div>
+  </div>
+
+  <h3>现状实渲染复现（就是用户看到的样子）</h3>
+  <div class="repro">
+    <div class="repro-label">▼ 现状：无壳、原生三角、三列塌成竖排、emoji 标题</div>
+    <details class="install-guide" open>
+      <summary>「初始化网关 / 下发配置 / 配置跳板转发」，何时用哪个？（点击可收起）</summary>
+      <div class="guide-body-repro">
+        <div class="guide-col">
+          <h4>🚀 初始化网关</h4>
+          <p class="when">何时用：首次装机、网关机重装 OpenResty 后</p>
+          <ul><li>写入 8443 监听 server 块 + 当前白名单</li><li>校验后 reload，幂等可重复执行</li><li>要求已填 OpenResty 前缀</li></ul>
+        </div>
+        <div class="guide-col">
+          <h4>📦 下发配置</h4>
+          <p class="when">何时用：集群挂接、节点增删、节点启停之后</p>
+          <ul><li>只推节点白名单（全量替换），不动 8443 监听</li><li>幂等；空名单有危险确认</li><li>不执行会被网关 403 拦截</li></ul>
+        </div>
+        <div class="guide-col">
+          <h4>🔑 配置跳板转发</h4>
+          <p class="when">何时用：跳板 SSH 部署且网关 sshd 默认禁转发时</p>
+          <ul><li>root 写 sshd drop-in 放行 PermitOpen</li><li>一次即可；格式不兼容自动降级</li><li>root 密码仅本次使用，不保存</li></ul>
+        </div>
+        <div class="guide-symptom">
+          <h5>常见症状 → 建议动作</h5>
+          <table><tbody>
+            <tr><td>HTTP 腿不可达</td><td>先执行「更多菜单 → 初始化网关」</td></tr>
+            <tr><td>SSH 腿报 administratively prohibited</td><td>执行「配置跳板转发」放行</td></tr>
+            <tr><td>状态列出现「清单缺组」</td><td>重新保存一次该区域（补齐 SSH 用户）即可重建清单组</td></tr>
+          </tbody></table>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <h2>二、内容基线（事实已按代码核对，不靠记忆）</h2>
+  <div class="sec">
+    <h3>术语（首次出现必须定义，否则「白名单」「腿」都是黑话）</h3>
+    <div class="deflist">
+      <div><b>HTTP 腿</b>：平台 → 网关机 8443 → 局内节点 Edge 管理端口。发布、删除、连接测试、Edge 导入、漂移检测走这条。</div>
+      <div><b>SSH 腿</b>：平台 → 网关机（跳板）→ 局内节点 22。ansible 类操作（网关初始化、edge.env 部署、节点任务）走这条。</div>
+      <div><b>节点白名单</b>（网关机上的 <span class="mono">conf/edge_targets.conf</span>）：允许被 8443 代理的「节点:管理端口」清单；不在清单里的目标，网关直接回 <span class="mono">403</span>。</div>
+      <div><b>8443 server 块</b>（网关机上的 <span class="mono">conf/relay_8443.conf</span>）：监听 8443、按请求头 <span class="mono">X-Edge-Target</span> 反代到目标节点的规则本体 + 上传体积上限。</div>
+      <div><b>sshd 跳板放行</b>（网关机上的 <span class="mono">/etc/ssh/sshd_config.d/relay-tunnel.conf</span>）：是否允许网关 sshd 做 TCP 转发，以及允许转发到哪些「节点:22」。</div>
+      <div><b>OpenResty 前缀</b>：网关机上 OpenResty 的安装根目录（决定 <span class="mono">conf/</span> 与 <span class="mono">sbin/nginx</span> 位置）。初始化与下发都靠它定位文件。</div>
+    </div>
+
+    <h3>实现核对（写什么 / 谁执行 / 幂等 / 影响面）</h3>
+    <div class="tbox">
+      <table class="t">
+        <thead><tr><th>动作</th><th>写哪个文件</th><th>执行身份</th><th>校验与生效</th><th>幂等</th><th>碰不到的</th></tr></thead>
+        <tbody>
+          <tr><td class="act">初始化网关</td><td><span class="mono">relay_8443.conf</span>（整文件覆盖）+ 当前白名单</td><td>该局全部网关机，登记的 SSH 账号（非 root）</td><td><span class="mono">nginx -t</span> 通过后启动或 reload</td><td>是</td><td>不动节点、不动 sshd</td></tr>
+          <tr><td class="act">下发配置</td><td><span class="mono">edge_targets.conf</span>（全量替换）</td><td>同上</td><td><span class="mono">nginx -t</span> 通过后 <span class="mono">nginx -s reload</span></td><td>是</td><td>不装 8443 骨架、不碰 sshd</td></tr>
+          <tr><td class="act">配置跳板转发</td><td><span class="mono">sshd_config.d/relay-tunnel.conf</span> + 主配置 Include 行</td><td><b>root</b> 直连（弹窗内临时输入，不落库）</td><td>改前备份 → <span class="mono">sshd -t</span> → <span class="mono">sshd -T</span> 核验 → 失败自动回滚 → 只 reload</td><td>是</td><td>不碰 nginx / 8443 / 白名单</td></tr>
+          <tr><td class="act">测试 / 全量体检</td><td>不写任何文件</td><td>平台侧 TCP 试探</td><td>—</td><td>—</td><td>只刷新「健康」列</td></tr>
+          <tr><td class="act">查看配置</td><td>不写任何文件</td><td>平台侧渲染</td><td>—</td><td>—</td><td>只预览，可复制去手工配置</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="tnote">三个写动作互不覆盖：初始化管「8443 服务在不在」，下发管「谁能被代理」，跳板转发管「sshd 让不让转发」。任一动作成功都不代表另外两个已就绪。</p>
+  </div>
+
+  <h2>三、方案 A（推荐）· 三卡对照 + 决策表</h2>
+  <div class="vlabel"><span class="vname">方案 A</span><span class="vrole">每个动作一卡，回答「何时用 / 做什么 / 前置 / 后果」四问；再给一张「我现在该点哪个」决策表</span><span class="badge rec">推荐</span></div>
+  <div class="guide" open>
+    <summary>
+      <span class="chev"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
+      三个「写网关机」动作：初始化网关 / 下发配置 / 配置跳板转发 —— 何时用哪个？
+      <span class="hint">展开 / 收起</span>
+    </summary>
+    <div class="gbody">
+
+      <div class="oneline">
+        <div><b>初始化网关 = 装服务</b>在网关机上把 8443 监听「装出来」。首次接入、重装、改了监听地址时做。</div>
+        <div><b>下发配置 = 换名册</b>更新「允许哪些节点被代理」的白名单。成员一变就重发。</div>
+        <div><b>配置跳板转发 = 开门</b>让网关 sshd 允许端口转发给 SSH 腿用。被拒时做一次。</div>
+      </div>
+
+      <div class="cards3">
+        <div class="acard">
+          <header>
+            <span class="ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v8"/><path d="M6.5 7.5a7 7 0 1 0 11 0"/></svg></span>
+            <span class="t">初始化网关</span>
+            <span class="s">写服务骨架</span>
+          </header>
+          <div class="in">
+            <div class="fld def"><span class="k">一句话</span>在网关机上装出 8443 监听，让 HTTP 腿「有门可敲」。</div>
+            <div class="fld when"><span class="k">何时用</span>
+              <ul>
+                <li>新网关机首次接入，从没装过</li>
+                <li>网关机重装系统 / 换 OpenResty</li>
+                <li>改了区域登记的 HTTP 腿端口（监听随之变化），或换了网关机</li>
+              </ul>
+            </div>
+            <div class="fld"><span class="k">它做什么</span>向该局<b>全部</b>网关机写 8443 监听与反代规则，并带一份当前白名单；<span class="mono">nginx -t</span> 通过后启动或 reload。整文件覆盖，可反复执行。</div>
+            <div class="fld"><span class="k">前置条件</span>
+              <ul>
+                <li>区域已填 OpenResty 前缀</li>
+                <li>网关机 SSH 可达（用登记的账号/口令）</li>
+                <li>ansible 清单里有该局主机组，否则「清单缺组」直接拦截</li>
+              </ul>
+            </div>
+            <div class="fld risk"><span class="k">不做会怎样</span>8443 没有监听：该区域发布、删除、连接测试、Edge 导入一起连不上。</div>
+          </div>
+        </div>
+
+        <div class="acard">
+          <header>
+            <span class="ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg></span>
+            <span class="t">下发配置</span>
+            <span class="s">写白名单</span>
+          </header>
+          <div class="in">
+            <div class="fld def"><span class="k">一句话</span>把「允许被代理的节点」名册重新推一遍，全量替换。</div>
+            <div class="fld when"><span class="k">何时用</span>
+              <ul>
+                <li>集群挂接 / 换绑到本区域之后（必做）</li>
+                <li>区域内节点新增、删除、启用、禁用之后</li>
+                <li>发布或体检提示「不在白名单」</li>
+              </ul>
+            </div>
+            <div class="fld"><span class="k">它做什么</span>按节点表重新生成该局白名单文件并全量推送，<span class="mono">nginx -t</span> 后 reload 使 map 生效。不装 8443 骨架，不碰 sshd。</div>
+            <div class="fld"><span class="k">前置条件</span>
+              <ul>
+                <li>8443 服务骨架已装好（没装先做初始化）</li>
+                <li>ansible 清单里有该局主机组</li>
+              </ul>
+            </div>
+            <div class="fld"><span class="k">注意</span><span class="muted">白名单只含<b>启用</b>节点；区域内没有启用节点时会清空，需二次确认。</span></div>
+            <div class="fld risk"><span class="k">不做会怎样</span>新加入的节点经网关一律被 403 拦住；已删/已停用的节点仍留在名册里可被代理。</div>
+          </div>
+        </div>
+
+        <div class="acard">
+          <header>
+            <span class="ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="12" r="3"/><path d="M11 12h9"/><path d="M17 12v3"/><path d="M20 12v2"/></svg></span>
+            <span class="t">配置跳板转发</span>
+            <span class="s">写 sshd</span>
+          </header>
+          <div class="in">
+            <div class="fld def"><span class="k">一句话</span>让网关机的 sshd 允许端口转发，SSH 腿才走得通。</div>
+            <div class="fld when"><span class="k">何时用</span>
+              <ul>
+                <li>SSH 类任务报 <span class="mono">administratively prohibited</span></li>
+                <li>首次启用跳板部署，网关 sshd 默认禁转发</li>
+                <li>已生效过逐节点白名单后，节点有增删</li>
+              </ul>
+            </div>
+            <div class="fld"><span class="k">它做什么</span>以 root 直连写 sshd drop-in（允许 TCP 转发 + 仅放行本局节点 SSH 端口）：改前备份 → <span class="mono">sshd -t</span> → <span class="mono">sshd -T</span> 核验 → 失败自动回滚 → 只 reload。</div>
+            <div class="fld"><span class="k">前置与兼容</span>
+              <ul>
+                <li>root 口令仅本次使用，不保存</li>
+                <li>部分厂商 sshd 不接受多目标白名单，会自动降级为「仅放行转发」并在结果里说明</li>
+              </ul>
+            </div>
+            <div class="fld risk"><span class="k">不做会怎样</span>SSH 类操作全部失败；HTTP 腿不受影响，所以「发布能用、装机不能用」通常就是缺这一步。</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tbox">
+        <table class="t">
+          <caption>回头问自己：我现在该点哪个？</caption>
+          <thead><tr><th style="width:56%">你的情况</th><th>点这个</th></tr></thead>
+          <tbody>
+            <tr><td>新网关机、从没装过</td><td class="act">初始化网关</td></tr>
+            <tr><td>网关机重装 / 换了 OpenResty / 改了 HTTP 腿端口</td><td class="act">初始化网关 → 下发配置</td></tr>
+            <tr><td>刚把集群挂到这个区域</td><td class="act">下发配置</td></tr>
+            <tr><td>区域内加了 / 删了 / 停用了节点</td><td class="act">下发配置（生效过逐节点 sshd 白名单时补一次配置跳板转发）</td></tr>
+            <tr><td>经网关发布返回 403「目标不在白名单」</td><td class="act">下发配置</td></tr>
+            <tr><td>经网关连不上 8443（拒绝连接 / 超时）</td><td class="act">初始化网关</td></tr>
+            <tr><td>SSH 类任务报 administratively prohibited</td><td class="act">配置跳板转发</td></tr>
+            <tr><td>只想确认通不通 / 想先看会写什么文件</td><td class="act">测试 · 查看配置（只读）</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="readonly">
+        <div class="ro"><b>测试 / 全量体检</b><span class="ph">只读</span> TCP 探 8443、跳板、抽样节点的两腿，只刷新「健康」列，不改机器上任何文件。</div>
+        <div class="ro"><b>查看配置</b><span class="ph">只读</span> 预览三个待写文件的全文，可复制；ansible 不可用时可照它手工配置。</div>
+        <div class="ro"><b>查看凭据</b><span class="ph">只读</span> 读区域登记的 SSH 口令，用于本地核对；读取行为写审计。</div>
+      </div>
+
+      <div class="tbox">
+        <table class="t">
+          <caption>症状 → 动作</caption>
+          <thead><tr><th style="width:40%">看到什么</th><th>建议动作</th></tr></thead>
+          <tbody>
+            <tr><td class="sym">连接被拒 / 8443 超时</td><td>初始化网关</td></tr>
+            <tr><td class="sym">403 目标不在该局网关白名单</td><td>下发配置</td></tr>
+            <tr><td class="sym">SSH 报 administratively prohibited</td><td>配置跳板转发</td></tr>
+            <tr><td class="sym">状态列「清单缺组」</td><td>重新保存该区域（补齐 SSH 用户）重建清单组</td></tr>
+            <tr><td class="sym">跳板配置回显「不支持多目标 PermitOpen」</td><td>属正常降级：转发已放行，仅逐目标白名单未生效</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div>
+        <div class="fld" style="margin-bottom:6px"><span class="k">首次装机按这个顺序（第 4 步只在需要时做）</span></div>
+        <div class="timeline">
+          <div class="tstep"><b>① 新建区域</b><i>地址、端口、账号、前缀</i></div>
+          <span class="arrow">→</span>
+          <div class="tstep"><b>② 初始化网关</b><i>装出 8443 监听</i></div>
+          <span class="arrow">→</span>
+          <div class="tstep"><b>③ 挂接集群</b><i>把该局集群挂到本区域</i></div>
+          <span class="arrow">→</span>
+          <div class="tstep opt"><b>④ 配置跳板转发</b><i>SSH 腿被拒时才做</i></div>
+          <span class="arrow">→</span>
+          <div class="tstep"><b>⑤ 下发配置</b><i>推节点白名单</i></div>
+          <span class="arrow">→</span>
+          <div class="tstep"><b>⑥ 测试验证</b><i>确认两腿都通</i></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <h2>四、方案 B · 单张大对照表</h2>
+  <div class="vlabel"><span class="vname">方案 B</span><span class="vrole">五个动作 × 六个维度压进一张表，横向逐维度扫</span><span class="badge alt">备选</span></div>
+  <div class="guide" open>
+    <summary>
+      <span class="chev"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
+      三个写网关机动作 + 两个只读动作：什么时候用哪个？
+      <span class="hint">展开 / 收起</span>
+    </summary>
+    <div class="gbody">
+      <div class="tbox">
+        <table class="t">
+          <thead><tr><th>动作</th><th>管什么</th><th>何时用</th><th>写到哪</th><th>前置 / 代价</th><th>不做会怎样</th></tr></thead>
+          <tbody>
+            <tr>
+              <td class="act">初始化网关</td><td>8443 服务骨架</td>
+              <td>首次接入；重装或换 OpenResty；换了网关机或改了端口</td>
+              <td><span class="mono">relay_8443.conf</span>（整文件覆盖）+ 当前白名单</td>
+              <td>需 OpenResty 前缀 + 清单组；非 root SSH；幂等</td>
+              <td>8443 无监听，该区域 HTTP 腿全断</td>
+            </tr>
+            <tr>
+              <td class="act">下发配置</td><td>节点白名单</td>
+              <td>挂接/换绑后；节点增删启停后；报 403 时</td>
+              <td><span class="mono">edge_targets.conf</span>（全量替换）</td>
+              <td>需骨架已装 + 清单组；空名单有危险确认；幂等</td>
+              <td>新节点被 403；已下线节点仍在名册</td>
+            </tr>
+            <tr>
+              <td class="act">配置跳板转发</td><td>网关 sshd 转发许可</td>
+              <td>SSH 报 administratively prohibited；首启跳板；逐节点白名单生效后节点有增删</td>
+              <td><span class="mono">sshd_config.d/relay-tunnel.conf</span> + Include 行</td>
+              <td>需 root（临时输入不保存）；失败自动回滚；厂商不兼容时降级</td>
+              <td>SSH 类操作全失败，HTTP 腿不受影响</td>
+            </tr>
+            <tr>
+              <td class="act">测试 / 全量体检</td><td>两腿连通性</td>
+              <td>改动后验证；怀疑不通时先看这一列</td>
+              <td>不写文件（只刷「健康」列）</td>
+              <td>只读，随时可点</td>
+              <td>只能靠发布失败来发现链路问题</td>
+            </tr>
+            <tr>
+              <td class="act">查看配置</td><td>待写文件内容</td>
+              <td>动手前确认会写什么；ansible 不可用时抄去手工配置</td>
+              <td>不写文件（只读预览，可复制）</td>
+              <td>只读，随时可点</td>
+              <td>只能盲点动作，出问题无对照</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="tnote">术语：<b>HTTP 腿</b> 平台→网关 8443→节点管理端口（发布/删除/测试）；<b>SSH 腿</b> 平台→网关跳板→节点 22（ansible 类任务）；<b>节点白名单</b> 允许被 8443 代理的「节点:端口」名册，不在册即 403。</p>
+      <div class="tbox">
+        <table class="t">
+          <thead><tr><th style="width:40%">看到什么</th><th>建议动作</th></tr></thead>
+          <tbody>
+            <tr><td class="sym">连接被拒 / 8443 超时</td><td>初始化网关</td></tr>
+            <tr><td class="sym">403 目标不在该局网关白名单</td><td>下发配置</td></tr>
+            <tr><td class="sym">SSH 报 administratively prohibited</td><td>配置跳板转发</td></tr>
+            <tr><td class="sym">状态列「清单缺组」</td><td>重新保存该区域重建清单组</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <h2>五、方案 C · 按场景分三段</h2>
+  <div class="vlabel"><span class="vname">方案 C</span><span class="vrole">不按动作组织，按「你正在做什么事」组织：首次接入 / 日常变更 / 排障</span><span class="badge alt">备选</span></div>
+  <div class="guide" open>
+    <summary>
+      <span class="chev"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
+      这个区域该做哪几步？按你正在做的事选
+      <span class="hint">展开 / 收起</span>
+    </summary>
+    <div class="gbody">
+      <div class="cards3">
+        <div class="acard">
+          <header><span class="t">① 第一次接一个局</span><span class="s">4 步</span></header>
+          <div class="in">
+            <div class="fld"><span class="k">动作顺序</span>
+              <ul>
+                <li>新建区域（地址 / 端口 / SSH 账号 / OpenResty 前缀）</li>
+                <li><b>初始化网关</b> —— 装出 8443 监听</li>
+                <li>挂接该局集群到本区域</li>
+                <li><b>下发配置</b> —— 推节点白名单</li>
+                <li>SSH 类任务报被拒时再<b>配置跳板转发</b></li>
+              </ul>
+            </div>
+            <div class="fld"><span class="k">怎么确认成了</span>点「测试」：HTTP 腿与 SSH 腿都绿；再发一次不带改动的发布应成功。</div>
+          </div>
+        </div>
+        <div class="acard">
+          <header><span class="t">② 日常：成员变了</span><span class="s">1 步</span></header>
+          <div class="in">
+            <div class="fld"><span class="k">什么时候</span>给集群挂区域、换绑区域、区域内节点增删启停。</div>
+            <div class="fld"><span class="k">只做一个动作</span><b>下发配置</b>。它全量替换白名单，反复点没有副作用。</div>
+            <div class="fld"><span class="k">别做</span><span class="muted">不需要重跑「初始化网关」——它管的是服务在不在，成员变化与它无关。</span></div>
+            <div class="fld"><span class="k">例外</span><span class="muted">若该网关的 sshd 逐节点白名单已生效，节点增删后补一次「配置跳板转发」，否则新节点的 SSH 腿会被拒。</span></div>
+          </div>
+        </div>
+        <div class="acard">
+          <header><span class="t">③ 排障</span><span class="s">先只读</span></header>
+          <div class="in">
+            <div class="fld"><span class="k">先看，别急着写</span>点「测试」看健康列；点「查看配置」看将要写的内容。<b>两个都只读</b>。</div>
+            <div class="fld"><span class="k">症状对照</span>
+              <ul>
+                <li>连接被拒 / 超时 → <b>初始化网关</b></li>
+                <li>403 不在白名单 → <b>下发配置</b></li>
+                <li>administratively prohibited → <b>配置跳板转发</b></li>
+                <li>「清单缺组」→ 重新保存区域</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="tnote">术语：<b>HTTP 腿</b> 平台→网关 8443→节点管理端口；<b>SSH 腿</b> 平台→网关跳板→节点 22；<b>节点白名单</b> 允许被代理的「节点:端口」名册，不在册即 403。</p>
+    </div>
+  </div>
+
+  <h2>六、方案对比</h2>
+  <div class="sec">
+    <div class="tbox">
+      <table class="t cmp">
+        <thead><tr><th>维度</th><th>方案 A · 三卡 + 决策表</th><th>方案 B · 单张大表</th><th>方案 C · 按场景三段</th></tr></thead>
+        <tbody>
+          <tr><td>回答「何时用哪个」</td><td>直接：决策表逐条对号</td><td>较好：横向对齐可逐维比</td><td>好：按你正在做的事分组</td></tr>
+          <tr><td>解释深度</td><td>四问齐全（何时/做什么/前置/后果）</td><td>受列宽限制，只能写一句</td><td>够用，但事实分散在三处</td></tr>
+          <tr><td>1312px 宽度下可读性</td><td>好（3 列各 ≈420px）</td><td>偏挤（6 列，每列 150–220px，中文容易两行)</td><td>好（3 列）</td></tr>
+          <tr><td>维护成本</td><td>低：一个事实只写一遍</td><td>低</td><td>高：同一事实在「首次接入」与「排障」重复</td></tr>
+          <tr><td>扩展性（以后加动作）</td><td>加一张卡 + 决策表一行</td><td>加一行</td><td>要判断它塞进哪一段，容易重复</td></tr>
+          <tr><td>第一眼信息量</td><td>「一句话区分」+ 三卡标题即可</td><td>需要读表头才懂</td><td>标题即行动，最省脑</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="verdict" style="margin-top:12px"><b>推荐 A。</b>这三个动作是并列的「三种写操作」，卡片天然承载四问；而「何时用哪个」本质是对号入座，决策表比散文更省读者的脑力。B 的六列在 1312px 下会让中文频繁折行、逐列比对的收益被压掉；C 阅读体验最好但同一事实写两遍，后续改一处忘一处就会出现自相矛盾的说明。</div>
+  </div>
+
+  <h2>七、待裁决项（逐项给建议，可一次全采纳）</h2>
+  <div class="sec note">
+    <div class="ditem"><span class="dtag">D1</span><div>布局选哪个：A / B / C。<span class="rec">建议 A。</span></div></div>
+    <div class="ditem"><span class="dtag">D2</span><div>是否把「测试 / 查看配置 / 查看凭据」纳入本块？<span class="rec">建议纳入</span>（标「只读」），因为「不确定时先点哪个」的答案就是它们——现状完全没提。</div></div>
+    <div class="ditem"><span class="dtag">D3</span><div>折叠默认态：保持默认收起（现状）还是默认展开？<span class="rec">建议默认收起</span>——首屏已有摘要横幅，默认展开会把列表推下两屏；展开后按 A 的四问结构可读。</div></div>
+    <div class="ditem"><span class="dtag">D4</span><div>折叠标题文案定稿：<span class="mono">三个「写网关机」动作：初始化网关 / 下发配置 / 配置跳板转发 —— 何时用哪个？</span>（去掉「（点击可收起）」，开合改由 chevron 表达）。<span class="rec">建议照此定稿。</span></div></div>
+    <div class="ditem"><span class="dtag">D5</span><div>顺手修 P4：展开区不再重复首行标题，改为「六步装机时间线 + 本说明块」；首行链接文案由「查看首次装机流程 →」改为「使用说明 →」。<span class="rec">建议一并修</span>（否则展开后第一眼仍是重复内容）。</div></div>
+    <div class="ditem"><span class="dtag">D6</span><div>是否同步补进设计基线 <span class="mono">proposal-c/relay-regions.html</span>（当前无此块，改动后 parity 无对照）。<span class="rec">建议补</span>，按 AGENTS #82 / #90。</div></div>
+    <div class="ditem"><span class="dtag">D7</span><div>图标：去掉 emoji，改用 13px 线性图标（电源 / 上传 / 钥匙，同 StrokeIcon 风格）。若不想加图标就纯文字标题。<span class="rec">建议加线性图标</span>，与全站 `StrokeIcon` 语言一致。</div></div>
+  </div>
+
+  <p class="meta" style="margin-top:20px">提案文件位置（AGENTS #100）：<span class="mono">docs/ui/tmp/relay-action-guide-proposal.html</span> · 批准后按 openspec 立项，再改实现 + 补设计基线。</p>
+
+</div>
+</body>
+</html>

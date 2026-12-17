@@ -1,0 +1,647 @@
+[
+  {
+    "name": "01-node-add",
+    "status": "FITS",
+    "modals": [
+      {
+        "modalCls": "modal",
+        "rectW": 720,
+        "rectH": 752,
+        "maxHeight": "765px",
+        "headerH": 73,
+        "footerH": 57,
+        "bodyScrollH": 621,
+        "bodyClientH": 621,
+        "bodyOverflow": 0,
+        "bodyOverflowY": "auto",
+        "formGroups": 8,
+        "twoColBlocks": 0,
+        "vh": 900
+      }
+    ]
+  },
+  {
+    "name": "02-node-import",
+    "status": "FITS",
+    "modals": [
+      {
+        "modalCls": "modal",
+        "rectW": 1040,
+        "rectH": 467,
+        "maxHeight": "765px",
+        "headerH": 57,
+        "footerH": 57,
+        "bodyScrollH": 351,
+        "bodyClientH": 351,
+        "bodyOverflow": 0,
+        "bodyOverflowY": "auto",
+        "formGroups": 1,
+        "twoColBlocks": 0,
+        "vh": 900
+      }
+    ]
+  },
+  {
+    "name": "03-upstream",
+    "status": "FITS",
+    "modals": [
+      {
+        "modalCls": "modal modal-wide",
+        "rectW": 800,
+        "rectH": 521,
+        "maxHeight": "765px",
+        "headerH": 73,
+        "footerH": 57,
+        "bodyScrollH": 347,
+        "bodyClientH": 347,
+        "bodyOverflow": 0,
+        "bodyOverflowY": "auto",
+        "formGroups": 5,
+        "twoColBlocks": 5,
+        "vh": 900
+      }
+    ]
+  },
+  {
+    "name": "04-route",
+    "status": "FITS",
+    "modals": [
+      {
+        "modalCls": "modal modal-wide",
+        "rectW": 860,
+        "rectH": 649,
+        "maxHeight": "765px",
+        "headerH": 73,
+        "footerH": 0,
+        "bodyScrollH": 475,
+        "bodyClientH": 475,
+        "bodyOverflow": 0,
+        "bodyOverflowY": "auto",
+        "formGroups": 10,
+        "twoColBlocks": 5,
+        "vh": 900
+      }
+    ]
+  },
+  {
+    "name": "05-cluster",
+    "status": "FITS",
+    "modals": [
+      {
+        "modalCls": "modal",
+        "rectW": 600,
+        "rectH": 712,
+        "maxHeight": "765px",
+        "headerH": 73,
+        "footerH": 57,
+        "bodyScrollH": 580,
+        "bodyClientH": 580,
+        "bodyOverflow": 0,
+        "bodyOverflowY": "auto",
+        "formGroups": 6,
+        "twoColBlocks": 0,
+        "vh": 900
+      }
+    ]
+  },
+  {
+    "name": "06-plugin-config",
+    "status": "FITS",
+    "modals": [
+      {
+        "modalCls": "modal modal-wide",
+        "rectW": 800,
+        "rectH": 493,
+        "maxHeight": "765px",
+        "headerH": 73,
+        "footerH": 0,
+        "bodyScrollH": 319,
+        "bodyClientH": 319,
+        "bodyOverflow": 0,
+        "bodyOverflowY": "auto",
+        "formGroups": 3,
+        "twoColBlocks": 0,
+        "vh": 900
+      }
+    ]
+  },
+  {
+    "name": "07-global-rule",
+    "status": "FITS",
+    "modals": [
+      {
+        "modalCls": "modal modal-wide",
+        "rectW": 800,
+        "rectH": 493,
+        "maxHeight": "765px",
+        "headerH": 73,
+        "footerH": 0,
+        "bodyScrollH": 319,
+        "bodyClientH": 319,
+        "bodyOverflow": 0,
+        "bodyOverflowY": "auto",
+        "formGroups": 3,
+        "twoColBlocks": 0,
+        "vh": 900
+      }
+    ]
+  },
+  {
+    "name": "08-plugin-metadata",
+    "status": "FITS",
+    "modals": [
+      {
+        "modalCls": "modal",
+        "rectW": 600,
+        "rectH": 346,
+        "maxHeight": "765px",
+        "headerH": 73,
+        "footerH": 57,
+        "bodyScrollH": 214,
+        "bodyClientH": 214,
+        "bodyOverflow": 0,
+        "bodyOverflowY": "auto",
+        "formGroups": 2,
+        "twoColBlocks": 0,
+        "vh": 900
+      }
+    ]
+  },
+  {
+    "name": "09-static-resource",
+    "status": "FITS",
+    "modals": [
+      {
+        "modalCls": "modal",
+        "rectW": 600,
+        "rectH": 524,
+        "maxHeight": "765px",
+        "headerH": 73,
+        "footerH": 57,
+        "bodyScrollH": 393,
+        "bodyClientH": 393,
+        "bodyOverflow": 0,
+        "bodyOverflowY": "auto",
+        "formGroups": 3,
+        "twoColBlocks": 0,
+        "vh": 900
+      }
+    ]
+  },
+  {
+    "name": "10-stream-proxy",
+    "status": "FITS",
+    "modals": [
+      {
+        "modalCls": "modal",
+        "rectW": 680,
+        "rectH": 405,
+        "maxHeight": "765px",
+        "headerH": 73,
+        "footerH": 57,
+        "bodyScrollH": 198,
+        "bodyClientH": 198,
+        "bodyOverflow": 0,
+        "bodyOverflowY": "auto",
+        "formGroups": 11,
+        "twoColBlocks": 4,
+        "vh": 900
+      }
+    ]
+  },
+  {
+    "name": "11-dns-udp",
+    "status": "FITS",
+    "modals": [
+      {
+        "modalCls": "modal",
+        "rectW": 680,
+        "rectH": 405,
+        "maxHeight": "765px",
+        "headerH": 73,
+        "footerH": 57,
+        "bodyScrollH": 198,
+        "bodyClientH": 198,
+        "bodyOverflow": 0,
+        "bodyOverflowY": "auto",
+        "formGroups": 9,
+        "twoColBlocks": 3,
+        "vh": 900
+      }
+    ]
+  },
+  {
+    "name": "12-dns-query",
+    "status": "FITS",
+    "modals": [
+      {
+        "modalCls": "modal modal-wide",
+        "rectW": 860,
+        "rectH": 457,
+        "maxHeight": "765px",
+        "headerH": 73,
+        "footerH": 57,
+        "bodyScrollH": 283,
+        "bodyClientH": 283,
+        "bodyOverflow": 0,
+        "bodyOverflowY": "auto",
+        "formGroups": 10,
+        "twoColBlocks": 4,
+        "vh": 900
+      }
+    ]
+  },
+  {
+    "name": "13-ssl-generate",
+    "status": "SCROLLS",
+    "modals": [
+      {
+        "modalCls": "modal modal-wide",
+        "rectW": 680,
+        "rectH": 765,
+        "maxHeight": "765px",
+        "headerH": 73,
+        "footerH": 57,
+        "bodyScrollH": 756,
+        "bodyClientH": 633,
+        "bodyOverflow": 123,
+        "bodyOverflowY": "auto",
+        "formGroups": 10,
+        "twoColBlocks": 6,
+        "vh": 900
+      }
+    ]
+  },
+  {
+    "name": "14-ca-create",
+    "status": "FITS",
+    "modals": [
+      {
+        "modalCls": "modal",
+        "rectW": 520,
+        "rectH": 525,
+        "maxHeight": "765px",
+        "headerH": 73,
+        "footerH": 57,
+        "bodyScrollH": 394,
+        "bodyClientH": 394,
+        "bodyOverflow": 0,
+        "bodyOverflowY": "auto",
+        "formGroups": 7,
+        "twoColBlocks": 3,
+        "vh": 900
+      }
+    ]
+  },
+  {
+    "name": "15-user",
+    "status": "SCROLLS",
+    "modals": [
+      {
+        "modalCls": "modal modal-wide",
+        "rectW": 600,
+        "rectH": 720,
+        "maxHeight": "720px",
+        "headerH": 73,
+        "footerH": 57,
+        "bodyScrollH": 1045,
+        "bodyClientH": 588,
+        "bodyOverflow": 457,
+        "bodyOverflowY": "auto",
+        "formGroups": 4,
+        "twoColBlocks": 2,
+        "vh": 900
+      }
+    ]
+  },
+  {
+    "name": "16-relay-region",
+    "status": "FITS",
+    "modals": [
+      {
+        "modalCls": "modal",
+        "rectW": 600,
+        "rectH": 349,
+        "maxHeight": "765px",
+        "headerH": 73,
+        "footerH": 57,
+        "bodyScrollH": 218,
+        "bodyClientH": 218,
+        "bodyOverflow": 0,
+        "bodyOverflowY": "auto",
+        "formGroups": 2,
+        "twoColBlocks": 1,
+        "vh": 900
+      }
+    ]
+  },
+  {
+    "name": "17-node-task",
+    "status": "FITS",
+    "modals": [
+      {
+        "modalCls": "modal m-lg",
+        "rectW": 800,
+        "rectH": 420,
+        "maxHeight": "765px",
+        "headerH": 73,
+        "footerH": 57,
+        "bodyScrollH": 288,
+        "bodyClientH": 288,
+        "bodyOverflow": 0,
+        "bodyOverflowY": "auto",
+        "formGroups": 0,
+        "twoColBlocks": 0,
+        "vh": 900
+      }
+    ]
+  },
+  {
+    "name": "18-db-conn",
+    "status": "FITS",
+    "modals": [
+      {
+        "modalCls": "modal",
+        "rectW": 600,
+        "rectH": 304,
+        "maxHeight": "765px",
+        "headerH": 57,
+        "footerH": 57,
+        "bodyScrollH": 188,
+        "bodyClientH": 188,
+        "bodyOverflow": 0,
+        "bodyOverflowY": "auto",
+        "formGroups": 3,
+        "twoColBlocks": 1,
+        "vh": 900
+      }
+    ]
+  },
+  {
+    "name": "19-clickhouse",
+    "status": "FITS",
+    "modals": [
+      {
+        "modalCls": "modal",
+        "rectW": 600,
+        "rectH": 397,
+        "maxHeight": "765px",
+        "headerH": 57,
+        "footerH": 57,
+        "bodyScrollH": 281,
+        "bodyClientH": 281,
+        "bodyOverflow": 0,
+        "bodyOverflowY": "auto",
+        "formGroups": 7,
+        "twoColBlocks": 3,
+        "vh": 900
+      }
+    ]
+  },
+  {
+    "name": "20-ansible-bulk",
+    "status": "FITS",
+    "modals": [
+      {
+        "modalCls": "modal",
+        "rectW": 600,
+        "rectH": 429,
+        "maxHeight": "765px",
+        "headerH": 57,
+        "footerH": 57,
+        "bodyScrollH": 313,
+        "bodyClientH": 313,
+        "bodyOverflow": 0,
+        "bodyOverflowY": "auto",
+        "formGroups": 1,
+        "twoColBlocks": 0,
+        "vh": 900
+      }
+    ]
+  },
+  {
+    "name": "21-db-restore-wizard",
+    "status": "FITS",
+    "modals": [
+      {
+        "modalCls": "modal dbw-modal bk-wizard",
+        "rectW": 720,
+        "rectH": 325,
+        "maxHeight": "765px",
+        "headerH": 0,
+        "footerH": 0,
+        "bodyScrollH": 0,
+        "bodyClientH": 0,
+        "bodyOverflow": 0,
+        "bodyOverflowY": "",
+        "formGroups": 0,
+        "twoColBlocks": 0,
+        "vh": 900
+      }
+    ]
+  },
+  {
+    "name": "22-cluster-detail",
+    "status": "FITS",
+    "modals": [
+      {
+        "modalCls": "modal",
+        "rectW": 600,
+        "rectH": 730,
+        "maxHeight": "765px",
+        "headerH": 57,
+        "footerH": 57,
+        "bodyScrollH": 614,
+        "bodyClientH": 614,
+        "bodyOverflow": 0,
+        "bodyOverflowY": "auto",
+        "formGroups": 0,
+        "twoColBlocks": 0,
+        "vh": 900
+      }
+    ]
+  },
+  {
+    "name": "23-node-detail",
+    "status": "FITS",
+    "modals": [
+      {
+        "modalCls": "modal modal-wide",
+        "rectW": 600,
+        "rectH": 591,
+        "maxHeight": "720px",
+        "headerH": 57,
+        "footerH": 57,
+        "bodyScrollH": 475,
+        "bodyClientH": 475,
+        "bodyOverflow": 0,
+        "bodyOverflowY": "auto",
+        "formGroups": 0,
+        "twoColBlocks": 0,
+        "vh": 900
+      }
+    ]
+  },
+  {
+    "name": "24-upstream-version",
+    "status": "FITS",
+    "modals": [
+      {
+        "modalCls": "modal modal-wide",
+        "rectW": 1000,
+        "rectH": 612,
+        "maxHeight": "765px",
+        "headerH": 57,
+        "footerH": 53,
+        "bodyScrollH": 500,
+        "bodyClientH": 500,
+        "bodyOverflow": 0,
+        "bodyOverflowY": "hidden",
+        "formGroups": 0,
+        "twoColBlocks": 0,
+        "vh": 900
+      }
+    ]
+  },
+  {
+    "name": "25-upstream-publish",
+    "status": "FITS",
+    "modals": [
+      {
+        "modalCls": "ant-modal-content",
+        "rectW": 520,
+        "rectH": 293,
+        "maxHeight": "none",
+        "headerH": 52,
+        "footerH": 57,
+        "bodyScrollH": 183,
+        "bodyClientH": 183,
+        "bodyOverflow": 0,
+        "bodyOverflowY": "auto",
+        "formGroups": 0,
+        "twoColBlocks": 0,
+        "vh": 900
+      }
+    ]
+  },
+  {
+    "name": "26-node-install-openresty",
+    "status": "FITS",
+    "modals": [
+      {
+        "modalCls": "modal",
+        "rectW": 560,
+        "rectH": 422,
+        "maxHeight": "765px",
+        "headerH": 57,
+        "footerH": 57,
+        "bodyScrollH": 306,
+        "bodyClientH": 306,
+        "bodyOverflow": 0,
+        "bodyOverflowY": "auto",
+        "formGroups": 3,
+        "twoColBlocks": 0,
+        "vh": 900
+      }
+    ]
+  },
+  {
+    "name": "27-edge-pack",
+    "status": "FITS",
+    "modals": [
+      {
+        "modalCls": "ant-modal-content",
+        "rectW": 520,
+        "rectH": 267,
+        "maxHeight": "none",
+        "headerH": 52,
+        "footerH": 57,
+        "bodyScrollH": 156,
+        "bodyClientH": 156,
+        "bodyOverflow": 0,
+        "bodyOverflowY": "auto",
+        "formGroups": 0,
+        "twoColBlocks": 0,
+        "vh": 900
+      }
+    ]
+  },
+  {
+    "name": "28-edge-client",
+    "status": "NO_MODAL",
+    "diag": {
+      "overlays": 7,
+      "visible": 0,
+      "antWraps": 0,
+      "url": "/edge-client"
+    }
+  },
+  {
+    "name": "29-ssl-edit",
+    "status": "ERROR",
+    "error": "TimeoutError: locator.click: Timeout 4000ms exceeded."
+  },
+  {
+    "name": "30-cluster-backup",
+    "status": "FITS",
+    "modals": [
+      {
+        "modalCls": "modal",
+        "rectW": 520,
+        "rectH": 369,
+        "maxHeight": "765px",
+        "headerH": 57,
+        "footerH": 57,
+        "bodyScrollH": 253,
+        "bodyClientH": 253,
+        "bodyOverflow": 0,
+        "bodyOverflowY": "auto",
+        "formGroups": 1,
+        "twoColBlocks": 0,
+        "vh": 900
+      }
+    ]
+  },
+  {
+    "name": "32-wizard-step2",
+    "status": "SCROLLS",
+    "modals": [
+      {
+        "modalCls": "modal",
+        "rectW": 680,
+        "rectH": 765,
+        "maxHeight": "765px",
+        "headerH": 73,
+        "footerH": 57,
+        "bodyScrollH": 576,
+        "bodyClientH": 557,
+        "bodyOverflow": 19,
+        "bodyOverflowY": "auto",
+        "formGroups": 11,
+        "twoColBlocks": 4,
+        "vh": 900
+      }
+    ]
+  },
+  {
+    "name": "34-edge-env-publish",
+    "status": "FITS",
+    "modals": [
+      {
+        "modalCls": "modal",
+        "rectW": 600,
+        "rectH": 193,
+        "maxHeight": "765px",
+        "headerH": 57,
+        "footerH": 57,
+        "bodyScrollH": 77,
+        "bodyClientH": 77,
+        "bodyOverflow": 0,
+        "bodyOverflowY": "auto",
+        "formGroups": 0,
+        "twoColBlocks": 0,
+        "vh": 900
+      }
+    ]
+  }
+]

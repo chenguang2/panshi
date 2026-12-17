@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>警示条动作链接可读性 · 修复方向对照稿</title>
+<style>
+  /* ═══ Token：逐值取自 src/styles/theme.css（2026-12-08 实测真实渲染同源） ═══ */
+  :root {
+    --bg: oklch(97% 0.005 250);
+    --surface: oklch(100% 0 0);
+    --fg: oklch(20% 0.02 240);
+    --muted: oklch(50% 0.018 240);
+    --border: oklch(88% 0.008 240);
+    --accent: oklch(56% 0.16 210);
+    --accent-bg: oklch(56% 0.16 210 / 10%);
+    --accent-line: oklch(56% 0.16 210 / 30%);
+    --accent-mid: oklch(56% 0.16 210 / 20%);
+    --danger: oklch(55% 0.18 28);
+    --danger-bg: oklch(55% 0.18 28 / 10%);
+    --danger-line: oklch(55% 0.18 28 / 30%);
+    --info: oklch(55% 0.12 240);
+    --font-body: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', system-ui, sans-serif;
+    --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', 'IBM Plex Mono', 'SF Mono', ui-monospace, Menlo, monospace;
+    --radius-sm: 4px; --radius-md: 6px; --radius-lg: 8px;
+    --shadow-sm: 0 1px 2px oklch(20% 0.02 240 / 5%);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 13px; line-height: 1.5; padding: 28px 32px 60px; }
+  h1 { font: 600 18px/1.4 var(--font-display); margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: 12.5px; margin-bottom: 20px; }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px 18px 18px; margin-bottom: 22px; }
+  .panel h2 { font: 600 14px/1.4 var(--font-display); margin: 0 0 2px; }
+  .panel .why { color: var(--muted); font-size: 12px; margin: 0 0 14px; }
+  .cards { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+  .state { flex: 0 0 auto; }
+  .state-label { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+  .state-label b { color: var(--fg); font-weight: 600; }
+  .spec { margin-top: 14px; border-top: 1px dashed var(--border); padding-top: 10px; font-size: 12px; }
+  .spec dt { color: var(--muted); float: left; width: 88px; clear: left; margin: 2px 0; }
+  .spec dd { margin: 2px 0 2px 96px; }
+  .spec code { font-family: var(--font-mono); font-size: 11px; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; padding: 0 4px; }
+  .tradeoff { margin: 10px 0 0; padding-left: 18px; font-size: 12px; color: var(--muted); }
+  .tradeoff li { margin: 2px 0; }
+  .tradeoff b { color: var(--fg); font-weight: 600; }
+
+  /* ═══ 卡片复刻（值取自真实页面 computed style 实测，见对照稿附注） ═══ */
+  .card {
+    width: 426px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);
+    display: flex; flex-direction: column; font-family: var(--font-body);
+  }
+  .lp-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 11px 14px; border-bottom: 1px solid var(--border); }
+  .lp-title { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1 1 auto; }
+  .lp-hero { font: 700 18px/1.3 var(--font-mono); letter-spacing: -0.02em; color: var(--fg); white-space: nowrap; }
+  .lp-proto { display: inline-flex; align-items: center; height: 19px; padding: 0 7px; border-radius: 4px; font: 600 10.5px/1 var(--font-mono); background: oklch(55% 0.12 240 / 12%); color: var(--info); white-space: nowrap; }
+  .lp-name { font: 600 15px/1.35 var(--font-display); letter-spacing: -0.01em; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lp-status { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; flex-shrink: 0; }
+  .ps-partial { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; font: 600 11px/1 var(--font-body); color: var(--danger); background: var(--danger-bg); white-space: nowrap; }
+  .diff-pill { display: inline-flex; align-items: center; height: 20px; padding: 0 9px; border-radius: 999px; border: 1px solid var(--accent-line); background: var(--accent-bg); color: var(--accent); font: 600 11px/1 var(--font-body); white-space: nowrap; }
+  .lp-body { display: flex; flex-direction: column; gap: 7px; padding: 10px 14px 12px; }
+  .lp-row { display: flex; align-items: baseline; gap: 8px; min-width: 0; font-size: 12.5px; line-height: 1.45; }
+  .lp-k { flex: 0 0 52px; color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+  .lp-v { flex: 1 1 auto; min-width: 0; color: var(--fg); }
+  .lp-chips { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+  .tg-chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 999px; background: var(--bg); border: 1px solid var(--border); font: 400 11px/1.2 var(--font-mono); }
+  .tg-chip .tg-w { color: var(--muted); }
+  .lp-cnt { align-self: center; margin-left: 2px; font: 400 10.5px/1 var(--font-mono); color: var(--muted); white-space: nowrap; }
+
+  /* 警示条 · 现状几何 = .alert 胜出级联（12/16 内距、gap 10、13px、radius 6、border danger 30%） */
+  .notice {
+    display: flex; align-items: flex-start; gap: 10px; flex-wrap: nowrap;
+    margin: 0 14px 16px; padding: 12px 16px; border-radius: var(--radius-md);
+    border: 1px solid var(--danger-line); background: var(--danger-bg);
+    color: var(--danger); font-size: 13px; line-height: 1.45;
+  }
+  .notice.drop { flex-wrap: wrap; row-gap: 6px; }
+  .n-ico { flex-shrink: 0; display: inline-flex; margin-top: 2px; }
+  .n-txt { flex: 1 1 auto; min-width: 0; }
+  .notice.drop .n-txt { flex: 1 1 100%; overflow-wrap: anywhere; }
+  .n-acts { display: inline-flex; align-items: center; gap: 12px; flex-shrink: 0; }
+  .notice.drop .n-acts { flex: 0 0 100%; padding-left: 23px; }
+
+  .lp-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 7px 14px; border-top: 1px solid var(--border); }
+  .op-pub { height: 24px; padding: 0 10px; display: inline-flex; align-items: center; border-radius: 4px; border: 1px solid var(--accent-line); background: var(--accent-bg); color: var(--accent); font: 500 12px/1 var(--font-body); cursor: pointer; }
+  .op-more { width: 26px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: 4px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer; }
+
+  /* ── 各方向的动作链接形态 ── */
+  /* 现状：600 主 / 500+0.75 次，color inherit（danger），下划线 */
+  .a-cur { border: none; background: transparent; padding: 0; font: inherit; font-weight: 600; color: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; white-space: nowrap; align-self: center; }
+  .a-cur.ghost { font-weight: 500; opacity: 0.75; margin-left: 10px; }
+  /* A1：accent 蓝 + 无透明度；主 600 / 次 500·75% 色 */
+  .a-blue { border: none; background: transparent; padding: 0; font: inherit; font-weight: 600; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; text-decoration-color: oklch(56% 0.16 210 / 40%); cursor: pointer; white-space: nowrap; }
+  .a-blue.ghost { font-weight: 500; color: oklch(56% 0.16 210 / 75%); margin-left: 0; }
+  /* A2：danger 明度分层；正文降淡，链接纯 danger */
+  .notice.dim-txt .n-txt { color: oklch(55% 0.18 28 / 72%); }
+  .a-red { border: none; background: transparent; padding: 0; font: inherit; font-weight: 600; color: var(--danger); text-decoration: underline; text-underline-offset: 2px; text-decoration-color: oklch(55% 0.18 28 / 40%); cursor: pointer; white-space: nowrap; }
+  .a-red.ghost { font-weight: 500; color: oklch(55% 0.18 28 / 75%); margin-left: 0; }
+  /* B：只调字重/透明度，其余同现状 */
+  .a-min { border: none; background: transparent; padding: 0; font: inherit; font-weight: 600; color: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; white-space: nowrap; align-self: center; }
+  .a-min.ghost { font-weight: 600; opacity: 1; margin-left: 10px; }
+  /* C：胶囊动作钮 */
+  .a-pill { display: inline-flex; align-items: center; height: 22px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--danger-line); background: var(--danger-bg); color: var(--danger); font: 600 12px/1 var(--font-body); cursor: pointer; white-space: nowrap; }
+  .a-pill.ghost { background: transparent; border-color: var(--border); color: var(--muted); font-weight: 500; }
+  .n-acts.pills { gap: 8px; }
+  .n-acts.right { justify-content: flex-end; }
+
+  .note-strip { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px 14px; font-size: 12.5px; color: var(--muted); margin-bottom: 20px; }
+  .note-strip b { color: var(--fg); }
+  .legend-chip { display: inline-block; font: 600 11px/1 var(--font-mono); background: var(--danger-bg); color: var(--danger); border-radius: 999px; padding: 2px 8px; margin: 0 2px; }
+</style>
+</head>
+<body>
+
+<h1>警示条动作链接可读性 · 修复方向对照稿</h1>
+<div class="sub">四层代理等 8 个卡片页 · <code style="font-family:var(--font-mono);font-size:11px">.lp-notice</code> 内「重发失败节点 / 查看差异」 · 基准 = 真实页面 computed style 实测（2026-12-08，卡片 id=370）</div>
+
+<div class="note-strip">
+  <b>现状三要素（根因）</b>：① 链接 600 与卡片标题 600 同档（卡名 600 / 卡头 700，字重失去信号）；② 链接 <code style="font-family:var(--font-mono)">color: inherit</code> 与警示正文同为 danger 红、同 13px；③ 两个不换行按钮把正文列压到 <b>178px</b>，而长 URL 段（<code style="font-family:var(--font-mono)">http://…routes/</code> 实测整段 437px 无断行点、真机 overflow-wrap=normal）整行<b>横向溢出，字面直接压过两个链接</b>并冲出提示条边框（实测 Range 行矩形 right=758 vs 链接起点 x=509）。下方每张卡都给「短文案（设计常态）」与「长文案（压力态，本卡实况）」两态。
+</div>
+
+<!-- ═══════════════ 面板 0 · 现状 ═══════════════ -->
+<div class="panel">
+  <h2>面板 0 · 现状复刻（对照基准）</h2>
+  <p class="why">按真实页面实测值 1:1 复刻（含 ③ 的字重叠病征），作为其余面板的对比基准。</p>
+  <div class="cards">
+    <div class="state">
+      <div class="state-label"><b>短文案态</b> · 设计常态</div>
+      <div class="card">
+        <div class="lp-head">
+          <div class="lp-title"><span class="lp-hero">:9970</span><span class="lp-proto">TCP</span><span class="lp-name">9970</span></div>
+          <div class="lp-status"><span class="ps-partial">⚠ v4 · 发布未完全生效</span><span class="diff-pill">差异</span></div>
+        </div>
+        <div class="lp-body">
+          <div class="lp-row"><span class="lp-k">负载均衡</span><span class="lp-v">加权轮询</span></div>
+          <div class="lp-row"><span class="lp-k">目标</span><div class="lp-chips"><span class="tg-chip">192.168.101.44:8180 <span class="tg-w">100</span></span><span class="tg-chip">192.168.101.45:80 <span class="tg-w">100</span></span></div><span class="lp-cnt">2 个</span></div>
+        </div>
+        <div class="notice">
+          <span class="n-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M12 3.2 21.4 20H2.6L12 3.2z" fill="currentColor"/><path d="M12 9.4v4M12 16.6v.1" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></span>
+          <span class="n-txt">发布未完全生效，请查看发布差异</span>
+          <button class="a-cur">重发失败节点</button><button class="a-cur ghost">查看差异</button>
+        </div>
+        <div class="lp-foot"><button class="op-pub">发布</button><button class="op-more"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>
+      </div>
+    </div>
+    <div class="state">
+      <div class="state-label"><b>长文案态</b> · 压力实况（本卡 9970，<span style="color:var(--danger)">含真机字重叠病征</span>）</div>
+      <div class="card">
+        <div class="lp-head">
+          <div class="lp-title"><span class="lp-hero">:9970</span><span class="lp-proto">TCP</span><span class="lp-name">9970</span></div>
+          <div class="lp-status"><span class="ps-partial">⚠ v4 · 发布未完全生效</span><span class="diff-pill">差异</span></div>
+        </div>
+        <div class="lp-body">
+          <div class="lp-row"><span class="lp-k">负载均衡</span><span class="lp-v">加权轮询</span></div>
+          <div class="lp-row"><span class="lp-k">目标</span><div class="lp-chips"><span class="tg-chip">192.168.101.44:8180 <span class="tg-w">100</span></span><span class="tg-chip">192.168.101.45:80 <span class="tg-w">100</span></span></div><span class="lp-cnt">2 个</span></div>
+        </div>
+        <div class="notice">
+          <span class="n-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M12 3.2 21.4 20H2.6L12 3.2z" fill="currentColor"/><path d="M12 9.4v4M12 16.6v.1" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></span>
+          <span class="n-txt">1 个节点分发失败（192.168.100.42:16620 Edge 管理面请求超时：http://192.168.100.42:16620/stream/edge/admin/routes/4003-4aa5-832b-580c45cdbb18（检查节点网络与 Edge 服务状态后重试））</span>
+          <button class="a-cur">重发失败节点</button><button class="a-cur ghost">查看差异</button>
+        </div>
+        <div class="lp-foot"><button class="op-pub">发布</button><button class="op-more"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ 面板 A1 · accent 蓝 + 下沉 ═══════════════ -->
+<div class="panel">
+  <h2>面板 A1（推荐）· 方向 A-甲：链接改 accent 蓝，动作恒独立成行</h2>
+  <p class="why">链接脱离 danger 正文色相（accent = 平台链接惯用色）。实测 426px 卡宽下「双动作内联」必然把正文挤到折行（正文 195px + 按钮 142px > 可用 ~191px），设计稿「单动作内联」前提已不成立——两态统一动作独立成行；正文整行放行 + <code style="font-family:var(--font-mono);font-size:11px">overflow-wrap: anywhere</code> 收容长 URL，字重叠与挤压一并消除。</p>
+  <div class="cards">
+    <div class="state">
+      <div class="state-label"><b>短文案态</b> · 动作独立成行（紧凑双行）</div>
+      <div class="card">
+        <div class="lp-head">
+          <div class="lp-title"><span class="lp-hero">:9970</span><span class="lp-proto">TCP</span><span class="lp-name">9970</span></div>
+          <div class="lp-status"><span class="ps-partial">⚠ v4 · 发布未完全生效</span><span class="diff-pill">差异</span></div>
+        </div>
+        <div class="lp-body">
+          <div class="lp-row"><span class="lp-k">负载均衡</span><span class="lp-v">加权轮询</span></div>
+          <div class="lp-row"><span class="lp-k">目标</span><div class="lp-chips"><span class="tg-chip">192.168.101.44:8180 <span class="tg-w">100</span></span><span class="tg-chip">192.168.101.45:80 <span class="tg-w">100</span></span></div><span class="lp-cnt">2 个</span></div>
+        </div>
+        <div class="notice drop">
+          <span class="n-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M12 3.2 21.4 20H2.6L12 3.2z" fill="currentColor"/><path d="M12 9.4v4M12 16.6v.1" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></span>
+          <span class="n-txt">发布未完全生效，请查看发布差异</span>
+          <span class="n-acts"><button class="a-blue">重发失败节点</button><button class="a-blue ghost">查看差异</button></span>
+        </div>
+        <div class="lp-foot"><button class="op-pub">发布</button><button class="op-more"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>
+      </div>
+    </div>
+    <div class="state">
+      <div class="state-label"><b>长文案态</b> · 正文整行放行（本卡 9970 实况）</div>
+      <div class="card">
+        <div class="lp-head">
+          <div class="lp-title"><span class="lp-hero">:9970</span><span class="lp-proto">TCP</span><span class="lp-name">9970</span></div>
+          <div class="lp-status"><span class="ps-partial">⚠ v4 · 发布未完全生效</span><span class="diff-pill">差异</span></div>
+        </div>
+        <div class="lp-body">
+          <div class="lp-row"><span class="lp-k">负载均衡</span><span class="lp-v">加权轮询</span></div>
+          <div class="lp-row"><span class="lp-k">目标</span><div class="lp-chips"><span class="tg-chip">192.168.101.44:8180 <span class="tg-w">100</span></span><span class="tg-chip">192.168.101.45:80 <span class="tg-w">100</span></span></div><span class="lp-cnt">2 个</span></div>
+        </div>
+        <div class="notice drop">
+          <span class="n-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M12 3.2 21.4 20H2.6L12 3.2z" fill="currentColor"/><path d="M12 9.4v4M12 16.6v.1" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></span>
+          <span class="n-txt">1 个节点分发失败（192.168.100.42:16620 Edge 管理面请求超时：http://192.168.100.42:16620/stream/edge/admin/routes/4003-4aa5-832b-580c45cdbb18（检查节点网络与 Edge 服务状态后重试））</span>
+          <span class="n-acts"><button class="a-blue">重发失败节点</button><button class="a-blue ghost">查看差异</button></span>
+        </div>
+        <div class="lp-foot"><button class="op-pub">发布</button><button class="op-more"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>
+      </div>
+    </div>
+  </div>
+  <dl class="spec">
+    <dt>链接主动作</dt><dd>accent <code>oklch(56% 0.16 210)</code> · <code>600</code> · 下划线（40% 色）</dd>
+    <dt>链接次动作</dt><dd>accent 75% · <code>500</code> · 同下划线 · 无 opacity（避免与淡底叠加降对比）</dd>
+    <dt>正文</dt><dd>danger 400 不变（警示语义保留在文案）</dd>
+    <dt>换行规则</dt><dd>动作恒独立成行（双动作内联在真实卡宽下必折行，条件分支是死复杂度）；动作行左对齐缩进 23px，与正文首字对齐</dd>
+  </dl>
+  <ul class="tradeoff">
+    <li><b>+</b> 色相直接断开「链接 vs 正文」，字重不承担区分职责；独立成行根治挤压（长文案正文列 178px → 整行 ~330px）</li>
+    <li><b>−</b> 警示条内出现第二色相（accent），语境纯度略降——但平台链接语言本就是 accent，且语义靠图标+底色已表达；短文案时警示条比现状高一行</li>
+  </ul>
+</div>
+
+<!-- ═══════════════ 面板 A2 · danger 明度分层 + 下沉 ═══════════════ -->
+<div class="panel">
+  <h2>面板 A2 · 方向 A-乙：保持 danger 系，明度分层 + 动作恒独立成行</h2>
+  <p class="why">不引入第二色相：正文降淡（danger 72%），链接保持纯 danger——同色相内靠明度差断开；动作独立成行同 A1。</p>
+  <div class="cards">
+    <div class="state">
+      <div class="state-label"><b>短文案态</b> · 动作独立成行（紧凑双行）</div>
+      <div class="card">
+        <div class="lp-head">
+          <div class="lp-title"><span class="lp-hero">:9970</span><span class="lp-proto">TCP</span><span class="lp-name">9970</span></div>
+          <div class="lp-status"><span class="ps-partial">⚠ v4 · 发布未完全生效</span><span class="diff-pill">差异</span></div>
+        </div>
+        <div class="lp-body">
+          <div class="lp-row"><span class="lp-k">负载均衡</span><span class="lp-v">加权轮询</span></div>
+          <div class="lp-row"><span class="lp-k">目标</span><div class="lp-chips"><span class="tg-chip">192.168.101.44:8180 <span class="tg-w">100</span></span><span class="tg-chip">192.168.101.45:80 <span class="tg-w">100</span></span></div><span class="lp-cnt">2 个</span></div>
+        </div>
+        <div class="notice dim-txt drop">
+          <span class="n-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M12 3.2 21.4 20H2.6L12 3.2z" fill="currentColor"/><path d="M12 9.4v4M12 16.6v.1" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></span>
+          <span class="n-txt">发布未完全生效，请查看发布差异</span>
+          <span class="n-acts"><button class="a-red">重发失败节点</button><button class="a-red ghost">查看差异</button></span>
+        </div>
+        <div class="lp-foot"><button class="op-pub">发布</button><button class="op-more"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>
+      </div>
+    </div>
+    <div class="state">
+      <div class="state-label"><b>长文案态</b> · 动作下沉第二行</div>
+      <div class="card">
+        <div class="lp-head">
+          <div class="lp-title"><span class="lp-hero">:9970</span><span class="lp-proto">TCP</span><span class="lp-name">9970</span></div>
+          <div class="lp-status"><span class="ps-partial">⚠ v4 · 发布未完全生效</span><span class="diff-pill">差异</span></div>
+        </div>
+        <div class="lp-body">
+          <div class="lp-row"><span class="lp-k">负载均衡</span><span class="lp-v">加权轮询</span></div>
+          <div class="lp-row"><span class="lp-k">目标</span><div class="lp-chips"><span class="tg-chip">192.168.101.44:8180 <span class="tg-w">100</span></span><span class="tg-chip">192.168.101.45:80 <span class="tg-w">100</span></span></div><span class="lp-cnt">2 个</span></div>
+        </div>
+        <div class="notice dim-txt drop">
+          <span class="n-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M12 3.2 21.4 20H2.6L12 3.2z" fill="currentColor"/><path d="M12 9.4v4M12 16.6v.1" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></span>
+          <span class="n-txt">1 个节点分发失败（192.168.100.42:16620 Edge 管理面请求超时：http://192.168.100.42:16620/stream/edge/admin/routes/4003-4aa5-832b-580c45cdbb18（检查节点网络与 Edge 服务状态后重试））</span>
+          <span class="n-acts"><button class="a-red">重发失败节点</button><button class="a-red ghost">查看差异</button></span>
+        </div>
+        <div class="lp-foot"><button class="op-pub">发布</button><button class="op-more"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>
+      </div>
+    </div>
+  </div>
+  <dl class="spec">
+    <dt>链接主动作</dt><dd>纯 danger <code>oklch(55% 0.18 28)</code> · <code>600</code> · 下划线（40% 色）</dd>
+    <dt>链接次动作</dt><dd>danger 75% · <code>500</code> · 无 opacity</dd>
+    <dt>正文</dt><dd>danger 72%（比链接淡一档，明度分层断开）</dd>
+    <dt>换行规则</dt><dd>同 A1</dd>
+  </dl>
+  <ul class="tradeoff">
+    <li><b>+</b> 单色相，警示语境纯度最高；与设计稿 <code style="font-family:var(--font-mono);font-size:11px">color: inherit</code> 血统最近</li>
+    <li><b>−</b> 同色相区分依赖明度差 + 字重差，弱于色相断开；淡红正文在淡红底上的可读性需真机复核</li>
+  </ul>
+</div>
+
+<!-- ═══════════════ 面板 B · 最小改 ═══════════════ -->
+<div class="panel">
+  <h2>面板 B · 方向 B：最小改（只调字重/透明度，布局不动）</h2>
+  <p class="why">仅把次动作提到 600、去掉 opacity。注意长文案态：挤压问题仍在——此方向不解决布局病根。</p>
+  <div class="cards">
+    <div class="state">
+      <div class="state-label"><b>短文案态</b></div>
+      <div class="card">
+        <div class="lp-head">
+          <div class="lp-title"><span class="lp-hero">:9970</span><span class="lp-proto">TCP</span><span class="lp-name">9970</span></div>
+          <div class="lp-status"><span class="ps-partial">⚠ v4 · 发布未完全生效</span><span class="diff-pill">差异</span></div>
+        </div>
+        <div class="lp-body">
+          <div class="lp-row"><span class="lp-k">负载均衡</span><span class="lp-v">加权轮询</span></div>
+          <div class="lp-row"><span class="lp-k">目标</span><div class="lp-chips"><span class="tg-chip">192.168.101.44:8180 <span class="tg-w">100</span></span><span class="tg-chip">192.168.101.45:80 <span class="tg-w">100</span></span></div><span class="lp-cnt">2 个</span></div>
+        </div>
+        <div class="notice">
+          <span class="n-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M12 3.2 21.4 20H2.6L12 3.2z" fill="currentColor"/><path d="M12 9.4v4M12 16.6v.1" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></span>
+          <span class="n-txt">发布未完全生效，请查看发布差异</span>
+          <button class="a-min">重发失败节点</button><button class="a-min ghost">查看差异</button>
+        </div>
+        <div class="lp-foot"><button class="op-pub">发布</button><button class="op-more"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>
+      </div>
+    </div>
+    <div class="state">
+      <div class="state-label"><b>长文案态</b> · <span style="color:var(--danger)">挤压 + 字重叠残留</span>（动作仍插在正文行尾）</div>
+      <div class="card">
+        <div class="lp-head">
+          <div class="lp-title"><span class="lp-hero">:9970</span><span class="lp-proto">TCP</span><span class="lp-name">9970</span></div>
+          <div class="lp-status"><span class="ps-partial">⚠ v4 · 发布未完全生效</span><span class="diff-pill">差异</span></div>
+        </div>
+        <div class="lp-body">
+          <div class="lp-row"><span class="lp-k">负载均衡</span><span class="lp-v">加权轮询</span></div>
+          <div class="lp-row"><span class="lp-k">目标</span><div class="lp-chips"><span class="tg-chip">192.168.101.44:8180 <span class="tg-w">100</span></span><span class="tg-chip">192.168.101.45:80 <span class="tg-w">100</span></span></div><span class="lp-cnt">2 个</span></div>
+        </div>
+        <div class="notice">
+          <span class="n-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M12 3.2 21.4 20H2.6L12 3.2z" fill="currentColor"/><path d="M12 9.4v4M12 16.6v.1" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></span>
+          <span class="n-txt">1 个节点分发失败（192.168.100.42:16620 Edge 管理面请求超时：http://192.168.100.42:16620/stream/edge/admin/routes/4003-4aa5-832b-580c45cdbb18（检查节点网络与 Edge 服务状态后重试））</span>
+          <button class="a-min">重发失败节点</button><button class="a-min ghost">查看差异</button>
+        </div>
+        <div class="lp-foot"><button class="op-pub">发布</button><button class="op-more"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>
+      </div>
+    </div>
+  </div>
+  <dl class="spec">
+    <dt>链接主动作</dt><dd>inherit danger · <code>600</code> · 下划线（不变）</dd>
+    <dt>链接次动作</dt><dd>inherit danger · <code>500→600</code> · opacity <code>0.75→1</code></dd>
+  </dl>
+  <ul class="tradeoff">
+    <li><b>+</b> 改动最小（style.css 两个值），8 页同享</li>
+    <li><b>−</b> 长文案的挤压与<b>字重叠</b>原样保留（见右卡）；链接与正文仍同色同字号——只解决一半问题</li>
+  </ul>
+</div>
+
+<!-- ═══════════════ 面板 C · 胶囊钮 ═══════════════ -->
+<div class="panel">
+  <h2>面板 C · 方向 C：动作改胶囊小钮（底色 + 描边），恒独立成行右对齐</h2>
+  <p class="why">形态上彻底断开「正文 vs 动作」——按钮有底色描边，不可能被读成文案；代价是偏离设计稿的「文字链接」形态。</p>
+  <div class="cards">
+    <div class="state">
+      <div class="state-label"><b>短文案态</b> · 动作独立成行（紧凑双行）</div>
+      <div class="card">
+        <div class="lp-head">
+          <div class="lp-title"><span class="lp-hero">:9970</span><span class="lp-proto">TCP</span><span class="lp-name">9970</span></div>
+          <div class="lp-status"><span class="ps-partial">⚠ v4 · 发布未完全生效</span><span class="diff-pill">差异</span></div>
+        </div>
+        <div class="lp-body">
+          <div class="lp-row"><span class="lp-k">负载均衡</span><span class="lp-v">加权轮询</span></div>
+          <div class="lp-row"><span class="lp-k">目标</span><div class="lp-chips"><span class="tg-chip">192.168.101.44:8180 <span class="tg-w">100</span></span><span class="tg-chip">192.168.101.45:80 <span class="tg-w">100</span></span></div><span class="lp-cnt">2 个</span></div>
+        </div>
+        <div class="notice drop">
+          <span class="n-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M12 3.2 21.4 20H2.6L12 3.2z" fill="currentColor"/><path d="M12 9.4v4M12 16.6v.1" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></span>
+          <span class="n-txt">发布未完全生效，请查看发布差异</span>
+          <span class="n-acts pills"><button class="a-pill">重发失败节点</button><button class="a-pill ghost">查看差异</button></span>
+        </div>
+        <div class="lp-foot"><button class="op-pub">发布</button><button class="op-more"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>
+      </div>
+    </div>
+    <div class="state">
+      <div class="state-label"><b>长文案态</b> · 动作下沉第二行（右对齐）</div>
+      <div class="card">
+        <div class="lp-head">
+          <div class="lp-title"><span class="lp-hero">:9970</span><span class="lp-proto">TCP</span><span class="lp-name">9970</span></div>
+          <div class="lp-status"><span class="ps-partial">⚠ v4 · 发布未完全生效</span><span class="diff-pill">差异</span></div>
+        </div>
+        <div class="lp-body">
+          <div class="lp-row"><span class="lp-k">负载均衡</span><span class="lp-v">加权轮询</span></div>
+          <div class="lp-row"><span class="lp-k">目标</span><div class="lp-chips"><span class="tg-chip">192.168.101.44:8180 <span class="tg-w">100</span></span><span class="tg-chip">192.168.101.45:80 <span class="tg-w">100</span></span></div><span class="lp-cnt">2 个</span></div>
+        </div>
+        <div class="notice drop">
+          <span class="n-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M12 3.2 21.4 20H2.6L12 3.2z" fill="currentColor"/><path d="M12 9.4v4M12 16.6v.1" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></span>
+          <span class="n-txt">1 个节点分发失败（192.168.100.42:16620 Edge 管理面请求超时：http://192.168.100.42:16620/stream/edge/admin/routes/4003-4aa5-832b-580c45cdbb18（检查节点网络与 Edge 服务状态后重试））</span>
+          <span class="n-acts pills right"><button class="a-pill">重发失败节点</button><button class="a-pill ghost">查看差异</button></span>
+        </div>
+        <div class="lp-foot"><button class="op-pub">发布</button><button class="op-more"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>
+      </div>
+    </div>
+  </div>
+  <dl class="spec">
+    <dt>主动作钮</dt><dd>高 <code>22px</code> · padding <code>0 10</code> · 圆角 <code>999px</code> · danger 淡底 + danger-line 描边 + danger 字 <code>600</code> · 无下划线</dd>
+    <dt>次动作钮</dt><dd>同尺寸 · 透明底 + <code>--border</code> 描边 + muted 字 <code>500</code></dd>
+    <dt>换行规则</dt><dd>同 A1，但第二行右对齐（按钮语言）</dd>
+  </dl>
+  <ul class="tradeoff">
+    <li><b>+</b> 区分度最强，任何文案长度下都不会被读成正文</li>
+    <li><b>−</b> 偏离设计稿（proposal-c 的 <code style="font-family:var(--font-mono);font-size:11px">.n-act</code> = 文字链接）——若采纳需同步改设计页基线；且警示条内出现两个「按钮」视觉权重偏重</li>
+  </ul>
+</div>
+
+<div class="note-strip">
+  <b>裁决点</b>：① 断开手段选哪个——A1 色相（accent）/ A2 明度（danger 分层）/ C 形态（胶囊）？② 动作恒独立成行（A1/A2/C 已统一采纳，理由：双动作内联在真实卡宽下必折行）；③ 独立动作行对齐——链接左对齐缩进（A1/A2）vs 胶囊右对齐（C）？④ 决定后我按 openspec 流程立项（改 style.css 单点 + 8 个消费页核验 + 设计页基线同步如选 C）。
+</div>
+
+</body>
+</html>

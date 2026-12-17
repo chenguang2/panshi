@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>磐石 · 登录页重设计对照稿（三方向）</title>
+<style>
+:root {
+  --accent: oklch(56% 0.16 210); --accent-hover: oklch(50% 0.16 210);
+  --accent-bg: oklch(56% 0.16 210 / 10%);
+  --muted: oklch(50% 0.018 240); --border: oklch(88% 0.008 240);
+  --font-body: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  --radius-md: 6px; --radius-lg: 10px;
+}
+[data-theme='dark'] { --border: oklch(30% 0.01 250); --muted: oklch(62% 0.015 250); }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: var(--font-body); background: oklch(16% 0.01 250); color: oklch(88% 0.01 250); font-size: 12.5px; line-height: 1.5; }
+.theme-toggle { position: fixed; top: 16px; right: 20px; z-index: 60; padding: 6px 12px; border: 1px solid oklch(30% 0.01 250); border-radius: 999px; background: oklch(21% 0.012 250); color: inherit; font-size: 11px; cursor: pointer; }
+.page-head { padding: 20px 24px 4px; display: flex; align-items: baseline; gap: 12px; }
+.page-head h1 { font-size: 17px; font-weight: 600; }
+.page-sub { padding: 2px 24px 14px; font-size: 11px; color: oklch(62% 0.015 250); }
+.panel { background: oklch(21% 0.012 250); border: 1px solid oklch(30% 0.01 250); border-radius: 6px; margin: 0 24px 14px; }
+.panel-head { padding: 12px 16px 4px; }
+.panel-head .t { font-size: 14px; font-weight: 600; }
+.panel-head .tag { font-size: 10px; padding: 1px 8px; border-radius: 999px; margin-left: 8px; }
+.tag.rec { background: oklch(56% 0.16 210 / 20%); color: oklch(68% 0.14 210); }
+.panel-head .d { font-size: 11px; color: oklch(62% 0.015 250); margin-top: 2px; }
+.pbody { padding: 14px 16px 16px; }
+.shots { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.shots img { width: 100%; border: 1px solid oklch(30% 0.01 250); border-radius: 4px; display: block; }
+.shot-cap { font-size: 11px; color: oklch(62% 0.015 250); margin-top: 4px; }
+
+
+/* ═══ B · 原版精修（1:1 构图复刻 + 材质层精修）═══ */
+.o-stage { background:
+  radial-gradient(ellipse 620px 420px at 50% 38%, oklch(34% 0.055 220 / 55%), transparent 72%),
+  radial-gradient(ellipse 900px 500px at 50% -10%, oklch(28% 0.05 230 / 42%), transparent 70%),
+  linear-gradient(180deg, oklch(19% 0.02 245), oklch(15% 0.015 245)); }
+.o-card { width: 400px; background: oklch(100% 0 0); border-radius: 10px; padding: 40px 36px 24px;
+  box-shadow: 0 20px 55px oklch(0% 0 0 / 40%), 0 4px 14px oklch(0% 0 0 / 18%); color: oklch(20% 0.02 240); }
+.o-brand { text-align: center; }
+.o-brand img { width: 46px; height: 46px; filter: drop-shadow(0 4px 12px oklch(56% 0.16 210 / 40%)); }
+.o-brand .nm { font-size: 20px; font-weight: 700; margin-top: 10px; letter-spacing: .02em; color: oklch(22% 0.02 250); }
+.o-brand .sub { font-size: 12px; color: oklch(50% 0.015 250); margin-top: 5px; }
+.o-brand .divider { width: 150px; height: 1px; margin: 14px auto 0; background: linear-gradient(90deg, transparent, oklch(70% 0.08 210), transparent); }
+.o-lbl { display: block; font-size: 13px; color: oklch(30% 0.02 250); margin-bottom: 7px; }
+.o-inp { height: 40px; background: oklch(100% 0 0); border: 1.2px solid oklch(72% 0.06 210); border-radius: 8px;
+  display: flex; align-items: center; gap: 9px; padding: 0 12px; color: oklch(45% 0.02 240); font-size: 13px; }
+.o-inp svg { opacity: .55; flex-shrink: 0; }
+.o-inp:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px oklch(56% 0.16 210 / 12%); }
+.o-inp .eye { margin-left: auto; opacity: .55; }
+.o-aux { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; color: oklch(35% 0.02 250); margin-bottom: 16px; }
+.o-aux input[type=checkbox] { accent-color: var(--accent); }
+.o-aux .lnk { color: var(--accent); text-decoration: underline; }
+.o-btn { width: 100%; height: 42px; border: none; border-radius: 8px;
+  background: linear-gradient(180deg, oklch(52% 0.12 210), oklch(44% 0.12 210));
+  color: #fff; font-size: 14px; font-weight: 700; letter-spacing: .3em; text-indent: .3em;
+  cursor: pointer; font-family: var(--font-body); box-shadow: 0 6px 16px oklch(44% 0.12 210 / 35%); }
+.o-btn:hover { filter: brightness(1.07); }
+.o-dots { display: flex; gap: 6px; justify-content: center; align-items: center; margin-top: 15px;
+  font-size: 12px; color: oklch(50% 0.015 250); }
+.o-dots .d { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 6px oklch(56% 0.16 210 / 60%); }
+.o-foot { margin-top: 16px; border-top: 1px solid oklch(90% 0.005 250); padding-top: 12px; text-align: center;
+  color: oklch(50% 0.015 250); font-size: 11px; }
+
+/* ═══ 变体通用：登录卡零件 ═══ */
+.stage { border-radius: 6px; overflow: hidden; min-height: 460px; display: flex; align-items: center; justify-content: center; padding: 30px 0; }
+.a-card .field { margin-bottom: 20px; }
+.a-card .field label { margin-bottom: 8px; }
+.field { margin-bottom: 14px; }
+.field label { display: block; font-size: 12px; font-weight: 500; margin-bottom: 6px; }
+.inp { height: 40px; border-radius: 6px; display: flex; align-items: center; padding: 0 12px; gap: 9px; font-size: 13px; }
+.inp svg { flex-shrink: 0; opacity: .55; }
+.aux { display: flex; justify-content: space-between; align-items: center; margin: 4px 0 22px; font-size: 12px; }
+.a-card .aux { margin-bottom: 26px; }
+.aux input[type=checkbox] { accent-color: var(--accent); }
+.btn-primary { width: 100%; height: 42px; border-radius: 6px; border: none; background: linear-gradient(135deg, oklch(56% 0.16 210), oklch(50% 0.16 210)); color: #fff; font-size: 13.5px; font-weight: 600; cursor: pointer; letter-spacing: .04em; font-family: var(--font-body); }
+.btn-primary:hover { filter: brightness(1.08); }
+.foot { margin-top: 20px; text-align: center; font-size: 10.5px; }
+
+/* ═══ A · 氛围回归+现代化（白卡浮于深色光晕） ═══ */
+.a-stage { background:
+  radial-gradient(1000px 500px at 50% -5%, oklch(45% 0.09 220 / 55%), transparent 70%),
+  radial-gradient(700px 380px at 85% 110%, oklch(40% 0.07 200 / 35%), transparent 70%),
+  linear-gradient(180deg, oklch(22% 0.02 250), oklch(17% 0.015 250)); }
+.a-card { width: 380px; background: oklch(99% 0.002 250); border-radius: 12px; padding: 46px 40px 30px; box-shadow: 0 18px 50px oklch(0% 0 0 / 35%), 0 2px 8px oklch(0% 0 0 / 15%); color: oklch(20% 0.02 240); }
+.a-brand { display: flex; flex-direction: column; align-items: center; gap: 9px; margin-bottom: 38px; }
+.a-brand img { width: 52px; height: 52px; border-radius: 12px; box-shadow: 0 4px 14px oklch(56% 0.16 210 / 35%); }
+.a-brand .nm { font-size: 18px; font-weight: 700; color: oklch(22% 0.02 250); }
+.a-brand .divider { width: 36px; height: 2px; margin-top: 4px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--accent), transparent); }
+.a-inp { background: oklch(98% 0.003 250); border: 1px solid oklch(85% 0.01 240); color: oklch(45% 0.02 240); }
+.a-inp:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px oklch(56% 0.16 210 / 14%); }
+.a-aux { color: oklch(45% 0.02 240); }
+.a-aux .lnk { color: var(--accent); }
+.a-foot { border-top: 1px solid oklch(92% 0.005 250); padding-top: 14px; margin-top: 22px; color: oklch(55% 0.015 250); }
+
+/* ═══ B · 分屏品牌叙事 ═══ */
+.b-stage { background: oklch(17% 0.015 250); justify-content: flex-start; padding: 0; }
+.b-wrap { display: flex; width: 100%; min-height: 460px; }
+.b-left { flex: 1.1; padding: 44px 40px; display: flex; flex-direction: column; justify-content: space-between; background:
+  radial-gradient(600px 400px at 20% 15%, oklch(45% 0.1 220 / 50%), transparent 65%),
+  linear-gradient(160deg, oklch(26% 0.03 240), oklch(16% 0.015 250)); }
+.b-left .logo { display: flex; align-items: center; gap: 10px; }
+.b-left .logo img { width: 34px; height: 34px; border-radius: 9px; }
+.b-left .logo .nm { font-size: 15px; font-weight: 700; color: #fff; }
+.b-feat { display: flex; flex-direction: column; gap: 16px; }
+.b-feat .f { display: flex; gap: 11px; align-items: flex-start; }
+.b-feat .ic { width: 30px; height: 30px; border-radius: 8px; background: oklch(56% 0.16 210 / 16%); color: oklch(68% 0.14 210); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 14px; }
+.b-feat .ft { font-size: 13px; font-weight: 600; color: oklch(90% 0.01 250); }
+.b-feat .fd { font-size: 11.5px; color: oklch(65% 0.012 250); margin-top: 2px; }
+.b-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 24px; margin: 8px 0 10px; }
+.b-stats .sv { font-family: var(--font-mono); font-size: 26px; font-weight: 700; color: oklch(75% 0.1 210); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.b-stats .sl { font-size: 11.5px; color: oklch(60% 0.012 250); margin-top: 2px; }
+.b-stats-note { font-size: 10.5px; color: oklch(48% 0.012 250); margin-bottom: 18px; }
+.b-left .foot { color: oklch(50% 0.012 250); text-align: left; }
+.b-right { width: 330px; background: oklch(99% 0.002 250); display: flex; flex-direction: column; justify-content: center; padding: 40px 34px; color: oklch(20% 0.02 240); }
+.b-right h3 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+.b-right .sub { font-size: 11.5px; color: oklch(50% 0.015 250); margin-bottom: 22px; }
+.b-inp { background: oklch(98% 0.003 250); border: 1px solid oklch(85% 0.01 240); color: oklch(45% 0.02 240); }
+.b-inp:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px oklch(56% 0.16 210 / 14%); }
+.b-aux { color: oklch(45% 0.02 240); }
+
+/* ═══ C · 深色玻璃卡 ═══ */
+.c-stage { background:
+  radial-gradient(900px 460px at 15% 0%, oklch(40% 0.1 230 / 45%), transparent 65%),
+  radial-gradient(700px 420px at 90% 100%, oklch(45% 0.09 200 / 40%), transparent 65%),
+  oklch(14% 0.012 250); }
+.c-card { width: 390px; border-radius: 14px; padding: 36px 34px 24px; color: oklch(90% 0.008 250);
+  background: linear-gradient(160deg, oklch(30% 0.02 250 / 75%), oklch(22% 0.015 250 / 85%));
+  border: 1px solid oklch(40% 0.02 250 / 60%); backdrop-filter: blur(14px);
+  box-shadow: 0 24px 60px oklch(0% 0 0 / 45%); }
+.c-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 26px; }
+.c-brand img { width: 40px; height: 40px; border-radius: 10px; }
+.c-brand .nm { font-size: 16px; font-weight: 700; }
+.c-brand .sub { font-size: 11px; color: oklch(62% 0.015 250); }
+.c-inp { background: oklch(40% 0.02 250 / 35%); border: 1px solid oklch(45% 0.02 250 / 70%); color: oklch(90% 0.008 250); }
+.c-inp::placeholder { color: oklch(58% 0.012 250); }
+.c-inp:focus-within { border-color: oklch(68% 0.14 210); box-shadow: 0 0 0 3px oklch(68% 0.14 210 / 16%); }
+.c-aux { color: oklch(65% 0.012 250); }
+.c-aux .lnk { color: oklch(68% 0.14 210); }
+.c-btn { background: linear-gradient(135deg, oklch(62% 0.15 210), oklch(54% 0.15 210)); }
+.c-foot { border-top: 1px solid oklch(40% 0.02 250 / 50%); padding-top: 12px; color: oklch(55% 0.012 250); }
+.c-grid { position: absolute; inset: 0; background-image: linear-gradient(oklch(40% 0.02 250 / 12%) 1px, transparent 1px), linear-gradient(90deg, oklch(40% 0.02 250 / 12%) 1px, transparent 1px); background-size: 36px 36px; mask-image: radial-gradient(600px 400px at 50% 40%, #000, transparent); }
+
+.cmp { width: 100%; border-collapse: collapse; font-size: 12px; }
+.cmp th { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid oklch(30% 0.01 250); font-size: 11px; color: oklch(62% 0.015 250); }
+.cmp td { padding: 7px 10px 7px 0; border-bottom: 1px dashed oklch(30% 0.01 250); vertical-align: top; }
+.note { margin: 4px 24px 24px; padding: 10px 14px; border: 1px dashed oklch(45% 0.05 210 / 60%); border-radius: 4px; font-size: 11px; color: oklch(62% 0.015 250); line-height: 1.7; }
+.note b { color: oklch(68% 0.14 210); }
+.eye { margin-left: auto; cursor: pointer; opacity: .6; }
+</style>
+</head>
+<body>
+<button class="theme-toggle" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'':'dark'">（对照稿固定深底，本钮备用）</button>
+
+<div class="page-head"><h1>登录页重设计 · 三方向对照稿</h1><span class="ph-lite">批次④ Login 重建返工 · 恢复原版氛围感 × 现代化质感</span></div>
+<div class="page-sub">三方向均为可交互活体 mock（输入框可聚焦/悬停按钮看质感）；A/B 亮卡深场、C 整页深色玻璃——先看再定</div>
+
+<div class="panel">
+  <div class="panel-head"><span class="t">〇 · 复盘：为什么重建后不如原版</span></div>
+  <div class="pbody">
+    <div class="shots">
+      <div><img src="shots-batch4/l3-login.png" alt="原版"><div class="shot-cap">原版（你喜欢的）：径向光晕深场 + 白卡浮起 + antd 输入质感 + 青色按钮——<b>氛围感</b>是灵魂</div></div>
+      <div><img src="shots-batch4/login-rebuilt.png" alt="重建后"><div class="shot-cap">重建后（现状）：纯平深底 + 无图标输入——干净但<b>寡淡</b>，磨掉了氛围</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><span class="t">A · 氛围回归 + 现代化<span class="tag rec">推荐</span></span>
+    <div class="d">原版构图与竖向比例完整保留（深色光晕场 + 白卡浮起 + 图标输入），在其上做现代化升级：双层光晕场、卡片投影加深、品牌分隔线、按钮渐变、输入聚焦光环、中文字体栈——「原版但更精致」</div></div>
+  <div class="pbody">
+    <div class="stage a-stage">
+      <div class="a-card">
+        <div class="a-brand">
+          <img src="login-logo.png" onerror="this.style.display='none'" alt="">
+          <div class="nm">磐石 Gateway</div>
+          <div class="divider"></div>
+        </div>
+        <div class="field"><label>用户名</label>
+          <div class="inp a-inp" tabindex="0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>请输入管理员账号</div>
+        </div>
+        <div class="field"><label>密码</label>
+          <div class="inp a-inp" tabindex="0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>请输入密码<span class="eye">👁</span></div>
+        </div>
+        <div class="aux a-aux"><span><input type="checkbox" checked> 记住我</span><span class="lnk">忘记密码？</span></div>
+        <button class="btn-primary">登 录</button>
+        <div class="foot a-foot">Panshi Gateway Admin v3.1 · © 2011~2026 EmbraceSource</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><span class="t">B · 原版精修（1:1 构图复刻 + 材质层精修）<span class="tag rec">推荐</span></span>
+    <div class="d">构图/比例/全部元素与原版一致（含 🔑 Bearer 点行）；精修只动材质层：① 光晕双层化（青+蓝双色）② 卡片投影加深加层 ③ logo 辉光 ④ 分隔线渐变化 ⑤ 按钮纵向渐变+投影+字距 ⑥ 输入聚焦光环——结构零改动</div></div>
+  <div class="pbody">
+    <div class="stage o-stage">
+      <div class="o-card">
+        <div class="o-brand">
+          <img src="login-logo.png" alt="">
+          <div class="nm">磐石 Gateway</div>
+          <div class="sub">统一接入平台</div>
+          <div class="divider"></div>
+        </div>
+        <div style="margin-top:22px">
+          <label class="o-lbl">用户名</label>
+          <div class="o-inp" tabindex="0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>请输入管理员账号</div>
+        </div>
+        <div style="margin-top:16px">
+          <label class="o-lbl">密码</label>
+          <div class="o-inp" tabindex="0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>请输入密码<span class="eye">👁</span></div>
+        </div>
+        <div class="o-aux" style="margin-top:14px"><span><input type="checkbox" checked> 记住我</span><span class="lnk">忘记密码 2</span></div>
+        <button class="o-btn">登录</button>
+        <div class="o-dots"><span>🔑</span><span>Bearer</span><span class="d"></span><span class="d"></span><span class="d"></span><span class="d"></span><span class="d"></span></div>
+        <div class="o-foot">Panshi Gateway Admin v3.1<br>© 2011~2026 EmbraceSource</div>
+      </div>
+    </div>
+    <div class="shot-cap" style="margin-top:8px">设计注记（精修 vs 原版，逐条核对）：① 背景=双层光晕（原版单层）② 卡片投影=两层深影（原版单层浅影）③ logo 加辉光 ④ 品牌分隔线=渐变线（原版灰线）⑤ 按钮=纵向渐变+投影+字距（原版平色）⑥ 输入聚焦=2px 光环。结构/比例/元素与原版 1:1。</div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><span class="t">C · 分屏品牌叙事<span class="tag">差异化方向</span></span>
+    <div class="d">左侧深色品牌面：logo + 三条核心能力介绍（<b>全部为无门控能力</b>——已避开「可观测」类特性门控项，所有用户可见）；右侧白卡表单面——「登录即产品门面」；宽屏 Advantage，窄屏自动退化为单卡</div></div>
+  <div class="pbody">
+    <div class="stage b-stage">
+      <div class="b-wrap">
+        <div class="b-left">
+          <div class="logo"><img src="login-logo.png" onerror="this.style.display='none'" alt=""><span class="nm">磐石 Gateway</span></div>
+          <div class="b-feat">
+            <div class="f"><div class="ic">◈</div><div><div class="ft">多集群统一纳管</div><div class="fd">集群 / 节点 / 上游 / 路由一站式配置管理</div></div></div>
+            <div class="f"><div class="ic">⇄</div><div><div class="ft">发布先看差异</div><div class="fd">保存 ≠ 发布：变更先预览，版本可回滚</div></div></div>
+            <div class="f"><div class="ic">✓</div><div><div class="ft">待发布一站审阅</div><div class="fd">跨集群待发布内容集中核对与发布</div></div></div>
+          </div>
+          <div class="foot">© 2011~2026 EmbraceSource</div>
+        </div>
+        <div class="b-right">
+          <h3>欢迎回来</h3>
+          <div class="sub">登录以继续使用统一接入平台</div>
+          <div class="field"><label>用户名</label><div class="inp b-inp" tabindex="0">请输入管理员账号</div></div>
+          <div class="field"><label>密码</label><div class="inp b-inp" tabindex="0">请输入密码<span class="eye">👁</span></div></div>
+          <div class="aux b-aux"><span><input type="checkbox" checked> 记住我</span><span class="lnk" style="color:var(--accent)">忘记密码？</span></div>
+          <button class="btn-primary">登 录</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><span class="t">D · 深色玻璃卡<span class="tag">差异化方向</span></span>
+    <div class="d">整页深色：网格纹场 + 双光晕，登录卡为毛玻璃（backdrop-blur + 半透明），亮字亮输入——网关/运维工具的「控制台之夜」气质，最有个性的方向</div></div>
+  <div class="pbody">
+    <div class="stage c-stage" style="position:relative">
+      <div class="c-grid"></div>
+      <div class="c-card">
+        <div class="c-brand">
+          <img src="login-logo.png" onerror="this.style.display='none'" alt="">
+          <div><div class="nm">磐石 Gateway</div><div class="sub">统一接入平台</div></div>
+        </div>
+        <div class="field"><label style="color:oklch(70% 0.012 250)">用户名</label>
+          <div class="inp c-inp" tabindex="0">请输入管理员账号</div>
+        </div>
+        <div class="field"><label style="color:oklch(70% 0.012 250)">密码</label>
+          <div class="inp c-inp" tabindex="0">请输入密码<span class="eye">👁</span></div>
+        </div>
+        <div class="aux c-aux"><span><input type="checkbox" checked> 记住我</span><span class="lnk">忘记密码？</span></div>
+        <button class="btn-primary c-btn">登 录</button>
+        <div class="foot c-foot">Panshi Gateway Admin v3.1 · © 2011~2026 EmbraceSource</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><span class="t">四 · 方向对比与裁决点</span></div>
+  <div class="pbody">
+    <table class="cmp">
+      <thead><tr><th>维度</th><th>A 氛围回归</th><th>B 原版精修（推荐）</th><th>C 分屏叙事</th><th>D 深色玻璃</th></tr></thead>
+      <tbody>
+        <tr><td>与原版关系</td><td>重画（骨架替换）</td><td>1:1 复刻 + 材质精修</td><td>重构（新构图）</td><td>重构（新构图）</td></tr>
+        <tr><td>构图/比例</td><td>变化（被你指「扁」）</td><td><b>与原版一致</b></td><td>新构图</td><td>新构图</td></tr>
+        <tr><td>元素完整性</td><td>Bearer 装饰被删</td><td><b>全部保留</b>（含 🔑 点行）</td><td>新叙事元素</td><td>Bearer 装饰被删</td></tr>
+        <tr><td>实现代价</td><td>已实施（被否）</td><td>S（样式层精修）</td><td>M（布局重构）</td><td>S-M</td></tr>
+      </tbody>
+    </table>
+    <div class="note" style="margin:12px 0 0">
+      <b>裁决点</b>：① 选方向——B 原版精修 / C 分屏叙事（三条介绍均为无门控核心能力，内容可再换）；② 若选 B：六条材质精修清单可逐条增删；③ 若选 C：三条文案/图标/条数可再调。选定后实装 + 真机回归。
+    </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

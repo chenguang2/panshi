@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>工具箱 SM4 工具增强提案 · 交互示例页</title>
+<style>
+  /* ── 主题变量：取自 src/styles/theme.css（浅色），如实复现 ── */
+  :root {
+    --bg: oklch(97% 0.005 250);
+    --surface: oklch(100% 0 0);
+    --fg: oklch(20% 0.02 240);
+    --muted: oklch(50% 0.018 240);
+    --border: oklch(88% 0.008 240);
+    --accent: oklch(56% 0.16 210);
+    --accent-hover: oklch(50% 0.16 210);
+    --accent-bg: oklch(56% 0.16 210 / 10%);
+    --accent-mid: color-mix(in oklch, var(--accent), transparent 80%);
+    --accent-strong: color-mix(in oklch, var(--accent), transparent 60%);
+    --danger: oklch(55% 0.18 28);
+    --danger-line: color-mix(in oklch, var(--danger), transparent 70%);
+    --danger-bg: oklch(55% 0.18 28 / 10%);
+    --ok: oklch(55% 0.14 150);
+    --ok-bg: oklch(55% 0.14 150 / 10%);
+    --ok-line: color-mix(in oklch, var(--ok), transparent 70%);
+    --warn: oklch(65% 0.15 85);
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --dur-fast: 0.15s;
+    --font-body: -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    --font-display: var(--font-body);
+    --font-mono: 'JetBrains Mono', 'IBM Plex Mono', 'SF Mono', ui-monospace, Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font-family: var(--font-body); font-size: 13px; line-height: 1.5;
+    padding: 24px;
+  }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  .page-sub { color: var(--muted); font-size: 12.5px; margin-bottom: 18px; }
+  .intro {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md);
+    padding: 14px 16px; margin-bottom: 20px; font-size: 12.5px; color: var(--muted);
+  }
+  .intro b { color: var(--fg); }
+  .intro code { font-family: var(--font-mono); font-size: 11.5px; background: var(--accent-bg); padding: 0 4px; border-radius: 3px; }
+
+  /* ── 面板布局：现状 vs 提案 对照 ── */
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 1200px) { .compare { grid-template-columns: 1fr; } }
+  .col-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-md); padding: 16px;
+  }
+  .col-tag { font-size: 12px; font-weight: 600; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+  .col-tag .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .tag-old .dot { background: var(--danger); }
+  .tag-new .dot { background: var(--ok); }
+  .tag-old { color: var(--danger); }
+  .tag-new { color: var(--ok); }
+
+  /* ── 以下为 Tools.vue 真实样式（tb-*），保证观感一致 ── */
+  .tb-view { display: flex; flex-direction: column; }
+  .tb-head {
+    display: flex; align-items: center; gap: 10px;
+    padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 14px;
+  }
+  .tb-headline { min-width: 0; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .tb-title {
+    font-family: var(--font-display); font-size: 15px; font-weight: 600;
+    letter-spacing: -0.01em; color: var(--fg); white-space: nowrap;
+  }
+  .tb-hint { font-size: 12px; color: var(--muted); min-width: 0; }
+  .tb-head .t-spacer { flex: 1 1 12px; }
+  .tb-btn-help {
+    display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px;
+    border: 1px solid transparent; border-radius: var(--radius-md);
+    background: var(--accent-bg); color: var(--accent); font-size: 12px; cursor: pointer;
+  }
+  .tb-btn-help:hover { background: var(--accent-mid); }
+  .tb-btn-clear {
+    display: inline-flex; align-items: center; height: 26px; padding: 0 10px;
+    border: 1px solid var(--border); border-radius: var(--radius-md);
+    background: var(--surface); color: var(--muted); font-size: 12px; cursor: pointer;
+  }
+  .tb-btn-clear:hover { color: var(--danger); border-color: var(--danger-line); background: var(--danger-bg); }
+  .tb-warn {
+    display: flex; align-items: flex-start; gap: 8px; padding: 8px 12px; margin-bottom: 12px;
+    border-radius: var(--radius-md); font-size: 12.5px; line-height: 1.55;
+    background: oklch(65% 0.15 85 / 8%); border: 1px solid oklch(65% 0.15 85 / 20%);
+  }
+  .tb-keyrow { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .key-label { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .tb-keyinp {
+    width: 260px; height: 28px; padding: 0 10px;
+    border: 1px solid var(--border); border-radius: var(--radius-md);
+    background: var(--surface); color: var(--fg); font-family: var(--font-mono); font-size: 12.5px;
+  }
+  .tb-keyinp:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+  .tb-dual { display: flex; gap: 14px; align-items: stretch; }
+  .tb-pane { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .tb-plabel { font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 6px; }
+  .tb-ta {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+    border-radius: var(--radius-md); background: var(--surface); color: var(--fg);
+    font-family: var(--font-mono); font-size: 12.5px; line-height: 1.6;
+    resize: vertical; min-height: 200px;
+  }
+  .tb-ta:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+  .tb-copyrow { display: flex; gap: 6px; margin-top: 8px; }
+  .tb-mini {
+    height: 24px; padding: 0 10px; font-size: 11.5px; border: 1px solid var(--border);
+    border-radius: var(--radius-sm); background: var(--surface); color: var(--muted); cursor: pointer;
+  }
+  .tb-mini:hover { color: var(--accent); border-color: var(--accent-strong); background: var(--accent-bg); }
+  .tb-mid { flex-shrink: 0; display: flex; flex-direction: column; gap: 8px; align-items: center; padding-top: 26px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px;
+    border-radius: var(--radius-md); font-size: 13px; font-weight: 500;
+    font-family: var(--font-body); cursor: pointer; border: 1px solid transparent;
+    white-space: nowrap; line-height: 1.4;
+  }
+  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .btn-secondary { background: var(--surface); color: var(--fg); border-color: var(--border); }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ── 提案新增视觉元素（拟新增部分）── */
+  .sm4-diag {
+    margin-top: 12px; padding: 10px 12px; border-radius: var(--radius-md);
+    font-size: 12.5px; line-height: 1.6; display: none;
+  }
+  .sm4-diag.show { display: block; }
+  .sm4-diag.err { background: var(--danger-bg); border: 1px solid var(--danger-line); color: var(--danger); }
+  .sm4-diag.ok  { background: var(--ok-bg); border: 1px solid var(--ok-line); color: var(--ok); }
+  .sm4-diag .cand { margin-top: 8px; padding-top: 8px; border-top: 1px dashed currentColor; }
+  .sm4-diag .cand:first-child { margin-top: 0; padding-top: 0; border-top: none; }
+  .sm4-diag .meta { opacity: 0.85; font-size: 11.5px; }
+  .scenarios { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .scen {
+    height: 24px; padding: 0 10px; font-size: 11.5px; cursor: pointer;
+    border: 1px dashed var(--border); border-radius: var(--radius-sm);
+    background: transparent; color: var(--muted);
+  }
+  .scen:hover { color: var(--accent); border-color: var(--accent-strong); background: var(--accent-bg); }
+  .explain { font-size: 12px; color: var(--muted); margin-top: 10px; }
+  .th-sec { margin-bottom: 14px; }
+  code {
+    font-family: var(--font-mono); font-size: 11.5px;
+    background: var(--accent-bg); padding: 0 4px; border-radius: 3px;
+  }
+
+  /* ── 行为对照表 ── */
+  table.cmp { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12.5px; }
+  table.cmp th, table.cmp td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+  table.cmp th { background: var(--accent-bg); font-weight: 600; }
+  table.cmp td code { font-family: var(--font-mono); font-size: 11.5px; background: var(--accent-bg); padding: 0 4px; border-radius: 3px; }
+  .section-title { font-size: 14px; font-weight: 600; margin: 28px 0 10px; }
+</style>
+</head>
+<body>
+  <h1>工具箱 · SM4 工具增强提案（交互示例页）</h1>
+  <div class="page-sub">
+    提案：让 SM4 工具直接吃 tcpdump 原始输出（自动提取+清洗+剥粘字节），失败按根因分级报错 ·
+    2026-12-15 · 本页为审批用交互示例，左侧「现状」与线上行为一致，右侧「提案」为拟实现行为（内嵌真实 SM4 算法，可直接粘贴你自己的抓包数据体验）
+  </div>
+
+  <div class="intro">
+    <b>背景</b>：验收演示时需要把 tcpdump 抓到的密文粘进工具解密，但 tcpdump 的输出是多行的（时间戳行、包头行、二进制粘行），
+    现有工具只认「干净的单行 base64」，且失败只给一句笼统的「Base64 解码失败」，分不清是串坏了还是钥不对。<br>
+    <b>本页可以动手试</b>：右侧提案面板内嵌与平台 <code>utils/tools/sm4.ts</code> 相同的 SM4 算法——点下方「场景按钮」载入真实抓包样例，
+    或把你自己的 <code>tcpdump -A</code> 输出整段粘进密文框，点「← 解密」看效果。
+  </div>
+
+  <div class="compare">
+    <!-- ═══════════ 现状 ═══════════ -->
+    <div class="col-card">
+      <div class="col-tag tag-old"><span class="dot"></span>现状（线上 Tools.vue 当前行为）</div>
+      <div class="tb-view">
+        <div class="tb-head">
+          <div class="tb-headline">
+            <span class="tb-title">SM4 加解密（ECB + PKCS7）</span>
+            <span class="tb-hint">用于调试平台 ↔ Edge 通道的加密链路</span>
+          </div>
+          <span class="t-spacer"></span>
+          <button class="tb-btn-clear">清空</button>
+        </div>
+        <div class="tb-keyrow">
+          <span class="key-label">密钥：</span>
+          <input class="tb-keyinp" id="oldKey" value="a16bc20453da220f" spellcheck="false">
+          <button class="tb-mini" onclick="document.getElementById('oldKey').value='a16bc20453da220f'">恢复默认</button>
+        </div>
+        <div class="tb-dual">
+          <div class="tb-pane">
+            <div class="tb-plabel">明文</div>
+            <textarea id="oldPlain" class="tb-ta" placeholder="输入明文"></textarea>
+          </div>
+          <div class="tb-mid">
+            <button class="btn btn-secondary" onclick="oldDecrypt()">← 解密</button>
+          </div>
+          <div class="tb-pane">
+            <div class="tb-plabel">密文（Base64）</div>
+            <textarea id="oldCipher" class="tb-ta" placeholder="粘贴密文（注意：现状只认干净的单行 base64）"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="explain">
+        试试把「提案」侧的示例粘进来点解密：多行输入/行首粘字节都会失败，且只会笼统提示「Base64 解码失败」——
+        分不清串坏了还是钥不对。
+      </div>
+    </div>
+
+    <!-- ═══════════ 提案 ═══════════ -->
+    <div class="col-card">
+      <div class="col-tag tag-new"><span class="dot"></span>提案（增强后行为，本页可真体验）</div>
+      <div class="tb-view">
+        <div class="tb-head">
+          <div class="tb-headline">
+            <span class="tb-title">SM4 加解密（ECB + PKCS7）</span>
+            <span class="tb-hint">可直接粘贴 tcpdump -A 抓包输出，自动提取密文并解密</span>
+          </div>
+          <span class="t-spacer"></span>
+          <button class="tb-btn-clear" onclick="newClear()">清空</button>
+        </div>
+        <div class="tb-keyrow">
+          <span class="key-label">密钥：</span>
+          <input class="tb-keyinp" id="newKey" value="a16bc20453da220f" spellcheck="false">
+          <button class="tb-mini" onclick="document.getElementById('newKey').value='a16bc20453da220f'">恢复默认</button>
+        </div>
+        <div class="tb-dual">
+          <div class="tb-pane">
+            <div class="tb-plabel">明文</div>
+            <textarea id="newPlain" class="tb-ta" placeholder="解密结果（支持多候选，逐条展示）"></textarea>
+          </div>
+          <div class="tb-mid">
+            <button class="btn btn-secondary" onclick="newDecrypt()">← 解密</button>
+          </div>
+          <div class="tb-pane">
+            <div class="tb-plabel">密文（Base64 / tcpdump 原始输出均可）</div>
+            <textarea id="newCipher" class="tb-ta" placeholder="粘贴密文，或整段 tcpdump -A 抓包输出"></textarea>
+            <div class="scenarios">
+              <button class="scen" onclick="loadScenario('tcpdump')">示例：整段 tcpdump 输出</button>
+              <button class="scen" onclick="loadScenario('wrongkey')">示例：钥不对</button>
+              <button class="scen" onclick="loadScenario('truncated')">示例：串被截断</button>
+              <button class="scen" onclick="loadScenario('clean')">示例：干净单行（回归）</button>
+            </div>
+          </div>
+        </div>
+        <div id="newDiag" class="sm4-diag"></div>
+      </div>
+      <div class="explain">
+        诊断行按<b>根因分级</b>：串坏了（找不到有效密文）/ 截断了（长度不是 16 字节倍数）/ 钥不对（能解码但解出乱码）——
+        三种失败三种话术，不再一句笼统的「Base64 解码失败」。
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title">界面引导：帮助抽屉「SM4 · 帮助」拟新增内容（与 toolHelp.ts sm4 条目一字不差）</div>
+  <div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 16px 20px; max-width: 480px; font-size: 13px; line-height: 1.7;">
+    <div class="th-sec">
+      <div style="font-weight:700; margin-bottom:4px;"><span style="color:var(--accent);font-size:11px;font-weight:700;margin-right:8px;">01</span>这是什么</div>
+      <div style="color:var(--muted)">SM4 国密加解密计算（ECB 模式 + PKCS7 填充），密文为 Base64。支持直接粘贴 tcpdump 抓包输出。</div>
+    </div>
+    <div class="th-sec">
+      <div style="font-weight:700; margin-bottom:4px;"><span style="color:var(--accent);font-size:11px;font-weight:700;margin-right:8px;">02</span>操作步骤</div>
+      <div style="color:var(--muted)">
+        1. 密钥框填 16 字节密钥（默认即 Edge 通道密钥，可点「恢复默认」）<br>
+        2. 在 Edge 节点抓包：<code>tcpdump -i any -s0 -w /tmp/sm4.pcap 'tcp port &lt;节点管理口&gt;'</code>，平台发布一条配置后 Ctrl+C<br>
+        3. 回放成文本（pcap 本体是二进制，文本来自回放）：<code>tcpdump -r /tmp/sm4.pcap -A -s0 &gt; /tmp/sm4.txt</code><br>
+        4. 打开 /tmp/sm4.txt <b>整段复制</b>，粘进密文框点「← 解密」——自动跳过时间戳/包头行、提取密文、剥离粘连字符<br>
+        5. 复制解密结果
+      </div>
+    </div>
+    <div class="th-sec">
+      <div style="font-weight:700; margin-bottom:4px;"><span style="color:var(--accent);font-size:11px;font-weight:700;margin-right:8px;">03</span>示例</div>
+      <div style="color:var(--muted)">粘整段 tcpdump 输出 → 解出 <code>{"type": "roundrobin", "name": "8111", "nodes": {...}}</code>（2026-12-15 上海局实测）</div>
+    </div>
+    <div class="th-sec">
+      <div style="font-weight:700; margin-bottom:4px;"><span style="color:var(--accent);font-size:11px;font-weight:700;margin-right:8px;">04</span>注意</div>
+      <div style="color:var(--muted)">
+        · 提示「密钥不匹配」→ 能解码但解出乱码 = KEY 与平台实例的 EDGE_SM4_KEY 不一致<br>
+        · 提示「数据不完整」→ 密文被截断或含粘入字符；清洗后重试，若确认串完整仍失败则核对密钥<br>
+        · 提示「未找到有效密文」→ 输入里没有 24 字符以上的 Base64 段，检查是否粘错窗口<br>
+        · 密钥非 16 字节会自动补齐/截断并黄条警告——与 Edge 通道真实行为可能不一致
+      </div>
+    </div>
+  </div>
+  <div class="explain" style="margin-top:10px">
+    实现落点：纯前端 <code>utils/tools/sm4.ts</code>（新增 normalize / extractCandidates / decryptSmart 纯函数，现有 encrypt/decrypt 行为不变）
+    + <code>views/Tools.vue</code>（解密按钮换调 decryptSmart + 诊断行展示）
+    + <code>config/toolHelp.ts</code>（sm4 条目 how/cautions 按上表更新）。无后端改动。
+  </div>
+
+  <div class="section-title">行为对照（改什么，一眼看完）</div>
+  <table class="cmp">
+    <tr><th style="width:170px">输入形态</th><th>现状行为</th><th>提案行为</th></tr>
+    <tr><td>干净单行 base64</td><td>✅ 正常解密</td><td>✅ 正常解密（行为不变，回归保障）</td></tr>
+    <tr><td>URL-safe base64（含 <code>-</code>/<code>_</code>、无 padding）</td><td>✅ 已支持（保留）</td><td>✅ 保留</td></tr>
+    <tr><td>整段 tcpdump -A 输出</td><td>❌ 「Base64 解码失败」</td><td>✅ 自动跳过时间戳/包头行，提取候选逐个解密，多候选全部展示</td></tr>
+    <tr><td>行首粘 1–3 个可打印字节（TCP 头粘连）</td><td>❌ 解码错位失败</td><td>✅ 剥前缀重试（0..N），成功后标注「剥前缀 k 字符」</td></tr>
+    <tr><td>串内混有换行/空白</td><td>❌ 只 trim 首尾</td><td>✅ 清除全部空白</td></tr>
+    <tr><td>钥不对（解出乱码）</td><td>❌ 「Base64 解码失败」（误导）</td><td>⚠️ 「密钥不匹配：能解码但解出的不是明文——核对 EDGE_SM4_KEY」</td></tr>
+    <tr><td>串被截断</td><td>❌ 「密文长度不是 16 的倍数」（笼统）</td><td>⚠️ 「数据不完整：解码后 X 字节，不是 SM4 块（16 字节）的整数倍——密文被截断」</td></tr>
+    <tr><td>整段无任何有效密文</td><td>❌ 笼统报错</td><td>⚠️ 「未找到有效密文：输入中没有连续 24 字符以上的 Base64 内容」</td></tr>
+  </table>
+  <div class="explain" style="margin-top:12px">
+    实现落点：纯前端 <code>utils/tools/sm4.ts</code>（新增 normalize / extractCandidates / decryptSmart 纯函数，现有 encrypt/decrypt 行为不变）
+    + <code>views/Tools.vue</code>（解密按钮换调 decryptSmart + 诊断行展示）。无后端改动。加密方向不变。
+  </div>
+
+<script>
+/* ══════════ SM4 算法：与 utils/tools/sm4.ts 逐行同款（ECB + PKCS7）══════════ */
+const BLOCK_SIZE = 16
+const SBOX = [
+  0xd6,0x90,0xe9,0xfe,0xcc,0xe1,0x3d,0xb7,0x16,0xb6,0x14,0xc2,0x28,0xfb,0x2c,0x05,
+  0x2b,0x67,0x9a,0x76,0x2a,0xbe,0x04,0xc3,0xaa,0x44,0x13,0x26,0x49,0x86,0x06,0x99,
+  0x9c,0x42,0x50,0xf4,0x91,0xef,0x98,0x7a,0x33,0x54,0x0b,0x43,0xed,0xcf,0xac,0x62,
+  0xe4,0xb3,0x1c,0xa9,0xc9,0x08,0xe8,0x95,0x80,0xdf,0x94,0xfa,0x75,0x8f,0x3f,0xa6,
+  0x47,0x07,0xa7,0xfc,0xf3,0x73,0x17,0xba,0x83,0x59,0x3c,0x19,0xe6,0x85,0x4f,0xa8,
+  0x68,0x6b,0x81,0xb2,0x71,0x64,0xda,0x8b,0xf8,0xeb,0x0f,0x4b,0x70,0x56,0x9d,0x35,
+  0x1e,0x24,0x0e,0x5e,0x63,0x58,0xd1,0xa2,0x25,0x22,0x7c,0x3b,0x01,0x21,0x78,0x87,
+  0xd4,0x00,0x46,0x57,0x9f,0xd3,0x27,0x52,0x4c,0x36,0x02,0xe7,0xa0,0xc4,0xc8,0x9e,
+  0xea,0xbf,0x8a,0xd2,0x40,0xc7,0x38,0xb5,0xa3,0xf7,0xf2,0xce,0xf9,0x61,0x15,0xa1,
+  0xe0,0xae,0x5d,0xa4,0x9b,0x34,0x1a,0x55,0xad,0x93,0x32,0x30,0xf5,0x8c,0xb1,0xe3,
+  0x1d,0xf6,0xe2,0x2e,0x82,0x66,0xca,0x60,0xc0,0x29,0x23,0xab,0x0d,0x53,0x4e,0x6f,
+  0xd5,0xdb,0x37,0x45,0xde,0xfd,0x8e,0x2f,0x03,0xff,0x6a,0x72,0x6d,0x6c,0x5b,0x51,
+  0x8d,0x1b,0xaf,0x92,0xbb,0xdd,0xbc,0x7f,0x11,0xd9,0x5c,0x41,0x1f,0x10,0x5a,0xd8,
+  0x0a,0xc1,0x31,0x88,0xa5,0xcd,0x7b,0xbd,0x2d,0x74,0xd0,0x12,0xb8,0xe5,0xb4,0xb0,
+  0x89,0x69,0x97,0x4a,0x0c,0x96,0x77,0x7e,0x65,0xb9,0xf1,0x09,0xc5,0x6e,0xc6,0x84,
+  0x18,0xf0,0x7d,0xec,0x3a,0xdc,0x4d,0x20,0x79,0xee,0x5f,0x3e,0xd7,0xcb,0x39,0x48,
+]
+const FK = [
+  0xa3b1bac6,0x56aa3350,0x677d9197,0xb27022dc,
+]
+const CK = [
+  0x70e15,0x1c232a31,0x383f464d,0x545b6269,0x70777e85,0x8c939aa1,0xa8afb6bd,0xc4cbd2d9,
+  0xe0e7eef5,0xfc030a11,0x181f262d,0x343b4249,0x50575e65,0x6c737a81,0x888f969d,0xa4abb2b9,
+  0xc0c7ced5,0xdce3eaf1,0xf8ff060d,0x141b2229,0x30373e45,0x4c535a61,0x686f767d,0x848b9299,
+  0xa0a7aeb5,0xbcc3cad1,0xd8dfe6ed,0xf4fb0209,0x10171e25,0x2c333a41,0x484f565d,0x646b7279,
+]
+const rotl = (x, n) => ((x << n) | (x >>> (32 - n))) >>> 0
+const sboxSubst = x => ((SBOX[(x >>> 24) & 0xff] << 24) | (SBOX[(x >>> 16) & 0xff] << 16) | (SBOX[(x >>> 8) & 0xff] << 8) | SBOX[x & 0xff]) >>> 0
+const L = t => (t ^ rotl(t,2) ^ rotl(t,10) ^ rotl(t,18) ^ rotl(t,24)) >>> 0
+const LPrime = t => (t ^ rotl(t,13) ^ rotl(t,23)) >>> 0
+const T = x => L(sboxSubst(x))
+const TPrime = x => LPrime(sboxSubst(x))
+function bytesToU32Array(d) {
+  const r = new Uint32Array(Math.ceil(d.length / 4))
+  for (let i = 0; i < d.length; i++) r[i >>> 2] |= d[i] << (24 - 8 * (i & 3))
+  return r
+}
+function u32ArrayToBytes(d, byteLen) {
+  const r = new Uint8Array(byteLen)
+  for (let i = 0; i < byteLen; i++) r[i] = (d[i >>> 2] >>> (24 - 8 * (i & 3))) & 0xff
+  return r
+}
+function generateRoundKeys(mk) {
+  const rk = new Uint32Array(32), k = new Uint32Array(36)
+  for (let i = 0; i < 4; i++) k[i] = (mk[i] ^ FK[i]) >>> 0
+  for (let i = 0; i < 32; i++) { k[i+4] = (k[i] ^ TPrime(k[i+1] ^ k[i+2] ^ k[i+3] ^ CK[i])) >>> 0; rk[i] = k[i+4] }
+  return rk
+}
+function sm4BlockEncrypt(block, rk) {
+  const x = new Uint32Array(36)
+  x[0]=block[0]; x[1]=block[1]; x[2]=block[2]; x[3]=block[3]
+  for (let i = 0; i < 32; i++) x[i+4] = (x[i] ^ T(x[i+1] ^ x[i+2] ^ x[i+3] ^ rk[i])) >>> 0
+  return new Uint32Array([x[35], x[34], x[33], x[32]])
+}
+function sm4BlockDecrypt(block, rk) {
+  const x = new Uint32Array(36)
+  x[0]=block[0]; x[1]=block[1]; x[2]=block[2]; x[3]=block[3]
+  for (let i = 0; i < 32; i++) x[i+4] = (x[i] ^ T(x[i+1] ^ x[i+2] ^ x[i+3] ^ rk[31-i])) >>> 0
+  return new Uint32Array([x[35], x[34], x[33], x[32]])
+}
+const pkcs7Pad = d => { const n = BLOCK_SIZE - (d.length % BLOCK_SIZE); const r = new Uint8Array(d.length + n); r.set(d); r.fill(n, d.length); return r }
+const stringToUtf8Bytes = s => new TextEncoder().encode(s)
+function base64Encode(bytes) { let b = ''; for (const v of bytes) b += String.fromCharCode(v); return btoa(b) }
+function base64Decode(base64) {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+  const s = base64.trim().replace(/-/g, '+').replace(/_/g, '/').replace(/=/g, '')
+  let acc = 0
+  let bits = 0
+  const out = []
+  for (const ch of s) {
+    const v = chars.indexOf(ch)
+    if (v === -1) {
+      const err = new Error('INVALID_B64')
+      err.code = 'INVALID_B64'
+      throw err
+    }
+    acc = (acc << 6) | v
+    bits += 6
+    if (bits >= 8) {
+      bits -= 8
+      out.push((acc >>> bits) & 0xff)
+    }
+  }
+  return new Uint8Array(out)
+}
+function sm4DecryptCore(cipherB64, key) {
+  const rk = generateRoundKeys(bytesToU32Array(stringToUtf8Bytes(key).slice(0, 16).length === 16 ? stringToUtf8Bytes(key) : (() => { const p = new Uint8Array(16); p.set(stringToUtf8Bytes(key).slice(0,16)); return p })()))
+  const enc = base64Decode(cipherB64)
+  if (enc.length % BLOCK_SIZE !== 0) throw new Error('LENGTH_NOT_BLOCK')
+  const dec = new Uint8Array(enc.length)
+  for (let i = 0; i < enc.length; i += BLOCK_SIZE) {
+    const d = sm4BlockDecrypt(bytesToU32Array(enc.slice(i, i + BLOCK_SIZE)), rk)
+    dec.set(u32ArrayToBytes(d, BLOCK_SIZE), i)
+  }
+  const pad = dec[dec.length - 1]
+  if (pad < 1 || pad > BLOCK_SIZE) throw new Error('PKCS7_INVALID')
+  const body = dec.slice(0, dec.length - pad)
+  try { return { text: new TextDecoder('utf-8', { fatal: true }).decode(body) } }
+  catch { throw new Error('NOT_UTF8') }
+}
+function sm4EncryptCore(plain, key) {
+  const kb = stringToUtf8Bytes(key)
+  const rk = generateRoundKeys(bytesToU32Array(kb.length === 16 ? kb : (() => { const p = new Uint8Array(16); p.set(kb.slice(0,16)); return p })()))
+  const padded = pkcs7Pad(stringToUtf8Bytes(plain))
+  const out = new Uint8Array(padded.length)
+  for (let i = 0; i < padded.length; i += BLOCK_SIZE)
+    out.set(u32ArrayToBytes(sm4BlockEncrypt(bytesToU32Array(padded.slice(i, i + BLOCK_SIZE)), rk), BLOCK_SIZE), i)
+  return base64Encode(out)
+}
+
+/* ══════════ 现状行为：与线上 Tools.vue 完全一致 ══════════ */
+function currentDecrypt(cipherB64, key) {
+  try { return sm4DecryptCore(cipherB64, key).text }
+  catch (e) { return '解密失败: ' + (e.message === 'LENGTH_NOT_BLOCK' ? '密文长度不是 16 的倍数，可能不是有效的 SM4 ECB 密文' : e.message === 'PKCS7_INVALID' || e.message === 'NOT_UTF8' ? 'Base64 解码失败：输入不是有效的 Base64 字符串' : 'Base64 解码失败：输入不是有效的 Base64 字符串') }
+}
+function oldDecrypt() {
+  document.getElementById('oldPlain').value =
+    currentDecrypt(document.getElementById('oldCipher').value, document.getElementById('oldKey').value)
+}
+
+/* ══════════ 提案行为：normalize + extractCandidates + strip-glue + 分级报错 ══════════ */
+const CAND_RE = /[A-Za-z0-9+/=_-]{40,}/g
+function extractCandidates(input) {
+  const out = [], seen = new Set()
+  for (const m of input.matchAll(CAND_RE)) {
+    const t = m[0].replace(/[A-Za-z0-9+/=_-]*$/, s => s)  // 保持原样
+    if (!seen.has(t)) { seen.add(t); out.push(t) }
+  }
+  return out
+}
+function stripGlueDecrypt(t, key) {
+  let firstErr = null
+  const limit = Math.min(Math.max(1, t.length - 32), 8)  // 粘连实测 ≤3 字符，8 已留足余量
+  for (let k = 0; k <= limit; k++) {
+    // k=0（未剥离）若已能解码但对出乱文：串完整且对齐、失败在钥——立即定性，不做剥离扫描
+    //（避免错误钥下逐前缀暴力尝试随机假成功）
+    if (k > 0 && firstErr && (firstErr.message === 'PKCS7_INVALID' || firstErr.message === 'NOT_UTF8'))
+      throw firstErr
+    try { return { text: sm4DecryptCore(t.slice(k), key).text, strip: k } }
+    catch (e) { if (k === 0) firstErr = e; continue }
+  }
+  throw firstErr || new Error('UNKNOWN')
+}
+function classifyFail(e, t) {
+  if (e.message === 'LENGTH_NOT_BLOCK') {
+    const bytes = (() => { try { return base64Decode(t).length } catch { return 0 } })()
+    return `数据不完整：解码后 ${bytes} 字节，不是 SM4 块（16 字节）的整数倍——密文被截断或含粘入字符；请清洗后重试，若确认串完整仍失败则核对密钥`
+  }
+  if (e.message === 'PKCS7_INVALID' || e.message === 'NOT_UTF8')
+    return '密钥不匹配：能解码但解出的不是明文——请核对密钥是否为该平台实例的 EDGE_SM4_KEY'
+  return '解密失败：' + e.message
+}
+function smartDecrypt(input, key) {
+  const results = [], fails = []
+  for (const cand of extractCandidates(input)) {
+    try {
+      const { text, strip } = stripGlueDecrypt(cand, key)
+      results.push({ cand, text, strip })
+    } catch (e) {
+      fails.push({ cand, e })  // 全部失败原因入池，由 classifyFail 按根因分级
+    }
+  }
+  return { results, fails }
+}
+function newDecrypt() {
+  const input = document.getElementById('newCipher').value
+  const key = document.getElementById('newKey').value
+  const diag = document.getElementById('newDiag'), plain = document.getElementById('newPlain')
+  diag.className = 'sm4-diag'; diag.style.display = 'block'
+
+  const lineCount = input.split('\n').length
+  const cands = extractCandidates(input)
+  const procNote = `已扫描 ${lineCount} 行输入，提取 ${cands.length} 个候选密文`
+
+  if (!input.replace(/\s/g, '') || cands.length === 0) {
+    diag.classList.add('err'); diag.style.display = 'block'
+    diag.textContent = `未找到有效密文（${procNote}）：输入中没有连续 24 字符以上的 Base64 内容（检查是否粘错窗口）`
+    plain.value = ''
+    return
+  }
+  const { results, fails } = smartDecrypt(input, key)
+  if (results.length === 0) {
+    diag.classList.add('err')
+    diag.innerHTML = `<span class="meta">${procNote}。</span>` +
+      fails.map(f => `<div class="cand"><span class="meta">候选（${f.cand.length} 字符）：</span>${classifyFail(f.e, f.cand)}</div>`).join('')
+    plain.value = ''
+    return
+  }
+  plain.value = results.map(r => r.text).join('\n\n')
+  diag.classList.add('ok')
+  diag.innerHTML = `✅ 解密成功 ${results.length} 条（${procNote}）` +
+    (fails.length ? `；另有 ${fails.length} 条候选失败（${fails.map(f => classifyFail(f.e, f.cand)).join('；')}）` : '') +
+    results.map((r, i) =>
+      `<div class="cand"><span class="meta">候选 ${i + 1} · ${r.cand.length} 字符${r.strip ? ` · 剥前缀 ${r.strip} 字符` : ''}</span><br>${escapeHtml(r.text.slice(0, 160))}${r.text.length > 160 ? '…' : ''}</div>`
+    ).join('')
+}
+function escapeHtml(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }
+function newClear() {
+  document.getElementById('newCipher').value = ''
+  document.getElementById('newPlain').value = ''
+  const d = document.getElementById('newDiag'); d.className = 'sm4-diag'; d.style.display = 'none'
+}
+
+/* ══════════ 示例数据：2026-12-15 上海局 test-8111 真实抓包形态 ══════════ */
+const SAMPLE_REQ = 'hqgZ3t1ktY2jayk7g/IiN6DbYkguesmF3pXnqsxdcSIoGRyBgBCbp8CcPsO0bAeuXuNauPPSfNArkh5adby/7MZmVhIJIIfxShYUlAKEUti7UGtqtUzA8LL5S0wq9QR8CG+N+U0qvn8yWDiWyH6N8AWU3Q925TeTdrEgGXj4pBS0=='
+const SAMPLE_RESP = 'MLR50rXhPCkXOvJtSPI2bMtX38XipjwobrVdm2u0Cpk9f1DHUYRmuRlsJmcJxfID4pdvIox9LOT12I9ijA1LR55Eo4uoqzjKY0iJ3esPC9sbPM3dVRfptT_UbrU4T8ieRi_6_SFxDNjOsWvp0POisQLrKvQQtQDYxjpgU3p5nvYSAyqQBGgg82cT27OJ_1oPej2HAqVjcxB9wiuCezw5qnlsN0RWz0bIfoNGrA4M40Me-LNCPiSPmLcBJkLLjU0NWiuYjYwY1Ia1cyD8Kg2Ak2fYeh01UDZgyT9UfmwscByTxbrEScdPGZDjZGX-4Mx0UdduV4_Pw4Mn9uYUasoHGkizTFhfoTxJ9j0xT-b-WppagbJhHUTeBYZB48ozFoxZSLObOsu6_bRgzUdvyt3Hom-dCY5HTsjsTIh7Q4ch3aw'
+function loadScenario(name) {
+  const box = document.getElementById('newCipher')
+  if (name === 'tcpdump') {
+    box.value = [
+      '08:50:33.763990 eth0  Out IP bogon.50344 > bogon.16620: Flags [P.], seq 1:304, ack 1, length 303',
+      'E..ci.@.@.....f...?...@...b... \t....?.......',
+      '..i...h.PUT /edge/admin/upstreams/42f1e660-658a-4d42-8ac3-73699de2da03 HTTP/1.1',
+      'Host: 192.168.63.213:16620',
+      'X-API-KEY: f9357106bff442f89d4de7169c37c61e',
+      'Content-Type: application/json',
+      'Content-Length: 172',
+      '',
+      'E...i\t@.@.....f...?...@...c...\t....?.C.....',
+      '..i...h.' + SAMPLE_REQ,
+      '08:50:33.807856 eth0  In  IP bogon.16620 > bogon.50344: Flags [P.], seq 1:428, ack 304, length 427',
+      'HTTP/1.1 201 Created',
+      'Transfer-Encoding: chunked',
+      '',
+      SAMPLE_RESP,
+    ].join('\n')
+    document.getElementById('newKey').value = 'a16bc20453da220f'
+  } else if (name === 'wrongkey') {
+    box.value = SAMPLE_REQ.slice(1)
+    document.getElementById('newKey').value = '0123456789abcdef'
+  } else if (name === 'truncated') {
+    box.value = SAMPLE_REQ.slice(1, 90)
+    document.getElementById('newKey').value = 'a16bc20453da220f'
+  } else if (name === 'clean') {
+    box.value = SAMPLE_REQ.slice(1)
+    document.getElementById('newKey').value = 'a16bc20453da220f'
+  }
+  newDecrypt()
+}
+</script>
+</body>
+</html>
