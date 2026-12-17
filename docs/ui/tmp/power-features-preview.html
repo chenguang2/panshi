@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>磐石 · 功能层三件示例（批次③ frontend-power-features）</title>
+<style>
+:root {
+  --bg: oklch(97% 0.005 250); --surface: oklch(100% 0 0);
+  --fg: oklch(20% 0.02 240); --muted: oklch(50% 0.018 240); --border: oklch(88% 0.008 240);
+  --accent: oklch(56% 0.16 210); --accent-bg: oklch(56% 0.16 210 / 10%);
+  --accent-line: color-mix(in oklch, var(--accent), transparent 70%);
+  --success: oklch(55% 0.15 145); --success-bg: oklch(55% 0.15 145 / 12%);
+  --warning: oklch(65% 0.15 85); --warning-bg: oklch(65% 0.15 85 / 12%);
+  --font-body: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'IBM Plex Mono', 'SF Mono', ui-monospace, Menlo, monospace;
+  --radius-sm: 4px; --radius-md: 6px;
+  --shadow-sm: 0 1px 2px oklch(0% 0 0 / 6%); --shadow-lg: 0 8px 24px oklch(0% 0 0 / 10%);
+}
+[data-theme='dark'] {
+  --bg: oklch(16% 0.01 250); --surface: oklch(21% 0.012 250);
+  --fg: oklch(88% 0.01 250); --muted: oklch(62% 0.015 250); --border: oklch(30% 0.01 250);
+  --accent: oklch(68% 0.14 210); --accent-bg: oklch(68% 0.14 210 / 12%);
+  --success: oklch(65% 0.14 145); --success-bg: oklch(65% 0.14 145 / 14%);
+  --warning: oklch(72% 0.14 85); --warning-bg: oklch(72% 0.14 85 / 14%);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { color-scheme: light; }
+[data-theme='dark'] { color-scheme: dark; }
+body { font-family: var(--font-body); color: var(--fg); background: var(--bg); line-height: 1.5; font-size: 12.5px; }
+.mono { font-family: var(--font-mono); }
+.theme-toggle { position: fixed; bottom: 20px; right: 20px; z-index: 60; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--fg); font-size: 11px; cursor: pointer; box-shadow: var(--shadow-sm); }
+.page-head { padding: 20px 24px 4px; display: flex; align-items: baseline; gap: 12px; }
+.page-head h1 { font-size: 17px; font-weight: 600; }
+.ph-lite { font-size: 11px; color: var(--muted); }
+.page-sub { padding: 2px 24px 14px; font-size: 11px; color: var(--muted); }
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; box-shadow: var(--shadow-sm); margin: 0 24px 12px; }
+.panel-head { padding: 13px 16px 4px; }
+.panel-head .t { font-size: 15px; font-weight: 600; }
+.panel-head .d { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.pbody { padding: 12px 16px 16px; }
+.demo-tag { font-family: var(--font-mono); font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); color: var(--fg); font-size: 12.5px; cursor: pointer; }
+.btn.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.btn-secondary { background: var(--surface); }
+.btn.btn-sm { padding: 3px 10px; font-size: 11px; }
+.link-btn { border: none; background: none; color: var(--accent); font-size: 12px; cursor: pointer; padding: 2px 4px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-family: var(--font-mono); }
+.chip.ok { color: var(--success); background: var(--success-bg); }
+.chip.warn { color: var(--warning); background: var(--warning-bg); }
+
+/* ① ⌘K 面板 */
+.kbd { display: inline-block; padding: 0 5px; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; font-family: var(--font-mono); font-size: 10px; color: var(--muted); background: var(--surface); }
+.gs-stage { position: relative; height: 420px; border-radius: 6px; background: color-mix(in oklch, var(--fg), transparent 92%); overflow: hidden; display: flex; justify-content: center; }
+.gs-mask { position: absolute; inset: 0; background: oklch(0% 0 0 / 35%); }
+.gs-panel { position: absolute; top: 44px; width: 560px; max-width: 92%; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow-lg); overflow: hidden; }
+.gs-input { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+.gs-input input { flex: 1; border: none; outline: none; background: none; color: var(--fg); font-size: 14px; font-family: var(--font-body); }
+.gs-input .kbd { flex-shrink: 0; }
+.gs-list { max-height: 300px; overflow: auto; padding: 6px; }
+.gs-sec { font-size: 11px; font-family: var(--font-mono); color: var(--muted); padding: 8px 10px 4px; display: flex; justify-content: space-between; }
+.gs-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 4px; cursor: pointer; font-size: 13px; }
+.gs-item.on { background: var(--accent-bg); color: var(--accent); }
+.gs-item .ic { width: 16px; text-align: center; color: var(--muted); flex-shrink: 0; }
+.gs-item.on .ic { color: var(--accent); }
+.gs-item .sub { font-size: 11px; color: var(--muted); margin-left: auto; }
+.gs-footer { padding: 9px 14px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted); display: flex; gap: 12px; }
+
+/* ② 待发布聚合页 */
+.pc-toolbar { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.pc-toolbar .cnt { font-size: 11px; color: var(--muted); margin-left: auto; }
+.band { border: 1px solid var(--border); border-radius: 6px; margin-bottom: 10px; overflow: hidden; }
+.band-head { display: flex; align-items: center; gap: 10px; padding: 9px 14px; background: color-mix(in oklch, var(--muted), transparent 96%); cursor: pointer; }
+.band-head .cc { width: 4px; height: 16px; border-radius: 2px; background: var(--accent); }
+.band-head .name { font-size: 13px; font-weight: 600; }
+.band-head .meta { font-size: 11px; color: var(--muted); }
+.band-head .right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.band-body { border-top: 1px dashed var(--border); }
+.dom-group { padding: 8px 14px; border-bottom: 1px dashed var(--border); display: flex; align-items: center; gap: 10px; }
+.dom-group:last-child { border-bottom: none; }
+.dom-chip { font-family: var(--font-mono); font-size: 11px; color: var(--accent); background: var(--accent-bg); border-radius: 999px; padding: 1px 9px; flex-shrink: 0; }
+.dom-row { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.dom-row .nm { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dom-row .ver { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+.dom-row .act { margin-left: auto; display: flex; gap: 6px; flex-shrink: 0; }
+.op-pub { display: inline-flex; padding: 0 10px; height: 24px; align-items: center; border-radius: var(--radius-sm); border: 1px solid color-mix(in oklch, var(--accent), transparent 70%); background: var(--accent-bg); color: var(--accent); font-size: 12px; font-weight: 500; cursor: pointer; }
+.dom-fail { color: var(--warning); font-size: 12px; }
+.band-all-ok { padding: 8px 14px; font-size: 12px; color: var(--success); display: flex; gap: 8px; align-items: center; }
+
+/* ③ 表单 TOC */
+.form-stage { display: flex; gap: 14px; }
+.form-shell { flex: 1; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; height: 380px; }
+.form-head { padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 14px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+.form-body { flex: 1; overflow: auto; padding: 4px 14px 14px; display: flex; gap: 16px; }
+.form-fields { flex: 1; min-width: 0; }
+.f-sec { padding: 12px 0 4px; }
+.f-sec h4 { font-size: 12px; font-family: var(--font-mono); color: var(--muted); font-weight: 500; border-bottom: 1px dashed var(--border); padding-bottom: 4px; margin-bottom: 8px; }
+.f-row { display: grid; grid-template-columns: 110px 1fr; gap: 8px; align-items: center; margin-bottom: 8px; }
+.f-row label { font-size: 11px; color: var(--muted); }
+.f-row .fi { height: 26px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); }
+.form-toc { width: 132px; flex-shrink: 0; border-left: 1px solid var(--border); padding: 10px 0 10px 10px; }
+.form-toc .toc-t { font-size: 11px; font-family: var(--font-mono); color: var(--muted); margin-bottom: 6px; }
+.toc-item { display: block; width: 100%; text-align: left; border: none; background: none; border-left: 2px solid transparent; padding: 4px 8px; font-size: 11.5px; color: var(--muted); cursor: pointer; }
+.toc-item.on { color: var(--accent); border-left-color: var(--accent); background: var(--accent-bg); border-radius: 0 4px 4px 0; }
+
+.note { margin: 4px 24px 24px; padding: 10px 14px; border: 1px dashed var(--accent-line); border-radius: 4px; font-size: 11px; color: var(--muted); line-height: 1.7; }
+.note b { color: var(--accent); }
+table.wire { width: 100%; border-collapse: collapse; font-size: 12px; }
+table.wire th { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--border); font-size: 11px; color: var(--muted); }
+table.wire td { padding: 6px 10px 6px 0; border-bottom: 1px dashed var(--border); }
+</style>
+</head>
+<body>
+<button class="theme-toggle" onclick="const h=document.documentElement;h.dataset.theme=h.dataset.theme==='dark'?'':'dark';this.textContent=h.dataset.theme==='dark'?'☀ 亮色':'🌙 暗色'">🌙 暗色</button>
+
+<div class="page-head"><h1>功能层三件 · 实物对照</h1><span class="ph-lite">批次③ frontend-power-features · ⌘K 动作层 / 待发布聚合页 / 长表单 TOC</span></div>
+<div class="page-sub">三节均可交互：① 输入过滤 + ↑↓/Enter ② 带折叠 ③ TOC 随滚动高亮；右下角切亮/暗</div>
+
+<div class="panel">
+  <div class="panel-head"><span class="t">一 · ⌘K 命令面板 · 动作层升级（G4）</span><div class="d">既有导航面板（GlobalSearch，Ctrl+K 已上线）升级双段：页面段行为不变 + 新动作段；下方为可交互实物（直接输入试试）</div></div>
+  <div class="pbody">
+    <div class="gs-stage">
+      <div class="gs-mask"></div>
+      <div class="gs-panel">
+        <div class="gs-input">
+          <span style="color:var(--muted)">🔍</span>
+          <input id="gs-q" placeholder="搜索页面或动作…（试输入：暗色 / prod / 待发布）" autocomplete="off">
+          <span class="kbd">Esc</span>
+        </div>
+        <div class="gs-list" id="gs-list"></div>
+        <div class="gs-footer"><span>↑↓ 选择</span><span>Enter 执行</span><span><span class="kbd">Ctrl</span>+<span class="kbd">K</span> 呼出/关闭</span></div>
+      </div>
+    </div>
+    <div class="demo-tag" style="margin-top:10px">动作 = 集中注册表（utils/commandRegistry.ts，单点禁散注册）：暗色切换（接批次① data-theme 桥）/ 待发布聚合页 / 跳集群子页（集群名动态生成，数据源 clusters store）</div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><span class="t">二 · 待发布聚合页（G5）· 全景</span><div class="d">/pending-changes（复用 clusters 权限键）；集群分带 × 资源域行；pending = updated_at &gt; published_at（与各页 chips 同口径）；纯前端聚合，逐带懒加载（并发上限 4）</div></div>
+  <div class="pbody">
+    <div class="pc-toolbar">
+      <span class="chip warn">待发布 5</span><span class="chip ok">已全部发布 1</span>
+      <button class="btn btn-sm btn-secondary">↻ 刷新</button>
+      <span class="cnt">逐带懒加载 · 失败域隔离重试</span>
+    </div>
+    <div class="band" id="band1">
+      <div class="band-head" onclick="toggleBand(1)">
+        <span class="cc"></span><span class="name">prod-bj</span><span class="meta">生产集群 · 4 域待发布</span>
+        <span class="right"><span class="chip warn">5 条待发布</span><span id="chev1" style="color:var(--muted);font-size:11px">▾</span></span>
+      </div>
+      <div class="band-body" id="band1-body">
+        <div class="dom-group"><span class="dom-chip">路由</span>
+          <div class="dom-row"><span class="nm">/api/v1/orders</span><span class="ver">v4 → v5 · 12-08 14:02</span>
+            <div class="act"><button class="link-btn">差异</button><button class="op-pub">发布</button></div></div>
+        </div>
+        <div class="dom-group"><span class="dom-chip">路由</span>
+          <div class="dom-row"><span class="nm">/ws/echo（WebSocket）</span><span class="ver">v2 → v3 · 12-08 11:47</span>
+            <div class="act"><button class="link-btn">差异</button><button class="op-pub">发布</button></div></div>
+        </div>
+        <div class="dom-group"><span class="dom-chip">上游</span>
+          <div class="dom-row"><span class="nm">jboss-pool（2 目标）</span><span class="ver">v7 → v8 · 12-08 09:15</span>
+            <div class="act"><button class="link-btn">差异</button><button class="op-pub">发布</button></div></div>
+        </div>
+        <div class="dom-group"><span class="dom-chip">插件组</span>
+          <div class="dom-row"><span class="nm">limit-req-global</span><span class="ver">v1 → v2 · 12-07 18:30</span>
+            <div class="act"><button class="link-btn">差异</button><button class="op-pub">发布</button></div></div>
+        </div>
+        <div class="dom-group"><span class="dom-chip">静态资源</span>
+          <div class="dom-row"><span class="nm">web-dist.zip（12.4 MB）</span><span class="dom-fail">加载失败 · 上游超时</span>
+            <div class="act"><button class="btn btn-sm">重试</button></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="band">
+      <div class="band-head" onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none'">
+        <span class="cc" style="background:var(--success)"></span><span class="name">edge-test</span><span class="meta">测试集群</span>
+        <span class="right"><span class="chip ok">已全部发布</span></span>
+      </div>
+      <div class="band-all-ok" style="display:none">✓ 与 Edge 线上配置一致，无待发布内容</div>
+    </div>
+    <div class="demo-tag">平台级空态 = EmptyState（G9 复用）：「全平台没有待发布内容」+ 说明 + 刷新 CTA；版本箭头 v4 → v5 的数据可得性在实施时按 ps_config_version 快照核对，示例保留形态</div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><span class="t">三 · 长表单 TOC（G13）· scroll-spy 实物</span><div class="d">右侧 sticky 锚点随滚动高亮（滚动下方表单体实测）；阈值 = 分组数 ≥6 或表体 ≥2 屏（两组件均超阈）</div></div>
+  <div class="pbody">
+    <div class="form-stage">
+      <div class="form-shell">
+        <div class="form-head"><span>编辑路由 · api-gw</span><span class="chip warn">3 处待保存</span></div>
+        <div class="form-body" id="form-body">
+          <div class="form-fields">
+            <div class="f-sec" id="sec-0"><h4>① 基础信息</h4>
+              <div class="f-row"><label>名称</label><div class="fi"></div></div>
+              <div class="f-row"><label>所属集群</label><div class="fi"></div></div>
+              <div class="f-row"><label>描述</label><div class="fi"></div></div>
+            </div>
+            <div class="f-sec" id="sec-1"><h4>② 请求匹配</h4>
+              <div class="f-row"><label>URI</label><div class="fi"></div></div>
+              <div class="f-row"><label>方法</label><div class="fi"></div></div>
+              <div class="f-row"><label>Host</label><div class="fi"></div></div>
+            </div>
+            <div class="f-sec" id="sec-2"><h4>③ 转发目标</h4>
+              <div class="f-row"><label>上游</label><div class="fi"></div></div>
+              <div class="f-row"><label>超时</label><div class="fi"></div></div>
+              <div class="f-row"><label>重试</label><div class="fi"></div></div>
+            </div>
+            <div class="f-sec" id="sec-3"><h4>④ 插件配置</h4>
+              <div class="f-row"><label>限流</label><div class="fi"></div></div>
+              <div class="f-row"><label>日志</label><div class="fi"></div></div>
+            </div>
+            <div class="f-sec" id="sec-4"><h4>⑤ 高级匹配</h4>
+              <div class="f-row"><label>Vars 条件</label><div class="fi"></div></div>
+              <div class="f-row"><label>优先级</label><div class="fi"></div></div>
+            </div>
+            <div class="f-sec" id="sec-5"><h4>⑥ 注释与标签</h4>
+              <div class="f-row"><label>标签</label><div class="fi"></div></div>
+              <div class="f-row"><label>备注</label><div class="fi" style="height:52px"></div></div>
+            </div>
+          </div>
+          <nav class="form-toc">
+            <div class="toc-t">表单目录</div>
+            <div id="toc-items">
+              <button class="toc-item on" data-sec="sec-0">① 基础信息</button>
+              <button class="toc-item" data-sec="sec-1">② 请求匹配</button>
+              <button class="toc-item" data-sec="sec-2">③ 转发目标</button>
+              <button class="toc-item" data-sec="sec-3">④ 插件配置</button>
+              <button class="toc-item" data-sec="sec-4">⑤ 高级匹配</button>
+              <button class="toc-item" data-sec="sec-5">⑥ 注释与标签</button>
+            </div>
+          </nav>
+        </div>
+      </div>
+    </div>
+    <div class="demo-tag">接线 = RouteFormModal + PluginEditorDrawer（表单模式）；锚点 id 前缀 form-sec-（不与既有 DOM 冲突）；校验错误定位滚动时 TOC 高亮让位 800ms（不与既有校验滚动打架）</div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><span class="t">四 · 接线清单与守卫面</span></div>
+  <div class="pbody">
+    <table class="wire">
+      <thead><tr><th>件</th><th>落点</th><th>守卫</th><th>裁决点</th></tr></thead>
+      <tbody>
+        <tr><td>⌘K 动作层</td><td>utils/commandRegistry.ts（单点）+ GlobalSearch 双段</td><td>commandRegistry.source.test</td><td>页面段在前、动作段在后（既有行为优先）</td></tr>
+        <tr><td>待发布聚合页</td><td>/pending-changes + 侧栏核心功能组（统一管理之后）</td><td>pendingChanges.source.test + 页面测试</td><td>复用 clusters 权限键，不新增键</td></tr>
+        <tr><td>长表单 TOC</td><td>components/FormToc.vue → RouteFormModal + PluginEditorDrawer</td><td>formToc.source.test</td><td>阈值 ≥6 分组或 ≥2 屏</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="note">
+  <b>阅读指引</b>：① 第一节输入框直接过滤（试「暗色」「prod」）；② 第二节点带头折叠/展开，末行是失败隔离形态；③ 第三节滚动表单体看右侧高亮跟随；④ 右下角切暗色验证三件全部 token 跟随。<b>裁决点</b>：⌘K 段序（页面在前）/ 聚合页侧栏位置（核心功能·统一管理之后）/ TOC 阈值（≥6 分组）。设计页为静态注入示例；实施验收在 12345 真机三件走查 + 亮暗截图。
+</div>
+
+<script>
+// ── ① ⌘K 面板交互 ──
+const ENTRIES = [
+  { sec: '页面', ic: '▦', title: '概览', sub: '/' },
+  { sec: '页面', ic: '▦', title: '集群管理', sub: '/clusters' },
+  { sec: '页面', ic: '▦', title: '路由管理', sub: '/routes' },
+  { sec: '页面', ic: '▦', title: '节点管理', sub: '/nodes' },
+  { sec: '页面', ic: '▦', title: '统一管理', sub: '/central-management' },
+  { sec: '动作', ic: '⏏', title: '切换暗色 / 亮色主题', sub: 'data-theme' },
+  { sec: '动作', ic: '⏏', title: '打开待发布聚合页', sub: '/pending-changes' },
+  { sec: '动作', ic: '⏏', title: '跳到集群 prod-bj · 路由管理', sub: '深链' },
+  { sec: '动作', ic: '⏏', title: '跳到集群 prod-bj · 节点管理', sub: '深链' },
+  { sec: '动作', ic: '⏏', title: '跳到集群 edge-test · 上游管理', sub: '深链' },
+]
+function renderGS(q) {
+  const list = document.getElementById('gs-list')
+  const f = ENTRIES.filter((e) => !q || (e.title + e.sub + e.sec).toLowerCase().includes(q.toLowerCase()))
+  const secs = [...new Set(f.map((e) => e.sec))]
+  list.innerHTML = f.length === 0
+    ? '<div style="padding:24px;text-align:center;color:var(--muted);font-size:12px">无匹配结果</div>'
+    : secs.map((sec) => `<div class="gs-sec"><span>${sec}</span><span>${f.filter((e) => e.sec === sec).length} 项</span></div>` +
+        f.filter((e) => e.sec === sec).map((e) => `<div class="gs-item"><span class="ic">${e.ic}</span>${e.title}<span class="sub mono">${e.sub}</span></div>`).join('')).join('')
+}
+document.getElementById('gs-q').addEventListener('input', (e) => renderGS(e.target.value))
+renderGS('')
+
+// ── ② 带折叠 ──
+function toggleBand(i) {
+  const body = document.getElementById('band' + i + '-body')
+  const chev = document.getElementById('chev' + i)
+  const show = body.style.display === 'none'
+  body.style.display = show ? 'block' : 'none'
+  chev.textContent = show ? '▾' : '▸'
+}
+
+// ── ③ TOC scroll-spy ──
+const body = document.getElementById('form-body')
+const items = [...document.querySelectorAll('.toc-item')]
+body.addEventListener('scroll', () => {
+  const top = body.scrollTop
+  let cur = 0
+  items.forEach((it, i) => {
+    const sec = document.getElementById(it.dataset.sec)
+    if (sec.offsetTop - body.offsetTop - 20 <= top) cur = i
+  })
+  items.forEach((it, i) => it.classList.toggle('on', i === cur))
+})
+items.forEach((it) => it.addEventListener('click', () => {
+  const sec = document.getElementById(it.dataset.sec)
+  body.scrollTo({ top: sec.offsetTop - body.offsetTop - 8, behavior: 'smooth' })
+}))
+</script>
+</body>
+</html>

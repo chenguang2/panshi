@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>磐石 · token 地基层示例（批次① frontend-token-foundation）</title>
+<style>
+:root {
+  --bg: oklch(97% 0.005 250); --surface: oklch(100% 0 0);
+  --fg: oklch(20% 0.02 240); --muted: oklch(50% 0.018 240); --border: oklch(88% 0.008 240);
+  --accent: oklch(56% 0.16 210); --accent-bg: oklch(56% 0.16 210 / 10%);
+  --accent-line: color-mix(in oklch, var(--accent), transparent 70%);
+  --warning: oklch(65% 0.15 85); --warning-bg: oklch(65% 0.15 85 / 12%);
+  --sidebar-bg: oklch(18% 0.015 250); --sidebar-fg: oklch(80% 0.01 250); --sidebar-active: oklch(56% 0.16 210);
+  --font-body: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'IBM Plex Mono', 'SF Mono', ui-monospace, Menlo, monospace;
+  --radius-sm: 4px; --radius-md: 6px;
+  --shadow-sm: 0 1px 2px oklch(0% 0 0 / 6%);
+  --sidebar-w: 240px;
+}
+[data-theme='dark'] {
+  --bg: oklch(16% 0.01 250); --surface: oklch(21% 0.012 250);
+  --fg: oklch(88% 0.01 250); --muted: oklch(62% 0.015 250); --border: oklch(30% 0.01 250);
+  --accent: oklch(68% 0.14 210); --accent-bg: oklch(68% 0.14 210 / 12%);
+  --warning: oklch(72% 0.14 85); --warning-bg: oklch(72% 0.14 85 / 14%);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { color-scheme: light; }
+[data-theme='dark'] { color-scheme: dark; }
+body { font-family: var(--font-body); color: var(--fg); background: var(--bg); line-height: 1.5; }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.shell { display: flex; min-height: 100vh; }
+.side { width: var(--sidebar-w); background: var(--sidebar-bg); color: var(--sidebar-fg); padding: 16px 12px; flex-shrink: 0; }
+.side .logo { font-size: 15px; font-weight: 600; color: #fff; padding: 4px 10px 18px; }
+.side .sec { font-size: 11px; opacity: .55; padding: 14px 10px 6px; }
+.side a { display: flex; gap: 8px; padding: 7px 10px; border-radius: 4px; color: inherit; text-decoration: none; font-size: 12.5px; }
+.side a.on { background: color-mix(in oklch, var(--sidebar-active), transparent 82%); color: #fff; }
+.main { flex: 1; min-width: 0; }
+.theme-toggle { position: fixed; bottom: 20px; right: 20px; z-index: 10; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--fg); font-size: 11px; cursor: pointer; box-shadow: var(--shadow-sm); }
+.page-head { display: flex; align-items: baseline; gap: 12px; padding: 20px 24px 4px; }
+.page-head h1 { font-size: 17px; font-weight: 600; }
+.ph-lite { font-size: 11px; color: var(--muted); }
+.page-sub { padding: 2px 24px 14px; font-size: 11px; color: var(--muted); }
+
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; box-shadow: var(--shadow-sm); margin: 0 24px 12px; }
+.panel-head { padding: 13px 16px 4px; }
+.panel-head .t { font-size: 15px; font-weight: 600; }
+.panel-head .d { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.pbody { padding: 10px 16px 16px; }
+
+/* 音阶标本 */
+.spec-row { display: flex; align-items: baseline; gap: 14px; padding: 9px 0; border-bottom: 1px dashed var(--border); }
+.spec-row:last-child { border-bottom: none; }
+.spec-tag { flex-shrink: 0; width: 190px; font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+.spec-sample-head { font-size: 17px; font-weight: 600; }
+.spec-sample-title { font-size: 15px; font-weight: 600; }
+.spec-sample-table { font-size: 13px; }
+.spec-sample-body { font-size: 12.5px; }
+.spec-sample-label { font-size: 11px; font-family: var(--font-mono); color: var(--muted); }
+
+/* 归并对照（两栏） */
+.merge { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+.merge > div { padding: 10px 14px; }
+.merge .old { border-right: 1px dashed var(--border); }
+.merge h4 { font-size: 11px; font-family: var(--font-mono); color: var(--muted); font-weight: 500; margin-bottom: 8px; }
+.merge .new h4 { color: var(--accent); }
+.m9 { font-size: 9px; color: var(--muted); } .m9n { font-size: 11px; color: var(--muted); }
+.m115 { font-size: 11.5px; } .m115n { font-size: 11px; }
+.m12 { font-size: 12px; } .m12n { font-size: 12.5px; }
+
+/* 数字三件套对照 */
+.numcmp { display: grid; grid-template-columns: 1fr 1fr; }
+.numcmp > div { padding: 10px 14px; }
+.numcmp .old { border-right: 1px dashed var(--border); }
+.numcmp h4 { font-size: 11px; font-family: var(--font-mono); color: var(--muted); font-weight: 500; margin-bottom: 8px; }
+.numcmp .new h4 { color: var(--accent); }
+table.cmp { width: 100%; border-collapse: collapse; }
+table.cmp td { padding: 5px 0; border-bottom: 1px dashed var(--border); }
+table.cmp tr:last-child td { border-bottom: none; }
+td.r { text-align: right; }
+.tnum { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* 色板 */
+.swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.sw { border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+.sw .c { height: 34px; }
+.sw .l { padding: 4px 6px; font-size: 11px; font-family: var(--font-mono); color: var(--muted); }
+
+/* token 清单表 */
+table.tk { width: 100%; border-collapse: collapse; }
+table.tk th { text-align: left; font-size: 11px; font-weight: 600; color: var(--muted); padding: 6px 10px 6px 0; border-bottom: 1px solid var(--border); }
+table.tk td { padding: 6px 10px 6px 0; border-bottom: 1px dashed var(--border); font-size: 12.5px; }
+td.mono { font-family: var(--font-mono); font-size: 11px; color: var(--accent); }
+.note { margin: 4px 24px 24px; padding: 10px 14px; border: 1px dashed var(--accent-line); border-radius: 4px; font-size: 11px; color: var(--muted); line-height: 1.7; }
+.note b { color: var(--accent); }
+</style>
+</head>
+<body>
+<button class="theme-toggle" onclick="const h=document.documentElement;h.dataset.theme=h.dataset.theme==='dark'?'':'dark';this.textContent=h.dataset.theme==='dark'?'☀ 亮色':'🌙 暗色'">🌙 暗色</button>
+<div class="shell">
+  <nav class="side">
+    <div class="logo">磐石 Gateway</div>
+    <div class="sec">批次① 交付物</div>
+    <a class="on">排版音阶</a>
+    <a>归并对照</a>
+    <a>数字三件套</a>
+    <a>暗色值集</a>
+    <a>token 清单</a>
+  </nav>
+  <main class="main">
+    <div class="page-head"><h1>token 地基层 · 实物对照</h1><span class="ph-lite">批次① frontend-token-foundation · 值全部为已批准的精确值</span></div>
+    <div class="page-sub">本页所有字号/色值/token 均为提案 §2 批准值（可直接落 theme.css）；右下角切换亮/暗验证暗色值集（D-1 成果）</div>
+
+    <div class="panel">
+      <div class="panel-head"><span class="t">一 · 排版音阶五档（实物）</span><div class="d">15 个离散值 → 5 档；中文正文触底 12.5px（现状 11px 说明行偏小是可读性净损失）</div></div>
+      <div class="pbody">
+        <div class="spec-row"><span class="spec-tag">--fs-head · 17px · 页头</span><span class="spec-sample-head">集群管理</span></div>
+        <div class="spec-row"><span class="spec-tag">--fs-title · 15px · 卡片标题/强调</span><span class="spec-sample-title">prod-bj 生产集群</span></div>
+        <div class="spec-row"><span class="spec-tag">--fs-table · 13px · 表格/工具条</span><span class="spec-sample-table">路由列表共 1,596 条记录，按更新时间排序</span></div>
+        <div class="spec-row"><span class="spec-tag">--fs-body · 12.5px · 正文/卡片行</span><span class="spec-sample-body">上游 jboss-pool 已发布至 Edge 节点，3 个节点全部生效，最近发布于 12-08 14:02。</span></div>
+        <div class="spec-row"><span class="spec-tag">--fs-label · 11px · mono 标签/徽标</span><span class="spec-sample-label">REGION: aoh · V12 → V13 · 99.98%</span></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><span class="t">二 · 归并对照（现状 → 新音阶）</span><div class="d">左=现状渲染，右=新音阶渲染；消灭 9/10/10.5/11.5/12/14/16px 等半像素与离散值</div></div>
+      <div class="merge">
+        <div class="old">
+          <h4>现状（9px 说明行）</h4>
+          <div class="m9">数据每 15 分钟自动采集一次，异常节点自动标记并进入重试队列。</div>
+          <h4 style="margin-top:10px">现状（11.5px 徽标）</h4>
+          <div><span class="m115" style="color:var(--accent)">v12 → v13</span></div>
+          <h4 style="margin-top:10px">现状（12px 正文）</h4>
+          <div class="m12">发布流程：保存仅写库，发布才推送 Edge 并生成版本快照。</div>
+        </div>
+        <div class="new">
+          <h4>新音阶（9px → 11px，可读性净提升）</h4>
+          <div class="m9n">数据每 15 分钟自动采集一次，异常节点自动标记并进入重试队列。</div>
+          <h4 style="margin-top:10px">新音阶（11.5px → 11px，mono 徽标）</h4>
+          <div><span class="m115n num" style="color:var(--accent)">v12 → v13</span></div>
+          <h4 style="margin-top:10px">新音阶（12px → 12.5px 正文）</h4>
+          <div class="m12n">发布流程：保存仅写库，发布才推送 Edge 并生成版本快照。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><span class="t">三 · 数字三件套（G6）：mono + tabular-nums + 右对齐</span><div class="d">左=现状（正文体数字列，位宽不齐），右=新形态（.tnum，跨行小数点对齐）</div></div>
+      <div class="numcmp">
+        <div class="old">
+          <h4>现状（无 tabular）</h4>
+          <table class="cmp"><tbody>
+            <tr><td>QPS</td><td class="r">3,204</td></tr>
+            <tr><td>QPS</td><td class="r">791</td></tr>
+            <tr><td>延迟</td><td class="r">4.6 ms</td></tr>
+            <tr><td>延迟</td><td class="r">3.85 ms</td></tr>
+            <tr><td>占比</td><td class="r">99.98%</td></tr>
+          </tbody></table>
+        </div>
+        <div class="new">
+          <h4>新形态（.tnum 工具类）</h4>
+          <table class="cmp"><tbody>
+            <tr><td>QPS</td><td class="r tnum">3,204</td></tr>
+            <tr><td>QPS</td><td class="r tnum">791</td></tr>
+            <tr><td>延迟</td><td class="r tnum">4.60 ms</td></tr>
+            <tr><td>延迟</td><td class="r tnum">3.85 ms</td></tr>
+            <tr><td>占比</td><td class="r tnum">99.98%</td></tr>
+          </tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><span class="t">四 · 暗色值集（右下角切换实测）</span><div class="d">亮色=产品现值（31 页 parity 验收资产，不动）；暗色=新增 [data-theme='dark']；派生档 color-mix 自动跟随</div></div>
+      <div class="pbody">
+        <div class="swatches">
+          <div class="sw"><div class="c" style="background:var(--bg);border-bottom:1px solid var(--border)"></div><div class="l">--bg</div></div>
+          <div class="sw"><div class="c" style="background:var(--surface)"></div><div class="l">--surface</div></div>
+          <div class="sw"><div class="c" style="background:var(--fg)"></div><div class="l">--fg</div></div>
+          <div class="sw"><div class="c" style="background:var(--muted)"></div><div class="l">--muted</div></div>
+          <div class="sw"><div class="c" style="background:var(--border)"></div><div class="l">--border</div></div>
+          <div class="sw"><div class="c" style="background:var(--accent)"></div><div class="l">--accent</div></div>
+        </div>
+        <div style="margin-top:12px;padding:10px 12px;border:1px solid var(--border);border-radius:6px;background:var(--surface)">
+          <span style="font-size:15px;font-weight:600">卡片标本</span>
+          <div style="font-size:12.5px;margin-top:2px">暗色下正文 12.5px 用 <span style="color:var(--muted)">--muted 62% 明度</span>（暗底提亮），语义色整体 +10 明度点保对比（success 65% / warning 72% / danger 65%）。</div>
+          <div style="margin-top:8px;display:flex;gap:8px">
+            <span style="font-size:11px;font-family:var(--font-mono);padding:1px 8px;border-radius:999px;color:oklch(65% 0.14 145);background:oklch(65% 0.14 145 / 14%)">已发布</span>
+            <span style="font-size:11px;font-family:var(--font-mono);padding:1px 8px;border-radius:999px;color:var(--warning);background:var(--warning-bg)">1 待发布</span>
+            <span style="font-size:11px;font-family:var(--font-mono);padding:1px 8px;border-radius:999px;color:oklch(65% 0.16 28);background:oklch(65% 0.16 28 / 12%)">1 节点超时</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><span class="t">五 · 新增 token 清单（精确值）</span></div>
+      <div class="pbody">
+        <table class="tk">
+          <thead><tr><th>token</th><th>值</th><th>用途</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">--fs-label / body / table / title / head</td><td class="num">11 / 12.5 / 13 / 15 / 17 px</td><td>排版音阶五档</td></tr>
+            <tr><td class="mono">--z-modal / antd-float / antd-popup / toast</td><td class="num">1000 / 2000 / 2100 / 3000</td><td>浮层层级四档（#94 语义不变，仅 token 化）</td></tr>
+            <tr><td class="mono">--dur-fast / base / slow</td><td class="num">150 / 200 / 300 ms</td><td>动效分级（Geist 口径）</td></tr>
+            <tr><td class="mono">--ease</td><td class="num">cubic-bezier(0.175, 0.885, 0.32, 1.1)</td><td>统一缓动</td></tr>
+            <tr><td class="mono">--font-body / display 回退</td><td>+ PingFang SC · Microsoft YaHei · Noto CJK SC</td><td>中文跨平台显式回退（现状 0 命中）</td></tr>
+            <tr><td class="mono">[data-theme='dark']</td><td>bg 16% / surface 21% / fg 88% / border 30% / accent 68%</td><td>暗色 token 集（D-1：本期只做就绪层）</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="note">
+      <b>阅读指引</b>：① 第一~三节是「看得见」的部分——音阶、归并、数字三件套全部实物渲染；② 第四节点右下角<b>切换暗色</b>实测 token 集（色板 + 卡片标本自动跟随）；③ 第五节 token 值即 theme.css 落地值。本页演示数据为静态注入；实施批次的真机验收在 12345 前端四页截图对照（列表/卡片/仪表盘/登录）。另：本页不动任何视图文件，z/动效 token 的生效面在 style.css 单点。
+    </div>
+  </main>
+</div>
+</body>
+</html>

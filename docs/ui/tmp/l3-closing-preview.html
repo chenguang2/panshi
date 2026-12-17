@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>磐石 · L3 收尾批示例（l3-closing-batch）</title>
+<style>
+:root {
+  --bg: oklch(97% 0.005 250); --surface: oklch(100% 0 0);
+  --fg: oklch(20% 0.02 240); --muted: oklch(50% 0.018 240); --border: oklch(88% 0.008 240);
+  --accent: oklch(56% 0.16 210); --accent-bg: oklch(56% 0.16 210 / 10%);
+  --accent-line: color-mix(in oklch, var(--accent), transparent 70%);
+  --success: oklch(55% 0.15 145);
+  --font-body: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'IBM Plex Mono', 'SF Mono', ui-monospace, Menlo, monospace;
+}
+[data-theme='dark'] {
+  --bg: oklch(16% 0.01 250); --surface: oklch(21% 0.012 250);
+  --fg: oklch(88% 0.01 250); --muted: oklch(62% 0.015 250); --border: oklch(30% 0.01 250);
+  --accent: oklch(68% 0.14 210); --accent-bg: oklch(68% 0.14 210 / 12%);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: var(--font-body); color: var(--fg); background: var(--bg); line-height: 1.5; font-size: 12.5px; }
+.theme-toggle { position: fixed; bottom: 20px; right: 20px; z-index: 60; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--fg); font-size: 11px; cursor: pointer; }
+.page-head { padding: 20px 24px 4px; display: flex; align-items: baseline; gap: 12px; }
+.page-head h1 { font-size: 17px; font-weight: 600; }
+.page-sub { padding: 2px 24px 14px; font-size: 11px; color: var(--muted); }
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; margin: 0 24px 12px; }
+.panel-head { padding: 13px 16px 4px; }
+.panel-head .t { font-size: 15px; font-weight: 600; }
+.panel-head .d { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.pbody { padding: 12px 16px 16px; }
+.shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.shots img { width: 100%; border: 1px solid var(--border); border-radius: 4px; display: block; }
+.shot-cap { font-size: 11px; color: var(--muted); margin-top: 4px; }
+.ok-badge { color: var(--success); font-size: 10px; background: color-mix(in oklch, var(--success), transparent 86%); border-radius: 999px; padding: 0 7px; }
+table.wire { width: 100%; border-collapse: collapse; font-size: 12px; }
+table.wire th { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--border); font-size: 11px; color: var(--muted); }
+table.wire td { padding: 6px 10px 6px 0; border-bottom: 1px dashed var(--border); vertical-align: top; }
+.note { margin: 4px 24px 24px; padding: 10px 14px; border: 1px dashed var(--accent-line); border-radius: 4px; font-size: 11px; color: var(--muted); line-height: 1.7; }
+.note b { color: var(--accent); }
+code { font-family: var(--font-mono); font-size: 11px; color: var(--accent); background: var(--accent-bg); border-radius: 3px; padding: 0 4px; }
+</style>
+</head>
+<body>
+<button class="theme-toggle" onclick="const h=document.documentElement;h.dataset.theme=h.dataset.theme==='dark'?'':'dark';this.textContent=h.dataset.theme==='dark'?'☀ 亮色':'🌙 暗色'">🌙 暗色</button>
+
+<div class="page-head"><h1>L3 收尾批 · 复核后真实范围</h1><span class="ph-lite">l3-closing-batch · 立项前复核三度收窄（截图为证）</span></div>
+<div class="page-sub">全部截图为真机实拍（2026-12-08）；本批实质 = NodeTaskDetail 一处越档字号 + R-2 一行归并 + 三页达标钉死断言/基线确认</div>
+
+<div class="panel">
+  <div class="panel-head"><span class="t">一 · 复核修正（三次收窄的证据链）</span></div>
+  <div class="pbody">
+    <table class="wire">
+      <thead><tr><th>登记项</th><th>立项前假设</th><th>复核结果</th></tr></thead>
+      <tbody>
+        <tr><td>NotFoundView</td><td>旧 .empty5 形态需组件化</td><td><span class="ok-badge">已达标</span> 已消费批次② EmptyState 组件（截图见下）——仅补达标钉死断言</td></tr>
+        <tr><td>R-1（DbMigrationCard 11.5px）</td><td>音阶归并遗留</td><td><span class="ok-badge">撤销</span> 注释在案的设计裁决（裸警示文本 11.5px/400）——保持不动</td></tr>
+        <tr><td>Tools</td><td>游离守卫外需对齐</td><td><span class="ok-badge">已达标</span> 工作台布局 + 统一语言（基线 tools.html 已在，补确认断言）</td></tr>
+        <tr><td>ClickHouseConfig</td><td>需对齐 + 基线回填</td><td><span class="ok-badge">已达标</span> 统一语言（基线 clickhouse-config.html 已在，补确认断言）</td></tr>
+        <tr><td>NodeTaskDetail</td><td>重建 + 基线新建</td><td>代码级审计：零硬编码色值（41 处 token）、仅 <b>1× 16px 越档</b> + 加载/空态组件化核对 → 小修 + 基线新建</td></tr>
+        <tr><td>R-2（HistoryCard 11.5px）</td><td>归并遗留</td><td>维持归并（→11px，无设计裁决注释）</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><span class="t">二 · 三页现状截图（真机实拍）</span></div>
+  <div class="pbody">
+    <div class="shots">
+      <div><img src="shots-batch4/l3-tools.png" alt="工具箱"><div class="shot-cap">工具箱 · 工作台布局 <span class="ok-badge">已达标</span></div></div>
+      <div><img src="shots-batch4/l3-clickhouse.png" alt="ClickHouse 配置"><div class="shot-cap">ClickHouse 配置 · 状态卡+表格 <span class="ok-badge">已达标</span></div></div>
+      <div><img src="shots-batch4/l3-404.png" alt="404"><div class="shot-cap">404 占位 · EmptyState 组件 <span class="ok-badge">已达标</span></div></div>
+    </div>
+    <div class="shot-cap" style="margin-top:8px">NodeTaskDetail（唯一需动手页）：源码审计 41 处 token、1× 16px 越档（→17 或 15）、加载/空态组件化核对——实施时真机截图补入本节。</div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><span class="t">三 · 收窄后任务清单（预计体量 S）</span></div>
+  <div class="pbody">
+    <table class="wire">
+      <thead><tr><th>#</th><th>任务</th><th>验收</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>R-2：DbMigrationHistoryCard 11.5px → 11px；R-1 撤销登记</td><td>grep 零 11.5px（Card 保持 11.5px）</td></tr>
+        <tr><td>2</td><td>NotFoundView EmptyState 消费断言（达标钉死）</td><td>守卫绿</td></tr>
+        <tr><td>3</td><td>NodeTaskDetail：16px 越档修正 + 加载/空态组件化核对 + 基线 node-task-detail.html 新建</td><td>音阶守卫绿 + 基线断言</td></tr>
+        <tr><td>4</td><td>Tools / ClickHouseConfig 达标确认断言（基线已在）</td><td>守卫绿</td></tr>
+        <tr><td>5</td><td>终态门禁：vue-tsc / 全量 vitest / 真机四页截图 / validate</td><td>全绿</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="note">
+  <b>结论</b>：本批 = <b>S 级收尾</b>（一处越档字号 + 一行归并 + 断言/基线确认），无任何「重建」工作量——L3 四页与 G12 残留在前五批 + 既有达标中已基本消化。裁决点：① NodeTaskDetail 的 16px 归档到 <code>--fs-head(17)</code> 还是 <code>--fs-title(15)</code>（建议实测其语境后取近档）；② 其余按表执行。批复即实施（一次性完成）。
+</div>
+
+</body>
+</html>

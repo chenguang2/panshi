@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>⑥-N 四层代理向导 · 第 2 步 — 详版示例页（m-lg 窄双栏 · 真实尺寸 · 可交互）</title>
+<style>
+  :root {
+    --bg: oklch(97% 0.005 250); --surface: oklch(100% 0 0); --fg: oklch(20% 0.02 240);
+    --muted: oklch(50% 0.018 240); --border: oklch(88% 0.008 240);
+    --accent: oklch(56% 0.16 210); --accent-bg: oklch(56% 0.16 210 / 10%);
+    --danger: oklch(55% 0.18 28); --radius-md: 6px; --radius-lg: 8px;
+    font-size: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; background: oklch(94% 0.005 250); color: var(--fg); line-height: 1.5; padding: 24px 0 60px; }
+  .intro { max-width: 1326px; margin: 0 auto 20px; padding: 0 20px; }
+  .intro h1 { font-size: 19px; margin-bottom: 4px; }
+  .intro p { font-size: 12.5px; color: var(--muted); margin-bottom: 2px; }
+  .intro b { color: var(--fg); }
+  .screen-title { max-width: 1326px; margin: 0 auto 8px; padding: 0 20px; font-size: 15px; font-weight: 700; }
+  .screen-title .tag { font-size: 11px; font-weight: 600; color: var(--accent); background: var(--accent-bg); border-radius: 4px; padding: 1px 8px; margin-left: 8px; vertical-align: 2px; }
+  .screen { width: 1366px; height: 768px; margin: 0 auto 14px; position: relative; overflow: hidden;
+            background: linear-gradient(180deg, oklch(93% 0.008 250), oklch(95% 0.006 250)); border: 1px solid var(--border); border-radius: 8px; }
+  .screen::after { content: ''; position: absolute; inset: 0; background: oklch(0% 0 0 / 45%); backdrop-filter: blur(2px); }
+  .screen .modal-overlay { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: center; padding-top: 5vh; z-index: 1; }
+  .screen > .cap { position: absolute; left: 10px; bottom: 8px; z-index: 2; font-size: 11px; color: #fff; background: oklch(0% 0 0 / 55%); border-radius: 4px; padding: 2px 8px; }
+  .anno { max-width: 1326px; margin: 0 auto 40px; padding: 0 20px; font-size: 12.5px; color: var(--muted); }
+  .anno b { color: var(--fg); }
+
+  /* ── 平台弹窗壳：m-lg 800（现网为内联 680px 私有覆盖，本方案顺带合规） ── */
+  .modal { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-lg);
+           box-shadow: 0 24px 56px -12px oklch(0% 0 0 / 30%); width: 100%; max-width: 800px;
+           max-height: 85vh; display: flex; flex-direction: column; }
+  .modal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+                  padding: 14px 20px; background: var(--accent-bg); border-bottom: 1px solid var(--border);
+                  border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+  .modal-header h2 { font-size: 15px; font-weight: 600; }
+  .modal-desc { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
+  .modal-close { width: 28px; height: 28px; border: none; background: transparent; font-size: 20px; color: var(--muted); cursor: pointer; flex-shrink: 0; }
+  .modal-body { padding: 14px 20px; overflow-y: auto; flex: 1; }
+  .modal-footer { display: flex; justify-content: space-between; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--border); background: var(--surface); }
+  .btn { height: 32px; padding: 0 14px; border-radius: var(--radius-md); border: 1px solid var(--border);
+         background: var(--surface); font-size: 13px; cursor: pointer; font-family: inherit; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chip { font-family: ui-monospace, monospace; font-size: 10.5px; color: var(--muted); border: 1px solid var(--border);
+          background: var(--surface); border-radius: 5px; padding: 1px 8px; white-space: nowrap; }
+  .modal-meta { display: flex; gap: 8px; margin-left: auto; flex-shrink: 0; }
+
+  .form-group { margin-bottom: 12px; }
+  .form-label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+  .required { color: var(--danger); margin-left: 2px; }
+  .form-input { width: 100%; height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius-md);
+                background: var(--surface); font-size: 13px; color: var(--fg); font-family: inherit; }
+  .form-input::placeholder { color: oklch(50% 0.018 240 / 40%); }
+  .form-hint { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  .stepper-compact { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .stepper-compact .sc-step { font-size: 11.5px; color: var(--muted); border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: 2px 10px; }
+  .stepper-compact .sc-step.on { color: var(--accent); border-color: var(--accent); background: var(--accent-bg); font-weight: 600; }
+  .stepper-compact .sc-link { width: 26px; height: 1px; background: var(--border); }
+
+  .sec-title { font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: 0.4px; margin-bottom: 10px; }
+  .proto-cards { display: flex; flex-direction: column; gap: 6px; }
+  .proto-card { border: 1.5px solid var(--accent); border-radius: var(--radius-md); padding: 4px 10px; background: var(--surface);
+                display: flex; gap: 10px; align-items: baseline; cursor: pointer; }
+  .proto-card b { font-size: 13px; flex-shrink: 0; }
+  .proto-card p { font-size: 11px; color: var(--muted); }
+  .proto-card.off { border-color: var(--border); }
+  .proto-card.off b { color: var(--fg); }
+
+  .targets-tbl { width: 100%; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); font-size: 12.5px; border-collapse: collapse; }
+  .targets-tbl th { text-align: left; font-size: 11.5px; color: var(--muted); font-weight: 600; padding: 6px 10px; border-bottom: 1px solid var(--border); background: oklch(97% 0.004 240); }
+  .targets-tbl td { padding: 6px 10px; border-bottom: 1px solid var(--border); }
+  .targets-tbl tr:last-child td { border-bottom: none; }
+
+  .collapse-header { display: flex; align-items: center; gap: 8px; padding: 7px 0 6px; font-size: 12.5px; font-weight: 600; cursor: pointer; border-top: 1px dashed var(--border); margin-top: 10px; }
+  .collapse-arrow { color: var(--muted); font-size: 10px; }
+  .adv-box { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px 12px; background: var(--surface); }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important; font-size: 12px !important; }
+  .cb { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; white-space: nowrap; cursor: pointer; }
+  .cb input { accent-color: var(--accent); }
+  .edit-summary { font-size: 12px; color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 6px 12px; margin-bottom: 10px; }
+  .edit-summary a { color: var(--accent); cursor: pointer; margin-left: 8px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+
+<div class="intro">
+  <h1>⑥-N 四层代理向导 · 第 2 步 — m-lg 窄双栏 · 详版示例页</h1>
+  <p>方案 = 候选稿第三波 <b>⑥-N</b>（弹窗 m-lg 800px，紧凑步进条，左=基础配置、右=目标节点+高级配置）。</p>
+  <p>· 宽度：现网<b>内联 680px 私有覆盖</b> → <b>m-lg 800px</b>（顺带满足 modal-shell「尺寸档唯一」，与 ③ 同款合规）；</p>
+  <p>· 高级配置（健康检查 JSON + 重试策略）<b>展开态也零滚动</b>——右栏装得下，无例外态（800px 即可，无需 ⑥-B 的 1000px）；</p>
+  <p>· 数据 = 真实演示上下文：集群 monitor · 参考节点 192.168.0.13 · 监听端口 18080 · 目标 192.168.0.13:80 权重 100；</p>
+  <p>· 页面<b>可交互</b>：协议卡点选、高级配置折叠/展开、目标行删除。</p>
+  <p>· 范围：本页只覆盖 <b>四层代理（stream）分支</b>；DNS 代理分支的 Step 2（域名映射 / WAN 过滤 / 生成日志）结构不同，另批处理。Step 1（端口选择 / SSE 检测）不在本方案内、保持现状（405px 本就收纳）。</p>
+</div>
+
+<!-- ══════════ 状态 1：新建 · 高级折叠（默认态） ══════════ -->
+<div class="screen-title">状态 1 · 新建四层代理 · 第 2 步（高级配置折叠，默认态）<span class="tag">body ≈ 404px ≤ 445px，余 41px · 零滚动</span></div>
+<div class="screen"><div class="cap">1366×768 · 真实比例</div>
+  <div class="modal-overlay">
+    <div class="modal" id="wiz">
+      <div class="modal-header">
+        <div><h2>新建 四层代理</h2><p class="modal-desc">按端口转发 TCP/UDP 流量到目标节点；发布后写入 Edge 并生成版本</p></div>
+        <div class="modal-meta"><span class="chip">步骤 2/2</span><span class="chip">集群 · monitor</span></div>
+        <button class="modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="stepper-compact"><span class="sc-step">1 端口选择</span><span class="sc-link"></span><span class="sc-step on">2 配置详情</span></div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 0 24px">
+          <div style="border-right:1px solid var(--border); padding-right:24px">
+            <div class="sec-title">基础配置</div>
+            <div class="form-group"><label class="form-label">名称 <span class="required">*</span></label><input class="form-input" placeholder="请输入代理名称"></div>
+            <div class="form-group"><label class="form-label">监听端口</label><input class="form-input" value="18080"></div>
+            <div class="form-group"><label class="form-label">协议 <span class="required">*</span></label>
+              <div class="proto-cards" id="proto">
+                <div class="proto-card" data-p="TCP"><b>TCP</b><p>面向连接的流式传输，可带有序保证</p></div>
+                <div class="proto-card off" data-p="UDP"><b>UDP</b><p>无连接的报文传输，低延迟</p></div>
+                <div class="proto-card off" data-p="TLS"><b>TLS</b><p>加密的 TCP 传输，保密性更高</p></div>
+              </div>
+            </div>
+            <div class="form-row" style="margin-bottom:0">
+              <div class="form-group" style="margin-bottom:0"><label class="form-label">负载均衡 <span class="required">*</span></label><select class="form-input"><option>加权轮询</option></select></div>
+              <div class="form-group" style="margin-bottom:0"><label class="form-label">描述</label><input class="form-input" placeholder="描述信息（可选）"></div>
+            </div>
+          </div>
+          <div>
+            <div class="sec-title">目标节点</div>
+            <table class="targets-tbl" id="targets"><tr><th>主机/域名</th><th>端口</th><th>权重</th><th>操作</th></tr>
+              <tr><td>192.168.0.13</td><td>80</td><td>100</td><td style="color:var(--danger); cursor:pointer" class="del">删除</td></tr></table>
+            <button class="btn" id="add-target" style="margin-top:8px; height:26px; font-size:12px; padding:0 10px">+ 添加目标</button>
+            <div class="collapse-header" id="adv-toggle"><span class="collapse-arrow" id="adv-arrow">▶</span> 高级配置 <span style="color:var(--muted); font-weight:400; font-size:11.5px">健康检查（JSON）· 重试策略</span></div>
+            <div class="adv-box hidden" id="adv-box">
+              <div class="form-group"><label class="form-label">健康检查（JSON）</label><textarea class="form-input mono" style="height:70px; resize:vertical" placeholder="{"passes": ["healthy"]}">{}</textarea></div>
+              <div class="form-row" style="margin-bottom:0">
+                <div class="form-group" style="margin-bottom:0"><label class="form-label">重试次数</label><input class="form-input" placeholder="默认等于可用节点数"><div class="form-hint">0 = 不启用重试，留空 = 自动用节点数</div></div>
+                <div class="form-group" style="margin-bottom:0"><label class="form-label">重试超时（秒）</label><input class="form-input" placeholder="秒"><div class="form-hint">0 = 不限制重试时间</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer"><button class="btn">上一步</button><button class="btn primary">创建 四层代理</button></div>
+    </div>
+  </div>
+</div>
+<div class="anno"><b>读法</b>：紧凑步进条（大步进条退场，省 ~66px）+ 左右双栏。左=基础配置（协议卡片竖排、描述文案完整保留）；右=目标节点表 + 高级折叠行（注明内容）。<b>折叠态右栏较短属正常</b>——高级展开后右栏自然充实（见状态 2）。协议点选可交互。</div>
+
+<!-- ══════════ 状态 2：高级展开（零滚动证明） ══════════ -->
+<div class="screen-title">状态 2 · 高级配置展开（勾选后）<span class="tag">body ≈ 428px ≤ 445px——展开态也零滚动（本方案核心优势）</span></div>
+<div class="screen"><div class="cap">1366×768 · 真实比例</div>
+  <div class="modal-overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <div><h2>新建 四层代理</h2><p class="modal-desc">按端口转发 TCP/UDP 流量到目标节点；发布后写入 Edge 并生成版本</p></div>
+        <div class="modal-meta"><span class="chip">步骤 2/2</span><span class="chip">集群 · monitor</span></div>
+        <button class="modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="stepper-compact"><span class="sc-step">1 端口选择</span><span class="sc-link"></span><span class="sc-step on">2 配置详情</span></div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 0 24px">
+          <div style="border-right:1px solid var(--border); padding-right:24px">
+            <div class="sec-title">基础配置</div>
+            <div class="form-group"><label class="form-label">名称 <span class="required">*</span></label><input class="form-input" placeholder="请输入代理名称"></div>
+            <div class="form-group"><label class="form-label">监听端口</label><input class="form-input" value="18080"></div>
+            <div class="form-group"><label class="form-label">协议 <span class="required">*</span></label>
+              <div class="proto-cards">
+                <div class="proto-card"><b>TCP</b><p>面向连接的流式传输，可带有序保证</p></div>
+                <div class="proto-card off"><b>UDP</b><p>无连接的报文传输，低延迟</p></div>
+                <div class="proto-card off"><b>TLS</b><p>加密的 TCP 传输，保密性更高</p></div>
+              </div>
+            </div>
+            <div class="form-row" style="margin-bottom:0">
+              <div class="form-group" style="margin-bottom:0"><label class="form-label">负载均衡 <span class="required">*</span></label><select class="form-input"><option>加权轮询</option></select></div>
+              <div class="form-group" style="margin-bottom:0"><label class="form-label">描述</label><input class="form-input" placeholder="描述信息（可选）"></div>
+            </div>
+          </div>
+          <div>
+            <div class="sec-title">目标节点</div>
+            <table class="targets-tbl"><tr><th>主机/域名</th><th>端口</th><th>权重</th><th>操作</th></tr>
+              <tr><td>192.168.0.13</td><td>80</td><td>100</td><td style="color:var(--danger)">删除</td></tr></table>
+            <button class="btn" style="margin-top:8px; height:26px; font-size:12px; padding:0 10px">+ 添加目标</button>
+            <div class="collapse-header" style="margin-top:10px"><span class="collapse-arrow">▼</span> 高级配置</div>
+            <div class="adv-box">
+              <div class="form-group"><label class="form-label">健康检查（JSON）</label><textarea class="form-input mono" style="height:70px; resize:vertical">{"passes": ["healthy"], "fails": ["unhealthy:http_code=429"]}</textarea></div>
+              <div class="form-row" style="margin-bottom:0">
+                <div class="form-group" style="margin-bottom:0"><label class="form-label">重试次数</label><input class="form-input" placeholder="默认等于可用节点数"><div class="form-hint">0 = 不启用重试，留空 = 自动用节点数</div></div>
+                <div class="form-group" style="margin-bottom:0"><label class="form-label">重试超时（秒）</label><input class="form-input" placeholder="秒"><div class="form-hint">0 = 不限制重试时间</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer"><button class="btn">上一步</button><button class="btn primary">创建 四层代理</button></div>
+    </div>
+  </div>
+</div>
+<div class="anno"><b>对比现网</b>：现网 step2 高级展开 = 576+250 ≈ 826px 内容，768 视口滚 ~380px；本方案展开态 body 428px ≤ 445px——<b>唯一在 800px 宽度下做到「高级展开也零滚动」的候选案</b>（⑥-B 需 1000px）。目标节点行数增多时行高随内容增长，属内容驱动（多目标场景右栏行高自然延展，弹窗仍不超 85vh 帽）。</div>
+
+<!-- ══════════ 状态 3：编辑态 ══════════ -->
+<div class="screen-title">状态 3 · 编辑四层代理（摘要条 + 预填 + 高级展开回填）<span class="tag">编辑直落第 2 步 · 零滚动</span></div>
+<div class="screen"><div class="cap">1366×768 · 真实比例</div>
+  <div class="modal-overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <div><h2>编辑 四层代理</h2><p class="modal-desc">按端口转发 TCP/UDP 流量到目标节点；发布后写入 Edge 并生成版本</p></div>
+        <div class="modal-meta"><span class="chip">monitor · 19978 · 192.168.0.13</span><span class="chip" style="color:var(--accent); cursor:pointer">修改端口</span></div>
+        <button class="modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 0 24px">
+          <div style="border-right:1px solid var(--border); padding-right:24px">
+            <div class="sec-title">基础配置</div>
+            <div class="form-group"><label class="form-label">名称 <span class="required">*</span></label><input class="form-input" value="tcp-forward-19978"></div>
+            <div class="form-group"><label class="form-label">监听端口</label><input class="form-input" value="19978"></div>
+            <div class="form-group"><label class="form-label">协议 <span class="required">*</span></label>
+              <div class="proto-cards">
+                <div class="proto-card"><b>TCP</b><p>面向连接的流式传输，可带有序保证</p></div>
+                <div class="proto-card off"><b>UDP</b><p>无连接的报文传输，低延迟</p></div>
+                <div class="proto-card off"><b>TLS</b><p>加密的 TCP 传输，保密性更高</p></div>
+              </div>
+            </div>
+            <div class="form-row" style="margin-bottom:0">
+              <div class="form-group" style="margin-bottom:0"><label class="form-label">负载均衡 <span class="required">*</span></label><select class="form-input"><option>加权轮询</option></select></div>
+              <div class="form-group" style="margin-bottom:0"><label class="form-label">描述</label><input class="form-input" value="联通出口转发"></div>
+            </div>
+          </div>
+          <div>
+            <div class="sec-title">目标节点</div>
+            <table class="targets-tbl"><tr><th>主机/域名</th><th>端口</th><th>权重</th><th>操作</th></tr>
+              <tr><td>192.168.0.13</td><td>80</td><td>100</td><td style="color:var(--danger)">删除</td></tr>
+              <tr><td>192.168.0.14</td><td>80</td><td>50</td><td style="color:var(--danger)">删除</td></tr></table>
+            <button class="btn" style="margin-top:8px; height:26px; font-size:12px; padding:0 10px">+ 添加目标</button>
+            <div class="collapse-header" style="margin-top:10px"><span class="collapse-arrow">▼</span> 高级配置 <span style="font-size:10.5px; color:var(--accent); border:1px solid var(--accent); background:var(--accent-bg); border-radius:999px; padding:0 8px; font-weight:400">已配置</span></div>
+            <div class="adv-box">
+              <div class="form-group"><label class="form-label">健康检查（JSON）</label><textarea class="form-input mono" style="height:70px; resize:vertical">{"passes": ["healthy"], "fails": ["unhealthy:http_code=429"]}</textarea></div>
+              <div class="form-row" style="margin-bottom:0">
+                <div class="form-group" style="margin-bottom:0"><label class="form-label">重试次数</label><input class="form-input" value="2"><div class="form-hint">0 = 不启用重试，留空 = 自动用节点数</div></div>
+                <div class="form-group" style="margin-bottom:0"><label class="form-label">重试超时（秒）</label><input class="form-input" value="5"><div class="form-hint">0 = 不限制重试时间</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer"><button class="btn">上一步</button><button class="btn primary">保存</button></div>
+    </div>
+  </div>
+</div>
+<div class="anno"><b>编辑态</b>：沿用现网「集群 · 端口 · 参考节点 [修改]」摘要条（本就存在，保留其返回 Step1 的入口语义，替代头部 chips 的折叠态信息）；「已配置」徽标（现网已有语义）标在折叠行右侧。两目标行 + 高级展开回填仍零滚动。</div>
+
+<div class="anno" style="margin-top:0"><b>实现方式（获批后）</b>：StreamProxyFormWizard.vue 模板重排（仅四层分支；DNS 分支另批）+ 宽度内联 680px → m-lg 档；步进条改紧凑版并保留现网编辑摘要条；e2e modal-fit 增四层向导用例（折叠态 + 展开态双断言）。Step 1（端口选择 / SSE 检测）不动。</div>
+
+<script>
+// 协议卡点选
+document.querySelectorAll('#proto .proto-card').forEach((c) =>
+  c.addEventListener('click', () => {
+    document.querySelectorAll('#proto .proto-card').forEach((x) => x.classList.add('off'))
+    c.classList.remove('off')
+    document.getElementById('proto-hint').textContent = `按 ${c.dataset.p} 协议转发到上游节点`
+  }),
+)
+// 目标行删除 / 添加
+document.querySelectorAll('.del').forEach((d) => d.addEventListener('click', () => d.closest('tr').remove()))
+const addBtn = document.getElementById('add-target')
+if (addBtn)
+  addBtn.addEventListener('click', () => {
+    const tr = document.createElement('tr')
+    tr.innerHTML = '<td>192.168.0.14</td><td>80</td><td>50</td><td style="color:var(--danger); cursor:pointer" class="del">删除</td>'
+    document.getElementById('targets').appendChild(tr)
+    tr.querySelector('.del').addEventListener('click', () => tr.remove())
+  })
+// 高级折叠（状态 1 可交互）
+const t = document.getElementById('adv-toggle')
+const box = document.getElementById('adv-box')
+const arrow = document.getElementById('adv-arrow')
+if (t)
+  t.addEventListener('click', () => {
+    box.classList.toggle('hidden')
+    arrow.textContent = box.classList.contains('hidden') ? '▶' : '▼'
+  })
+</script>
+</body>
+</html>

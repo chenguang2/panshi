@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>④ 用户新建/编辑 · ⑥ 向导第 2 步 — 候选方案对比稿（v4）</title>
+<style>
+  :root {
+    --bg: oklch(97% 0.005 250); --surface: oklch(100% 0 0); --fg: oklch(20% 0.02 240);
+    --muted: oklch(50% 0.018 240); --border: oklch(88% 0.008 240);
+    --accent: oklch(56% 0.16 210); --accent-bg: oklch(56% 0.16 210 / 10%);
+    --danger: oklch(55% 0.18 28); --radius-md: 6px; --radius-lg: 8px;
+    font-size: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; background: var(--bg); color: var(--fg); line-height: 1.5; padding: 28px 36px 80px; }
+  h1 { font-size: 20px; margin-bottom: 4px; }
+  .page-desc { color: var(--muted); font-size: 13px; margin-bottom: 24px; }
+  .cand { margin-bottom: 48px; border-top: 1px solid var(--border); padding-top: 20px; }
+  .cand-title { font-size: 16px; font-weight: 700; }
+  .cand-tag { display: inline-block; font-size: 11px; font-weight: 600; border-radius: 4px; padding: 1px 8px; margin-left: 8px; vertical-align: 2px; }
+  .cand-tag.rec { background: oklch(56% 0.16 210 / 10%); color: var(--accent); }
+  .cand-meta { font-size: 12px; color: var(--muted); margin: 4px 0 10px; }
+  .cand-meta b { color: var(--fg); }
+  .pair { display: flex; gap: 20px; align-items: flex-start; }
+  .col { flex: 1; min-width: 0; }
+  .col-label { font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+  .vp { height: 560px; border: 1px solid var(--border); border-radius: 6px;
+        background: linear-gradient(180deg, oklch(92% 0.01 250) 0%, oklch(94% 0.008 250) 100%);
+        display: flex; align-items: flex-start; justify-content: center; padding-top: 22px; overflow: hidden; }
+  .vp-note { font-size: 11px; color: var(--muted); margin-top: 6px; }
+
+  .modal { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-lg);
+           box-shadow: 0 24px 56px -12px oklch(0% 0 0 / 30%); width: 100%; max-width: 600px;
+           max-height: 85vh; display: flex; flex-direction: column; }
+  .modal.w-lg { max-width: 800px; }
+  .modal.w-xl { max-width: 1000px; }
+  .modal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+                  padding: 14px 20px; background: var(--accent-bg); border-bottom: 1px solid var(--border);
+                  border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+  .modal-header h2 { font-size: 15px; font-weight: 600; }
+  .modal-desc { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
+  .modal-close { width: 28px; height: 28px; border: none; background: transparent; font-size: 20px; color: var(--muted); cursor: pointer; flex-shrink: 0; }
+  .modal-body { padding: 20px; overflow-y: auto; flex: 1; }
+  .modal-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--border); background: var(--surface); }
+  .btn { height: 32px; padding: 0 14px; border-radius: var(--radius-md); border: 1px solid var(--border);
+         background: var(--surface); font-size: 13px; cursor: pointer; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .form-group { margin-bottom: 16px; }
+  .form-label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+  .required { color: var(--danger); margin-left: 2px; }
+  .form-input { width: 100%; height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius-md);
+                background: var(--surface); font-size: 13px; color: var(--fg); }
+  .form-input::placeholder { color: oklch(50% 0.018 240 / 40%); }
+  .form-hint { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .chip { font-family: ui-monospace, monospace; font-size: 10.5px; color: var(--muted); border: 1px solid var(--border);
+          background: var(--surface); border-radius: 5px; padding: 1px 8px; white-space: nowrap; }
+  .modal-meta { display: flex; gap: 8px; margin-left: auto; flex-shrink: 0; }
+  .cb { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; white-space: nowrap; }
+  .cb input { accent-color: var(--accent); }
+
+  /* ── ④-B tabs ── */
+  .mtabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+  .mtabs span { font-size: 13px; padding: 8px 16px; color: var(--muted); border-bottom: 2px solid transparent; cursor: pointer; }
+  .mtabs span.on { color: var(--accent); font-weight: 600; border-bottom-color: var(--accent); }
+  .mtabs .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--danger); vertical-align: 2px; margin-left: 4px; }
+
+  /* ── ④-C 手风琴 ── */
+  .acc-row { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--border);
+             border-radius: var(--radius-md); background: var(--surface); margin-bottom: 8px; font-size: 13px; }
+  .acc-row .arrow { color: var(--muted); font-size: 10px; }
+  .acc-row .name { font-weight: 600; }
+  .acc-row .cnt { color: var(--muted); font-size: 11.5px; }
+  .acc-row .sel { margin-left: auto; font-size: 11.5px; color: var(--accent); font-weight: 600; }
+  .acc-body { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 10px; padding: 8px 12px 10px 34px;
+              border: 1px solid var(--border); border-top: none; border-radius: 0 0 var(--radius-md) var(--radius-md);
+              background: var(--surface); margin: -12px 0 8px; font-size: 12.5px; }
+
+  /* ── ④ 扁平分组网格（A/B 共用） ── */
+  .perm-section { font-size: 12px; font-weight: 700; color: var(--fg); margin: 10px 0 6px; display: flex; align-items: center; gap: 8px; }
+  .perm-section .cnt { font-weight: 400; color: var(--muted); font-size: 11px; }
+  .perm-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px 10px; font-size: 12.5px; padding-left: 4px; }
+
+  .selected-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .stag { font-size: 12px; border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: 2px 10px; }
+  .stag .x { color: var(--muted); margin-left: 4px; }
+  .link-btn { font-size: 12px; color: var(--accent); border: none; background: none; cursor: pointer; }
+
+  /* ── ⑥ 向导 ── */
+  .stepper { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 10px 0 14px; }
+  .step-dot { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--accent); color: var(--accent);
+              display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; background: var(--surface); }
+  .step-dot.done { background: var(--accent); color: #fff; }
+  .step-line { width: 80px; height: 2px; background: var(--accent); }
+  .step-name { font-size: 11px; color: var(--muted); margin-top: 3px; text-align: center; }
+  .stepper-compact { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .stepper-compact .sc-step { font-size: 11.5px; color: var(--muted); border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: 2px 10px; }
+  .stepper-compact .sc-step.on { color: var(--accent); border-color: var(--accent); background: var(--accent-bg); font-weight: 600; }
+  .stepper-compact .sc-link { width: 26px; height: 1px; background: var(--border); }
+  .seg { display: flex; border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; width: max-content; }
+  .seg span { padding: 6px 18px; font-size: 13px; border-right: 1px solid var(--border); background: var(--surface); }
+  .seg span:last-child { border-right: none; }
+  .seg span.on { background: var(--accent-bg); color: var(--accent); font-weight: 600; }
+  .proto-cards { display: flex; flex-direction: column; gap: 8px; }
+  .proto-card { border: 1.5px solid var(--accent); border-radius: var(--radius-md); padding: 8px 12px; background: var(--surface); display: flex; gap: 10px; align-items: baseline; }
+  .proto-card b { font-size: 13px; flex-shrink: 0; }
+  .proto-card p { font-size: 11.5px; color: var(--muted); }
+  .proto-card.off { border-color: var(--border); }
+  .targets-tbl { width: 100%; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); font-size: 12.5px; border-collapse: collapse; }
+  .targets-tbl th { text-align: left; font-size: 11.5px; color: var(--muted); font-weight: 600; padding: 6px 10px; border-bottom: 1px solid var(--border); background: oklch(97% 0.004 240); }
+  .targets-tbl td { padding: 6px 10px; border-bottom: 1px solid var(--border); }
+  .targets-tbl tr:last-child td { border-bottom: none; }
+  .adv-box { border: 1px solid var(--border); border-radius: 6px; padding: 12px; background: var(--surface); }
+  .collapse-header { display: flex; align-items: center; gap: 8px; padding: 8px 0 6px; font-size: 12.5px; font-weight: 600; cursor: pointer; border-top: 1px dashed var(--border); margin-top: 4px; }
+  .collapse-arrow { color: var(--muted); font-size: 10px; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important; font-size: 12px !important; }
+  .sec-title { font-size: 12px; font-weight: 700; margin: 0 0 10px; color: var(--muted); letter-spacing: 0.4px; }
+</style>
+</head>
+<body>
+<h1>④ 用户新建/编辑 · ⑥ 四层/DNS 向导第 2 步 — 候选方案对比稿</h1>
+<p class="page-desc">v3/v2 两稿被否，本页给每题 3 个机制不同的方向（高度均按 1366×768 可用空间核算：④ m-lg 弹窗 body 可用 483px；⑥ m-md 445px / m-xl 445px）。裁决后本文件删除，定稿并入正式 mockups。</p>
+
+<!-- ═══════════ ④-A ═══════════ -->
+<div class="cand">
+  <div class="cand-title">④-A 两步分步：账号 → 权限</div>
+  <div class="cand-meta">思路：把「保存」拆成两屏——<b>Step1 账号信息</b>（用户名/密码/启用/角色），<b>Step2 权限配置</b>（资源权限扁平分组 4 列网格 + 集群权限）。管理员跳过 Step2。每屏零滚动、零内滚；Step2 用「小节标题 + 4 列勾选」替代卡片组（组名降为分隔标题，省卡片盒模型）。</div>
+  <div class="pair">
+    <div class="col">
+      <div class="col-label">Step1 账号信息（body ≈ 176px）</div>
+      <div class="vp"><div class="modal w-lg">
+        <div class="modal-header"><div><h2>新建用户</h2><p class="modal-desc">配置系统账号、角色与资源权限</p></div><button class="modal-close">×</button></div>
+        <div class="modal-body">
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">用户名 <span class="required">*</span></label><input class="form-input" placeholder="newuser"></div>
+            <div class="form-group"><label class="form-label">密码 <span class="required">*</span></label><input class="form-input" placeholder="6-50 位字符"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">角色 <span class="required">*</span></label><select class="form-input"><option>普通用户</option></select></div>
+            <div class="form-group"><label class="form-label">状态</label><div class="seg"><span class="on">启用</span><span>禁用</span></div></div>
+          </div>
+        </div>
+        <div class="modal-footer"><button class="btn">取消</button><button class="btn primary">下一步：权限配置</button></div>
+      </div></div>
+      <div class="vp-note">状态二值字段沿用 ① 的分段语言；主钮即「下一步」</div>
+    </div>
+    <div class="col">
+      <div class="col-label">Step2 权限配置（body ≈ 414px，零滚动）</div>
+      <div class="vp"><div class="modal w-lg">
+        <div class="modal-header"><div><h2>新建用户 — 权限配置</h2><p class="modal-desc">资源模块与可访问集群；组头勾选 = 全选该组</p></div><button class="modal-close">×</button></div>
+        <div class="modal-body">
+          <div class="perm-section"><input type="checkbox"> 核心功能 <span class="cnt">9 项 · 已选 0</span></div>
+          <div class="perm-grid"><label class="cb"><input type="checkbox">集群管理</label><label class="cb"><input type="checkbox">节点管理</label><label class="cb"><input type="checkbox">上游管理</label><label class="cb"><input type="checkbox">路由管理</label><label class="cb"><input type="checkbox">插件组</label><label class="cb"><input type="checkbox">插件元数据</label><label class="cb"><input type="checkbox">全局规则</label><label class="cb"><input type="checkbox">静态资源</label><label class="cb"><input type="checkbox">插件开关</label></div>
+          <div class="perm-section"><input type="checkbox"> 证书管理 <span class="cnt">1 项 · 已选 0</span></div>
+          <div class="perm-grid"><label class="cb"><input type="checkbox">SSL 证书（CA/服务器）</label></div>
+          <div class="perm-section"><input type="checkbox"> 边缘网络 <span class="cnt">4 项 · 已选 0</span></div>
+          <div class="perm-grid"><label class="cb"><input type="checkbox">四层代理</label><label class="cb"><input type="checkbox">DNS 代理</label><label class="cb"><input type="checkbox">DNS 查询</label><label class="cb"><input type="checkbox">edge.env 配置</label></div>
+          <div class="perm-section"><input type="checkbox"> 监控 <span class="cnt">2 项 · 已选 0</span></div>
+          <div class="perm-grid"><label class="cb"><input type="checkbox">指标看板</label><label class="cb"><input type="checkbox">ClickHouse</label></div>
+          <div class="perm-section"><input type="checkbox"> 运维管理 <span class="cnt">5 项 · 已选 0</span></div>
+          <div class="perm-grid"><label class="cb"><input type="checkbox">节点任务</label><label class="cb"><input type="checkbox">自启动</label><label class="cb"><input type="checkbox">备份管理</label><label class="cb"><input type="checkbox">Ansible 清单</label><label class="cb"><input type="checkbox">数据库管理</label></div>
+          <div class="perm-section"><input type="checkbox"> 系统管理 <span class="cnt">5 项 · 已选 0</span></div>
+          <div class="perm-grid"><label class="cb"><input type="checkbox">用户管理</label><label class="cb"><input type="checkbox">审计日志</label><label class="cb"><input type="checkbox">中继区域</label><label class="cb"><input type="checkbox">Edge 导入</label><label class="cb"><input type="checkbox">系统配置</label></div>
+          <div class="perm-section">集群权限 <span class="cnt">已选 2</span></div>
+          <div class="selected-tags"><span class="stag">monitor<span class="x">×</span></span><span class="stag">开发环境<span class="x">×</span></span><button class="link-btn">＋ 选择集群</button></div>
+        </div>
+        <div class="modal-footer"><button class="btn">上一步</button><button class="btn primary">保存</button></div>
+      </div></div>
+      <div class="vp-note">6 组小节标题 + 28 键 4 列网格 + 集群权限，全部可见、无任何滚动</div>
+    </div>
+  </div>
+  <div class="vp-note"><b>代价</b>：保存拆两步；跳过 Step2 = 零权限普通用户（可在 Step1 角色选「管理员」自动跳过）。</div>
+</div>
+
+<!-- ═══════════ ④-B ═══════════ -->
+<div class="cand">
+  <div class="cand-title">④-B 弹窗内 Tab：账号 │ 资源权限 │ 集群权限</div>
+  <div class="cand-meta">思路：单屏固定高度（body 恒 ~420px，切 Tab 弹窗不跳变），三个 Tab 各自内容都远小于可用空间，零滚动零内滚。Tab 头带「未配置」红点提示，保存恒在页脚。</div>
+  <div class="pair">
+    <div class="col">
+      <div class="col-label">Tab1 账号信息</div>
+      <div class="vp"><div class="modal w-lg">
+        <div class="modal-header"><div><h2>新建用户</h2><p class="modal-desc">配置系统账号、角色与资源权限</p></div><button class="modal-close">×</button></div>
+        <div class="modal-body">
+          <div class="mtabs"><span class="on">账号信息</span><span>资源权限<span class="dot"></span></span><span>集群权限<span class="dot"></span></span></div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">用户名 <span class="required">*</span></label><input class="form-input" placeholder="newuser"></div>
+            <div class="form-group"><label class="form-label">密码 <span class="required">*</span></label><input class="form-input" placeholder="6-50 位字符"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">角色 <span class="required">*</span></label><select class="form-input"><option>普通用户</option></select></div>
+            <div class="form-group"><label class="form-label">状态</label><div class="seg"><span class="on">启用</span><span>禁用</span></div></div>
+          </div>
+          <div class="form-hint">权限配置在后续两个页签完成；未配置时该用户登录后无任何资源入口</div>
+        </div>
+        <div class="modal-footer"><button class="btn">取消</button><button class="btn primary">保存</button></div>
+      </div></div>
+      <div class="vp-note">红点 = 该页签尚无任何授权（新建态默认都亮）</div>
+    </div>
+    <div class="col">
+      <div class="col-label">Tab2 资源权限（body ≈ 330px）</div>
+      <div class="vp"><div class="modal w-lg">
+        <div class="modal-header"><div><h2>新建用户</h2><p class="modal-desc">配置系统账号、角色与资源权限</p></div><button class="modal-close">×</button></div>
+        <div class="modal-body">
+          <div class="mtabs"><span>账号信息</span><span class="on">资源权限</span><span>集群权限</span></div>
+          <div class="perm-section"><input type="checkbox"> 核心功能 <span class="cnt">9 项 · 已选 0</span></div>
+          <div class="perm-grid"><label class="cb"><input type="checkbox">集群管理</label><label class="cb"><input type="checkbox">节点管理</label><label class="cb"><input type="checkbox">上游管理</label><label class="cb"><input type="checkbox">路由管理</label><label class="cb"><input type="checkbox">插件组</label><label class="cb"><input type="checkbox">插件元数据</label><label class="cb"><input type="checkbox">全局规则</label><label class="cb"><input type="checkbox">静态资源</label><label class="cb"><input type="checkbox">插件开关</label></div>
+          <div class="perm-section"><input type="checkbox"> 证书管理 <span class="cnt">1 项 · 已选 0</span></div>
+          <div class="perm-grid"><label class="cb"><input type="checkbox">SSL 证书（CA/服务器）</label></div>
+          <div class="perm-section"><input type="checkbox"> 边缘网络 <span class="cnt">4 项 · 已选 0</span></div>
+          <div class="perm-grid"><label class="cb"><input type="checkbox">四层代理</label><label class="cb"><input type="checkbox">DNS 代理</label><label class="cb"><input type="checkbox">DNS 查询</label><label class="cb"><input type="checkbox">edge.env 配置</label></div>
+          <div class="perm-section"><input type="checkbox"> 监控 <span class="cnt">2 项 · 已选 0</span></div>
+          <div class="perm-grid"><label class="cb"><input type="checkbox">指标看板</label><label class="cb"><input type="checkbox">ClickHouse</label></div>
+          <div class="perm-section"><input type="checkbox"> 运维管理 <span class="cnt">5 项 · 已选 0</span></div>
+          <div class="perm-grid"><label class="cb"><input type="checkbox">节点任务</label><label class="cb"><input type="checkbox">自启动</label><label class="cb"><input type="checkbox">备份管理</label><label class="cb"><input type="checkbox">Ansible 清单</label><label class="cb"><input type="checkbox">数据库管理</label></div>
+          <div class="perm-section"><input type="checkbox"> 系统管理 <span class="cnt">5 项 · 已选 0</span></div>
+          <div class="perm-grid"><label class="cb"><input type="checkbox">用户管理</label><label class="cb"><input type="checkbox">审计日志</label><label class="cb"><input type="checkbox">中继区域</label><label class="cb"><input type="checkbox">Edge 导入</label><label class="cb"><input type="checkbox">系统配置</label></div>
+        </div>
+        <div class="modal-footer"><button class="btn">取消</button><button class="btn primary">保存</button></div>
+      </div></div>
+      <div class="vp-note">同 ④-A 的扁平网格；Tab3 集群权限 = 标签行 + 选择集群（≈150px，略）</div>
+    </div>
+  </div>
+  <div class="vp-note"><b>代价</b>：保存全局生效但内容分三屏——Tab2/Tab3 有红点提示未配置；「账号 │ 权限」的视线分离比折叠强。</div>
+</div>
+
+<!-- ═══════════ ④-C ═══════════ -->
+<div class="cand">
+  <div class="cand-title">④-C 权限组手风琴：默认全收起、单开互斥<span class="cand-tag rec">推荐</span></div>
+  <div class="cand-meta">思路：信息结构不变（还是同一个弹窗、同一些字段），只把每组收成<b>一行摘要</b>：组全选框 + 组名 + N 项 + 「已选 n/N」徽标；点击行展开该组勾选区，<b>展开某组时其余组自动收起</b>（高度有界的机械保证，任何操作都不出滚动条）。集群权限同款折叠行。与 ③「高级选项」⑥「高级配置」的折叠语言同构。</div>
+  <div class="pair">
+    <div class="col">
+      <div class="col-label">默认态（全部收起，body ≈ 384px）</div>
+      <div class="vp"><div class="modal w-lg">
+        <div class="modal-header"><div><h2>新建用户</h2><p class="modal-desc">配置系统账号、角色与资源权限</p></div><button class="modal-close">×</button></div>
+        <div class="modal-body">
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">用户名 <span class="required">*</span></label><input class="form-input" placeholder="newuser"></div>
+            <div class="form-group"><label class="form-label">密码 <span class="required">*</span></label><input class="form-input" placeholder="6-50 位字符"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">角色 <span class="required">*</span></label><select class="form-input"><option>普通用户</option></select></div>
+            <div class="form-group"><label class="form-label">状态</label><div class="seg"><span class="on">启用</span><span>禁用</span></div></div>
+          </div>
+          <div class="form-hint" style="margin-bottom:10px">资源权限：组头勾选 = 全选该组；点击行展开明细</div>
+          <div class="acc-row"><input type="checkbox"> <span class="arrow">▶</span> <span class="name">核心功能</span> <span class="cnt">9 项</span> <span class="sel">已选 0/9</span></div>
+          <div class="acc-row"><input type="checkbox"> <span class="arrow">▶</span> <span class="name">证书管理</span> <span class="cnt">1 项</span> <span class="sel">已选 0/1</span></div>
+          <div class="acc-row"><input type="checkbox"> <span class="arrow">▶</span> <span class="name">边缘网络</span> <span class="cnt">4 项</span> <span class="sel">已选 0/4</span></div>
+          <div class="acc-row"><input type="checkbox"> <span class="arrow">▶</span> <span class="name">监控</span> <span class="cnt">2 项</span> <span class="sel">已选 0/2</span></div>
+          <div class="acc-row"><input type="checkbox"> <span class="arrow">▶</span> <span class="name">运维管理</span> <span class="cnt">5 项</span> <span class="sel">已选 0/5</span></div>
+          <div class="acc-row"><input type="checkbox"> <span class="arrow">▶</span> <span class="name">系统管理</span> <span class="cnt">5 项</span> <span class="sel">已选 0/5</span></div>
+          <div class="acc-row"><span class="arrow">▶</span> <span class="name">集群权限</span> <span class="cnt">选择可访问的集群</span> <span class="sel">已选 0</span></div>
+        </div>
+        <div class="modal-footer"><button class="btn">取消</button><button class="btn primary">保存</button></div>
+      </div></div>
+      <div class="vp-note">每组的「已选 n/N」徽标让收起态也有完整概览；组头勾选即全选，不必展开</div>
+    </div>
+    <div class="col">
+      <div class="col-label">展开「核心功能」（单开互斥，body ≈ 460px 仍零滚动）</div>
+      <div class="vp"><div class="modal w-lg">
+        <div class="modal-header"><div><h2>新建用户</h2><p class="modal-desc">配置系统账号、角色与资源权限</p></div><button class="modal-close">×</button></div>
+        <div class="modal-body">
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">用户名 <span class="required">*</span></label><input class="form-input" placeholder="newuser"></div>
+            <div class="form-group"><label class="form-label">密码 <span class="required">*</span></label><input class="form-input" placeholder="6-50 位字符"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">角色 <span class="required">*</span></label><select class="form-input"><option>普通用户</option></select></div>
+            <div class="form-group"><label class="form-label">状态</label><div class="seg"><span class="on">启用</span><span>禁用</span></div></div>
+          </div>
+          <div class="acc-row" style="border-radius: var(--radius-md) var(--radius-md) 0 0; margin-bottom: 0"><input type="checkbox"> <span class="arrow">▼</span> <span class="name">核心功能</span> <span class="cnt">9 项</span> <span class="sel">已选 2/9</span></div>
+          <div class="acc-body"><label class="cb"><input type="checkbox" checked>集群管理</label><label class="cb"><input type="checkbox" checked>节点管理</label><label class="cb"><input type="checkbox">上游管理</label><label class="cb"><input type="checkbox">路由管理</label><label class="cb"><input type="checkbox">插件组</label><label class="cb"><input type="checkbox">插件元数据</label><label class="cb"><input type="checkbox">全局规则</label><label class="cb"><input type="checkbox">静态资源</label><label class="cb"><input type="checkbox">插件开关</label></div>
+          <div class="acc-row"><input type="checkbox"> <span class="arrow">▶</span> <span class="name">证书管理</span> <span class="cnt">1 项</span> <span class="sel">已选 0/1</span></div>
+          <div class="acc-row"><input type="checkbox"> <span class="arrow">▶</span> <span class="name">边缘网络</span> <span class="cnt">4 项</span> <span class="sel">已选 0/4</span></div>
+          <div class="acc-row"><input type="checkbox"> <span class="arrow">▶</span> <span class="name">监控</span> <span class="cnt">2 项</span> <span class="sel">已选 0/2</span></div>
+          <div class="acc-row"><input type="checkbox"> <span class="arrow">▶</span> <span class="name">运维管理</span> <span class="cnt">5 项</span> <span class="sel">已选 0/5</span></div>
+          <div class="acc-row"><input type="checkbox"> <span class="arrow">▶</span> <span class="name">系统管理</span> <span class="cnt">5 项</span> <span class="sel">已选 0/5</span></div>
+          <div class="acc-row"><span class="arrow">▶</span> <span class="name">集群权限</span> <span class="cnt">选择可访问的集群</span> <span class="sel">已选 0</span></div>
+        </div>
+        <div class="modal-footer"><button class="btn">取消</button><button class="btn primary">保存</button></div>
+      </div></div>
+      <div class="vp-note">展开任意一组都在 483px 可用空间内——单开互斥是机械保证，不靠概率</div>
+    </div>
+  </div>
+  <div class="vp-note"><b>代价</b>：想横向比对两组的明细需点两次（收起态徽标弥补概览）；比 Tab/分步少一层导航。</div>
+</div>
+
+<!-- ═══════════ ⑥-A ═══════════ -->
+<div class="cand">
+  <div class="cand-title">⑥-A 保留大步进条 + 字段紧凑（最小偏差向）</div>
+  <div class="cand-meta">思路：向导身份感不动——<b>大步进条保留</b>（仅压内距 90→~74px）；其余同 v2 语言（协议 seg、负载均衡│描述同行、目标表全宽、高级折叠）。折叠态 body ≈ 414px ≤ 445 ✓；高级展开态仍超，属允许滚动的例外态（方案 A）。</div>
+  <div class="vp"><div class="modal">
+    <div class="modal-header"><div><h2>新建 四层代理</h2><p class="modal-desc">按端口转发 TCP/UDP 流量到目标节点；发布后写入 Edge 并生成版本</p></div>
+      <div class="modal-meta"><span class="chip">集群 · monitor</span></div><button class="modal-close">×</button></div>
+    <div class="modal-body">
+      <div class="stepper">
+        <div><div class="step-dot done">✓</div><div class="step-name">端口选择</div></div>
+        <div class="step-line"></div>
+        <div><div class="step-dot">2</div><div class="step-name">配置详情</div></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">名称 <span class="required">*</span></label><input class="form-input" placeholder="请输入代理名称"></div>
+        <div class="form-group"><label class="form-label">监听端口</label><input class="form-input" value="18080"></div>
+      </div>
+      <div class="form-group"><label class="form-label">协议 <span class="required">*</span></label>
+        <div class="seg"><span class="on">TCP</span><span>UDP</span><span>TLS</span></div>
+        <div class="form-hint">TCP：面向连接的流式传输，可带有序保证</div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">负载均衡 <span class="required">*</span></label><select class="form-input"><option>加权轮询</option></select></div>
+        <div class="form-group"><label class="form-label">描述</label><input class="form-input" placeholder="描述信息（可选）"></div>
+      </div>
+      <div class="form-group"><label class="form-label">目标节点 <span class="required">*</span></label>
+        <table class="targets-tbl"><tr><th>主机/域名</th><th>端口</th><th>权重</th><th>操作</th></tr>
+          <tr><td>192.168.0.13</td><td>80</td><td>100</td><td style="color:var(--danger)">删除</td></tr></table>
+        <button class="btn" style="margin-top:8px; height:26px; font-size:12px; padding:0 10px">+ 添加目标</button>
+      </div>
+      <div class="form-group" style="margin-top:6px; margin-bottom:0"><label class="cb"><input type="checkbox"> 高级配置&nbsp;<span style="color:var(--muted); font-weight:400; font-size:11.5px">健康检查（JSON）· 重试策略</span></label></div>
+    </div>
+    <div class="modal-footer"><button class="btn">上一步</button><button class="btn primary">创建 四层代理</button></div>
+  </div></div>
+  <div class="vp-note">折叠态 body ≈ 414px，余量 31px（最紧的一档）；向导视觉与现网完全连续，只是字段密度提高。<b>高级展开例外态保留</b>。</div>
+</div>
+
+<!-- ═══════════ ⑥-B ═══════════ -->
+<div class="cand">
+  <div class="cand-title">⑥-B m-xl 左右分栏：宽度换高度，高级展开也不滚<span class="cand-tag rec">推荐</span></div>
+  <div class="cand-meta">思路：弹窗升 <b>m-xl 1000px</b>（既有档），body 左右两栏——<b>左 = 基础字段竖排</b>（名称、监听端口、协议【保留三卡片竖排，说明不丢】、负载均衡、描述），<b>右 = 目标节点表 + 高级配置</b>。高度取两栏较高者：高级<b>展开</b>后右栏 ≈ 394px，加步进条 ≈ 432px ≤ 445 ✓——<b>唯一让「高级展开」也零滚动的方案</b>。</div>
+  <div class="vp"><div class="modal w-xl">
+    <div class="modal-header"><div><h2>新建 四层代理</h2><p class="modal-desc">按端口转发 TCP/UDP 流量到目标节点；发布后写入 Edge 并生成版本</p></div>
+      <div class="modal-meta"><span class="chip">步骤 2/2</span><span class="chip">集群 · monitor</span></div><button class="modal-close">×</button></div>
+    <div class="modal-body">
+      <div class="stepper-compact"><span class="sc-step">1 端口选择</span><span class="sc-link"></span><span class="sc-step on">2 配置详情</span></div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px">
+        <div>
+          <div class="sec-title">基础配置</div>
+          <div class="form-group"><label class="form-label">名称 <span class="required">*</span></label><input class="form-input" placeholder="请输入代理名称"></div>
+          <div class="form-group"><label class="form-label">监听端口</label><input class="form-input" value="18080"></div>
+          <div class="form-group"><label class="form-label">协议 <span class="required">*</span></label>
+            <div class="proto-cards">
+              <div class="proto-card"><b>TCP</b><p>面向连接的流式传输，可带有序保证</p></div>
+              <div class="proto-card off"><b>UDP</b><p>无连接的报文传输，低延迟</p></div>
+              <div class="proto-card off"><b>TLS</b><p>加密的 TCP 传输，保密性更高</p></div>
+            </div>
+          </div>
+          <div class="form-group"><label class="form-label">负载均衡 <span class="required">*</span></label><select class="form-input"><option>加权轮询</option></select></div>
+          <div class="form-group"><label class="form-label">描述</label><input class="form-input" placeholder="描述信息（可选）"></div>
+        </div>
+        <div style="border-left: 1px solid var(--border); padding-left: 28px">
+          <div class="sec-title">目标节点</div>
+          <table class="targets-tbl"><tr><th>主机/域名</th><th>端口</th><th>权重</th><th>操作</th></tr>
+            <tr><td>192.168.0.13</td><td>80</td><td>100</td><td style="color:var(--danger)">删除</td></tr></table>
+          <button class="btn" style="margin-top:8px; height:26px; font-size:12px; padding:0 10px">+ 添加目标</button>
+          <div class="collapse-header"><span class="collapse-arrow">▼</span> 高级配置 <span style="color:var(--muted); font-weight:400; font-size:11.5px">健康检查（JSON）· 重试策略</span></div>
+          <div class="adv-box">
+            <div class="form-group"><label class="form-label">健康检查（JSON）</label><textarea class="form-input mono" style="height:100px; resize:vertical">{"passes": ["healthy"], "fails": ["unhealthy:http_code=429"]}</textarea></div>
+            <div class="form-row" style="margin-bottom:0">
+              <div class="form-group" style="margin-bottom:0"><label class="form-label">重试次数</label><input class="form-input" placeholder="默认等于可用节点数"><div class="form-hint">0 = 不启用重试，留空 = 自动用节点数</div></div>
+              <div class="form-group" style="margin-bottom:0"><label class="form-label">重试超时（秒）</label><input class="form-input" placeholder="秒"><div class="form-hint">0 = 不限制重试时间</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn">上一步</button><button class="btn primary">创建 四层代理</button></div>
+  </div></div>
+  <div class="vp-note">此帧即<b>高级展开态</b>：右栏 394px + 步进 38px ≈ 432px，仍零滚动。基础态右栏只到折叠行（右栏 ~150px），左栏主导，更空。协议三卡片原样保留（竖排，说明文字完整）。</div>
+</div>
+
+<!-- ═══════════ ⑥-C ═══════════ -->
+<div class="cand">
+  <div class="cand-title">⑥-C 三步拆分：端口 → 基础 → 目标与高级</div>
+  <div class="cand-meta">思路：不止压缩，直接给「目标节点 + 高级配置」独立一步——每屏内容极薄，天然零滚动；高级配置在第三步<b>默认展开</b>（有专属空间，不再需要折叠态/展开态之分）。</div>
+  <div class="vp"><div class="modal">
+    <div class="modal-header"><div><h2>新建 四层代理</h2><p class="modal-desc">按端口转发 TCP/UDP 流量到目标节点；发布后写入 Edge 并生成版本</p></div><button class="modal-close">×</button></div>
+    <div class="modal-body">
+      <div class="stepper">
+        <div><div class="step-dot done">✓</div><div class="step-name">端口选择</div></div>
+        <div class="step-line"></div>
+        <div><div class="step-dot done">✓</div><div class="step-name">基础配置</div></div>
+        <div class="step-line"></div>
+        <div><div class="step-dot">3</div><div class="step-name">目标与高级</div></div>
+      </div>
+      <div class="form-group"><label class="form-label">目标节点 <span class="required">*</span></label>
+        <table class="targets-tbl"><tr><th>主机/域名</th><th>端口</th><th>权重</th><th>操作</th></tr>
+          <tr><td>192.168.0.13</td><td>80</td><td>100</td><td style="color:var(--danger)">删除</td></tr></table>
+        <button class="btn" style="margin-top:8px; height:26px; font-size:12px; padding:0 10px">+ 添加目标</button>
+      </div>
+      <div class="sec-title" style="margin-top:14px">高级配置（默认展开）</div>
+      <div class="adv-box">
+        <div class="form-group"><label class="form-label">健康检查（JSON）</label><textarea class="form-input mono" style="height:90px; resize:vertical">{"passes": ["healthy"]}</textarea></div>
+        <div class="form-row" style="margin-bottom:0">
+          <div class="form-group" style="margin-bottom:0"><label class="form-label">重试次数</label><input class="form-input" placeholder="默认等于可用节点数"></div>
+          <div class="form-group" style="margin-bottom:0"><label class="form-label">重试超时（秒）</label><input class="form-input" placeholder="秒"></div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn">上一步</button><button class="btn primary">创建 四层代理</button></div>
+  </div></div>
+  <div class="vp-note">Step3 body ≈ 400px（高级展开态）零滚动；Step2 基础配置 = 名称/端口/协议卡片/LB/描述 ≈ 330px。编辑已有代理时直接落在 Step3 附近。<b>代价</b>：多一次「下一步」；三步步进条稍宽（向导身份感反而更强）。</div>
+</div>
+
+<p class="page-desc" style="margin-top:36px">
+<b>裁决点</b>：④ 选 A（两步）/ B（Tab）/ C（手风琴，推荐）；⑥ 选 A（紧凑单列）/ B（m-xl 左右分栏，推荐）/ C（三步拆分）。
+三稿均未动任何实现代码；选定后我出第二批 openspec 变更再实施。
+</p>
+
+<!-- ═══════════════════ 第二波候选 ═══════════════════ -->
+<h1 style="margin-top:24px">第二波候选（机制另起：模板 / 选择器 / 双栏 / 向导退场 / 步骤导轨 / 目标优先）</h1>
+
+<!-- ═══════════ ④-D ═══════════ -->
+<div class="cand">
+  <div class="cand-title">④-D 角色模板预设：先选模板，自定义才见矩阵</div>
+  <div class="cand-meta">思路：多数用户属于少数几种原型——用 <b>4 张模板单选卡</b>（只读运维 / 日常开发 / 全功能运维 / 自定义）替代 28 键矩阵的首屏；模板 = 前端预设（保存时展开成具体权限键，后端零改动）；选「自定义」展开权限明细（复用 ④-C 单开手风琴）。默认态 body ≈ 370px。</div>
+  <div class="pair">
+    <div class="col">
+      <div class="col-label">模板态（默认，body ≈ 370px）</div>
+      <div class="vp"><div class="modal w-lg">
+        <div class="modal-header"><div><h2>新建用户</h2><p class="modal-desc">配置系统账号、角色与资源权限</p></div><button class="modal-close">×</button></div>
+        <div class="modal-body">
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">用户名 <span class="required">*</span></label><input class="form-input" placeholder="newuser"></div>
+            <div class="form-group"><label class="form-label">密码 <span class="required">*</span></label><input class="form-input" placeholder="6-50 位字符"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">角色 <span class="required">*</span></label><select class="form-input"><option>普通用户</option></select></div>
+            <div class="form-group"><label class="form-label">状态</label><div class="seg"><span class="on">启用</span><span>禁用</span></div></div>
+          </div>
+          <div class="form-label" style="margin-top:2px">权限模板 <span class="required" style="color:var(--muted)"></span></div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px">
+            <div style="border:1.5px solid var(--accent); border-radius:var(--radius-md); padding:8px 12px; background:var(--surface)"><b style="font-size:13px">只读运维</b><div style="font-size:11.5px; color:var(--muted)">看板 + 状态查询类 8 项</div></div>
+            <div style="border:1px solid var(--border); border-radius:var(--radius-md); padding:8px 12px; background:var(--surface)"><b style="font-size:13px">日常开发</b><div style="font-size:11.5px; color:var(--muted)">路由/上游/插件组等 14 项</div></div>
+            <div style="border:1px solid var(--border); border-radius:var(--radius-md); padding:8px 12px; background:var(--surface)"><b style="font-size:13px">全功能运维</b><div style="font-size:11.5px; color:var(--muted)">除系统管理外全部 23 项</div></div>
+            <div style="border:1px solid var(--border); border-radius:var(--radius-md); padding:8px 12px; background:var(--surface)"><b style="font-size:13px">自定义</b><div style="font-size:11.5px; color:var(--muted)">逐项勾选（展开明细）</div></div>
+          </div>
+          <div class="acc-row"><span class="arrow">▶</span> <span class="name">模板明细预览</span> <span class="cnt">只读运维 = 看板·集群查看·节点状态…</span> <span class="sel">查看</span></div>
+          <div class="acc-row"><span class="arrow">▶</span> <span class="name">集群权限</span> <span class="cnt">选择可访问的集群</span> <span class="sel">已选 0</span></div>
+        </div>
+        <div class="modal-footer"><button class="btn">取消</button><button class="btn primary">保存</button></div>
+      </div></div>
+      <div class="vp-note">模板卡自带「包含哪些」的一句话说明；「模板明细预览」可展开看该模板勾了哪些键（只读）</div>
+    </div>
+    <div class="col">
+      <div class="col-label">自定义态（展开明细，单开手风琴 body ≈ 460px）</div>
+      <div class="vp"><div class="modal w-lg">
+        <div class="modal-header"><div><h2>新建用户</h2><p class="modal-desc">配置系统账号、角色与资源权限</p></div><button class="modal-close">×</button></div>
+        <div class="modal-body">
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">用户名 <span class="required">*</span></label><input class="form-input" placeholder="newuser"></div>
+            <div class="form-group"><label class="form-label">密码 <span class="required">*</span></label><input class="form-input" placeholder="6-50 位字符"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">角色 <span class="required">*</span></label><select class="form-input"><option>普通用户</option></select></div>
+            <div class="form-group"><label class="form-label">状态</label><div class="seg"><span class="on">启用</span><span>禁用</span></div></div>
+          </div>
+          <div class="form-label" style="margin-top:2px">权限模板</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px">
+            <div style="border:1px solid var(--border); border-radius:var(--radius-md); padding:6px 12px; background:var(--surface)"><b style="font-size:12.5px">只读运维</b></div>
+            <div style="border:1px solid var(--border); border-radius:var(--radius-md); padding:6px 12px; background:var(--surface)"><b style="font-size:12.5px">日常开发</b></div>
+            <div style="border:1px solid var(--border); border-radius:var(--radius-md); padding:6px 12px; background:var(--surface)"><b style="font-size:12.5px">全功能运维</b></div>
+            <div style="border:1.5px solid var(--accent); border-radius:var(--radius-md); padding:6px 12px; background:var(--accent-bg)"><b style="font-size:12.5px; color:var(--accent)">自定义</b></div>
+          </div>
+          <div class="acc-row" style="border-radius:var(--radius-md) var(--radius-md) 0 0; margin-bottom:0"><input type="checkbox"> <span class="arrow">▼</span> <span class="name">核心功能</span> <span class="cnt">9 项</span> <span class="sel">已选 2/9</span></div>
+          <div class="acc-body"><label class="cb"><input type="checkbox" checked>集群管理</label><label class="cb"><input type="checkbox" checked>节点管理</label><label class="cb"><input type="checkbox">上游管理</label><label class="cb"><input type="checkbox">路由管理</label><label class="cb"><input type="checkbox">插件组</label><label class="cb"><input type="checkbox">插件元数据</label><label class="cb"><input type="checkbox">全局规则</label><label class="cb"><input type="checkbox">静态资源</label><label class="cb"><input type="checkbox">插件开关</label></div>
+          <div class="acc-row"><input type="checkbox"> <span class="arrow">▶</span> <span class="name">证书管理</span> <span class="cnt">1 项</span> <span class="sel">已选 0/1</span></div>
+          <div class="acc-row"><input type="checkbox"> <span class="arrow">▶</span> <span class="name">边缘网络</span> <span class="cnt">4 项</span> <span class="sel">已选 0/4</span></div>
+          <div class="acc-row"><input type="checkbox"> <span class="arrow">▶</span> <span class="name">监控</span> <span class="cnt">2 项</span> <span class="sel">已选 0/2</span></div>
+          <div class="acc-row"><input type="checkbox"> <span class="arrow">▶</span> <span class="name">运维管理</span> <span class="cnt">5 项</span> <span class="sel">已选 0/5</span></div>
+          <div class="acc-row"><input type="checkbox"> <span class="arrow">▶</span> <span class="name">系统管理</span> <span class="cnt">5 项</span> <span class="sel">已选 0/5</span></div>
+          <div class="acc-row"><span class="arrow">▶</span> <span class="name">集群权限</span> <span class="cnt">选择可访问的集群</span> <span class="sel">已选 0</span></div>
+        </div>
+        <div class="modal-footer"><button class="btn">取消</button><button class="btn primary">保存</button></div>
+      </div></div>
+      <div class="vp-note">自定义 = 模板卡缩为一行 + ④-C 手风琴明细（单开互斥，恒零滚动）</div>
+    </div>
+  </div>
+  <div class="vp-note"><b>代价（产品级）</b>：引入「模板」新概念（纯前端预设，不改后端/不改权限模型）；模板清单需要定义与维护（常量放前端，命名走中文）；首模板人选错要换——点卡即换，已勾明细清空重置需确认。</div>
+</div>
+
+<!-- ═══════════ ④-E ═══════════ -->
+<div class="cand">
+  <div class="cand-title">④-E 多选选择器化：权限收进下拉，弹窗只剩 chips</div>
+  <div class="cand-meta">思路：资源权限 / 集群权限各变成一个 <b>带搜索的分组多选下拉</b>（ClusterSelect 同款交互语言；下拉面板里组头可全选、组名小字分隔），弹窗本体只显示已选 chips。弹窗 ≈ 350px 零滚动；28 个键活在按需打开的面板里。</div>
+  <div class="vp"><div class="modal w-lg">
+    <div class="modal-header"><div><h2>新建用户</h2><p class="modal-desc">配置系统账号、角色与资源权限</p></div><button class="modal-close">×</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">用户名 <span class="required">*</span></label><input class="form-input" placeholder="newuser"></div>
+        <div class="form-group"><label class="form-label">密码 <span class="required">*</span></label><input class="form-input" placeholder="6-50 位字符"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">角色 <span class="required">*</span></label><select class="form-input"><option>普通用户</option></select></div>
+        <div class="form-group"><label class="form-label">状态</label><div class="seg"><span class="on">启用</span><span>禁用</span></div></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">资源权限 <span style="color:var(--muted); font-weight:400; font-size:11.5px">已选 3/28 · 点下拉按组勾选，支持搜索</span></label>
+        <div class="form-input" style="height:auto; min-height:36px; padding:4px 8px; display:flex; flex-wrap:wrap; gap:4px; cursor:pointer; align-items:center">
+          <span class="stag">集群管理<span class="x">×</span></span><span class="stag">节点管理<span class="x">×</span></span><span class="stag">指标看板<span class="x">×</span></span>
+          <span style="color:var(--muted); font-size:11.5px">＋ 添加</span>
+        </div>
+      </div>
+      <div class="form-group" style="margin-bottom:0">
+        <label class="form-label">集群权限 <span style="color:var(--muted); font-weight:400; font-size:11.5px">已选 1/3</span></label>
+        <div class="form-input" style="height:auto; min-height:36px; padding:4px 8px; display:flex; flex-wrap:wrap; gap:4px; cursor:pointer; align-items:center">
+          <span class="stag">monitor<span class="x">×</span></span>
+          <span style="color:var(--muted); font-size:11.5px">＋ 选择集群</span>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn">取消</button><button class="btn primary">保存</button></div>
+  </div></div>
+  <div class="vp-note">下拉面板（示意）：搜索框 + 组头「核心功能 [全选]」+ 三列键勾选；面板高 ~300px 内滚（下拉惯例，非弹窗滚动）。<b>代价</b>：全量权限不可一眼总览（chips 即概览）；组级全选要开两次面板？不——面板常驻组头全选。</div>
+</div>
+
+<!-- ═══════════ ④-F ═══════════ -->
+<div class="cand">
+  <div class="cand-title">④-F m-xl 左右双栏：左账号右权限，全铺开一屏同见</div>
+  <div class="cand-meta">思路：与 ⑥-B 同语言——弹窗 m-xl 1000px；<b>左栏 = 账号四字段</b>，<b>右栏 = 资源权限扁平 3 列网格 + 集群权限全铺开</b>（无折叠无 Tab 无分步）。右栏 ≈ 414px、body ≈ 454px ≤ 483px ✓。若 ⑥ 选了 B，④ 选 F 则两个弹窗形态统一。</div>
+  <div class="vp"><div class="modal w-xl">
+    <div class="modal-header"><div><h2>新建用户</h2><p class="modal-desc">配置系统账号、角色与资源权限</p></div><button class="modal-close">×</button></div>
+    <div class="modal-body">
+      <div style="display:grid; grid-template-columns: 320px 1fr; gap: 0 32px">
+        <div style="border-right:1px solid var(--border); padding-right:32px">
+          <div class="sec-title">账号</div>
+          <div class="form-group"><label class="form-label">用户名 <span class="required">*</span></label><input class="form-input" placeholder="newuser"></div>
+          <div class="form-group"><label class="form-label">密码 <span class="required">*</span></label><input class="form-input" placeholder="6-50 位字符"></div>
+          <div class="form-group"><label class="form-label">角色 <span class="required">*</span></label><select class="form-input"><option>普通用户</option></select></div>
+          <div class="form-group"><label class="form-label">状态</label><div class="seg"><span class="on">启用</span><span>禁用</span></div></div>
+        </div>
+        <div>
+          <div class="sec-title">资源权限（28 项 · 组头全选）</div>
+          <div class="perm-section" style="margin-top:0"><input type="checkbox"> 核心功能 <span class="cnt">9 项 · 已选 0</span></div>
+          <div class="perm-grid" style="grid-template-columns:repeat(3,1fr)"><label class="cb"><input type="checkbox">集群管理</label><label class="cb"><input type="checkbox">节点管理</label><label class="cb"><input type="checkbox">上游管理</label><label class="cb"><input type="checkbox">路由管理</label><label class="cb"><input type="checkbox">插件组</label><label class="cb"><input type="checkbox">插件元数据</label><label class="cb"><input type="checkbox">全局规则</label><label class="cb"><input type="checkbox">静态资源</label><label class="cb"><input type="checkbox">插件开关</label></div>
+          <div class="perm-section"><input type="checkbox"> 证书管理 <span class="cnt">1 项 · 已选 0</span></div>
+          <div class="perm-grid" style="grid-template-columns:repeat(3,1fr)"><label class="cb"><input type="checkbox">SSL 证书（CA/服务器）</label></div>
+          <div class="perm-section"><input type="checkbox"> 边缘网络 <span class="cnt">4 项 · 已选 0</span></div>
+          <div class="perm-grid" style="grid-template-columns:repeat(3,1fr)"><label class="cb"><input type="checkbox">四层代理</label><label class="cb"><input type="checkbox">DNS 代理</label><label class="cb"><input type="checkbox">DNS 查询</label><label class="cb"><input type="checkbox">edge.env 配置</label></div>
+          <div class="perm-section"><input type="checkbox"> 监控 <span class="cnt">2 项 · 已选 0</span></div>
+          <div class="perm-grid" style="grid-template-columns:repeat(3,1fr)"><label class="cb"><input type="checkbox">指标看板</label><label class="cb"><input type="checkbox">ClickHouse</label></div>
+          <div class="perm-section"><input type="checkbox"> 运维管理 <span class="cnt">5 项 · 已选 0</span></div>
+          <div class="perm-grid" style="grid-template-columns:repeat(3,1fr)"><label class="cb"><input type="checkbox">节点任务</label><label class="cb"><input type="checkbox">自启动</label><label class="cb"><input type="checkbox">备份管理</label><label class="cb"><input type="checkbox">Ansible 清单</label><label class="cb"><input type="checkbox">数据库管理</label></div>
+          <div class="perm-section"><input type="checkbox"> 系统管理 <span class="cnt">5 项 · 已选 0</span></div>
+          <div class="perm-grid" style="grid-template-columns:repeat(3,1fr)"><label class="cb"><input type="checkbox">用户管理</label><label class="cb"><input type="checkbox">审计日志</label><label class="cb"><input type="checkbox">中继区域</label><label class="cb"><input type="checkbox">Edge 导入</label><label class="cb"><input type="checkbox">系统配置</label></div>
+          <div class="perm-section">集群权限 <span class="cnt">已选 2</span></div>
+          <div class="selected-tags"><span class="stag">monitor<span class="x">×</span></span><span class="stag">开发环境<span class="x">×</span></span><button class="link-btn">＋ 选择集群</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn">取消</button><button class="btn primary">保存</button></div>
+  </div></div>
+  <div class="vp-note">body ≈ 454px ≤ 483px（余量 29px，第二紧）；权限 3 列网格在 ~600px 右栏宽度下「SSL 证书（CA/服务器）」等长键名折行仍在格内。</div>
+</div>
+
+<!-- ═══════════ ⑥-D ═══════════ -->
+<div class="cand">
+  <div class="cand-title">⑥-D 向导退场·单表单化（产品级简化）</div>
+  <div class="cand-meta">思路：创建/编辑共用<b>同一个表单弹窗</b>（m-xl 双栏，⑥-B 的骨架）；Step1 的「检测可用端口」（SSE 流程）内嵌为可选工具区——「监听端口」旁一个「从可用端口检测」开关，展开检测工具（集群/节点已在上文选择，SSE 日志 + 端口网格），手动输入端口本来就支持。<b>编辑态本来就直进配置表单——单表单让创建与编辑完全同构，向导概念消失。</b>基础态 body ≈ 344px。</div>
+  <div class="vp"><div class="modal w-xl">
+    <div class="modal-header"><div><h2>新建 四层代理</h2><p class="modal-desc">按端口转发 TCP/UDP 流量到目标节点；保存后需发布写入 Edge 并生成版本</p></div>
+      <div class="modal-meta"><span class="chip">集群 · monitor</span></div><button class="modal-close">×</button></div>
+    <div class="modal-body">
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 0 28px">
+        <div style="border-right:1px solid var(--border); padding-right:28px">
+          <div class="sec-title">基础配置</div>
+          <div class="form-group"><label class="form-label">参考节点 <span class="required">*</span></label><select class="form-input"><option>192.168.0.13:9180</option></select></div>
+          <div class="form-group"><label class="form-label">名称 <span class="required">*</span></label><input class="form-input" placeholder="请输入代理名称"></div>
+          <div class="form-group">
+            <label class="form-label">监听端口</label>
+            <input class="form-input" value="18080">
+            <div style="margin-top:6px"><label class="cb"><input type="checkbox"> 从可用端口检测 <span style="color:var(--muted); font-weight:400; font-size:11.5px">（SSE 实时探测节点空闲端口）</span></label></div>
+            <div style="border:1px dashed var(--border); border-radius:var(--radius-md); padding:8px 10px; margin-top:6px; font-size:12px; color:var(--muted)">检测工具区（展开时）：[检测可用端口] 按钮 → SSE 日志行 → 端口网格点选</div>
+          </div>
+        </div>
+        <div>
+          <div class="sec-title">转发与目标</div>
+          <div class="form-group"><label class="form-label">协议 <span class="required">*</span></label>
+            <div class="seg"><span class="on">TCP</span><span>UDP</span><span>TLS</span></div>
+            <div class="form-hint">TCP：面向连接的流式传输，可带有序保证</div>
+          </div>
+          <div class="form-group"><label class="form-label">负载均衡 <span class="required">*</span></label><select class="form-input"><option>加权轮询</option></select></div>
+          <div class="form-group"><label class="form-label">描述</label><input class="form-input" placeholder="描述信息（可选）"></div>
+          <div class="form-group" style="margin-bottom:0"><label class="form-label">目标节点 <span class="required">*</span></label>
+            <table class="targets-tbl"><tr><th>主机/域名</th><th>端口</th><th>权重</th><th>操作</th></tr>
+              <tr><td>192.168.0.13</td><td>80</td><td>100</td><td style="color:var(--danger)">删除</td></tr></table>
+            <button class="btn" style="margin-top:8px; height:26px; font-size:12px; padding:0 10px">+ 添加目标</button>
+          </div>
+        </div>
+      </div>
+      <div class="collapse-header"><span class="collapse-arrow">▶</span> 高级配置 <span style="color:var(--muted); font-weight:400; font-size:11.5px">健康检查（JSON）· 重试策略</span></div>
+    </div>
+    <div class="modal-footer"><button class="btn">取消</button><button class="btn primary">创建 四层代理</button></div>
+  </div></div>
+  <div class="vp-note">基础态 ≈ 344px；高级展开 +250px → 594px > 445px 仍会滚（可再把高级并入右栏底部——即 ⑥-B 完全体）。<b>代价（须明确裁决）</b>：两步向导（含端口检测的强引导）退场，改产品流程；「保存≠发布」提示语上移头部描述。</div>
+</div>
+
+<!-- ═══════════ ⑥-E ═══════════ -->
+<div class="cand">
+  <div class="cand-title">⑥-E 左步骤导轨（m-xl，安装向导式）</div>
+  <div class="cand-meta">思路：大顶部步进条改为<b>左侧竖排步骤导航</b>（Step1 端口选择 ✓ / Step2 配置详情 ●），右侧内容列 ~700px 宽。内容 = 单列紧凑字段 ≈ 378px，余量巨大；步骤数增长时导轨天然扩展，顶部高度 0 占用。</div>
+  <div class="vp"><div class="modal w-xl">
+    <div class="modal-header"><div><h2>新建 四层代理</h2><p class="modal-desc">按端口转发 TCP/UDP 流量到目标节点；发布后写入 Edge 并生成版本</p></div><button class="modal-close">×</button></div>
+    <div class="modal-body" style="display:grid; grid-template-columns: 180px 1fr; gap: 24px">
+      <div style="border-right:1px solid var(--border); padding-right:16px">
+        <div style="display:flex; gap:10px; align-items:flex-start; margin-bottom:18px"><span class="step-dot done">✓</span><div><div style="font-size:13px; font-weight:600">端口选择</div><div style="font-size:11px; color:var(--muted)">monitor · 192.168.0.13</div></div></div>
+        <div style="display:flex; gap:10px; align-items:flex-start"><span class="step-dot">2</span><div><div style="font-size:13px; font-weight:600; color:var(--accent)">配置详情</div><div style="font-size:11px; color:var(--muted)">协议 · 目标 · 高级</div></div></div>
+      </div>
+      <div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">名称 <span class="required">*</span></label><input class="form-input" placeholder="请输入代理名称"></div>
+          <div class="form-group"><label class="form-label">监听端口</label><input class="form-input" value="18080"></div>
+        </div>
+        <div class="form-group"><label class="form-label">协议 <span class="required">*</span></label>
+          <div class="proto-cards" style="flex-direction:row">
+            <div class="proto-card" style="flex:1"><b>TCP</b><p>流式传输，可带有序保证</p></div>
+            <div class="proto-card off" style="flex:1"><b>UDP</b><p>无连接报文，低延迟</p></div>
+            <div class="proto-card off" style="flex:1"><b>TLS</b><p>加密 TCP，保密性更高</p></div>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">负载均衡 <span class="required">*</span></label><select class="form-input"><option>加权轮询</option></select></div>
+          <div class="form-group"><label class="form-label">描述</label><input class="form-input" placeholder="描述信息（可选）"></div>
+        </div>
+        <div class="form-group"><label class="form-label">目标节点 <span class="required">*</span></label>
+          <table class="targets-tbl"><tr><th>主机/域名</th><th>端口</th><th>权重</th><th>操作</th></tr>
+            <tr><td>192.168.0.13</td><td>80</td><td>100</td><td style="color:var(--danger)">删除</td></tr></table>
+          <button class="btn" style="margin-top:8px; height:26px; font-size:12px; padding:0 10px">+ 添加目标</button>
+        </div>
+        <div class="collapse-header"><span class="collapse-arrow">▶</span> 高级配置 <span style="color:var(--muted); font-weight:400; font-size:11.5px">健康检查（JSON）· 重试策略</span></div>
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn">上一步</button><button class="btn primary">创建 四层代理</button></div>
+  </div></div>
+  <div class="vp-note">body ≈ 380px（余量 65px，六案中最宽裕）；协议卡片横排说明保留；左轨兼作「已选上下文」展示（Step1 摘要常驻）。高级展开 +250px → 630px 仍超（例外态同 A）。</div>
+</div>
+
+<!-- ═══════════ ⑥-F ═══════════ -->
+<div class="cand">
+  <div class="cand-title">⑥-F 目标优先逆序（大步进条保留）</div>
+  <div class="cand-meta">思路：信息层级反转——从「端口选择」出来，第一件事本来就是<b>「转发到哪」</b>：目标节点表置顶，随后 名称│端口、协议 seg、负载均衡│描述，高级折叠。向导身份（大步进条）保留。折叠态 ≈ 414px ≤ 445px ✓。</div>
+  <div class="vp"><div class="modal">
+    <div class="modal-header"><div><h2>新建 四层代理</h2><p class="modal-desc">按端口转发 TCP/UDP 流量到目标节点；发布后写入 Edge 并生成版本</p></div><button class="modal-close">×</button></div>
+    <div class="modal-body">
+      <div class="stepper">
+        <div><div class="step-dot done">✓</div><div class="step-name">端口选择</div></div>
+        <div class="step-line"></div>
+        <div><div class="step-dot">2</div><div class="step-name">配置详情</div></div>
+      </div>
+      <div class="form-group"><label class="form-label">目标节点 <span class="required">*</span></label>
+        <table class="targets-tbl"><tr><th>主机/域名</th><th>端口</th><th>权重</th><th>操作</th></tr>
+          <tr><td>192.168.0.13</td><td>80</td><td>100</td><td style="color:var(--danger)">删除</td></tr></table>
+        <button class="btn" style="margin-top:8px; height:26px; font-size:12px; padding:0 10px">+ 添加目标</button>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">名称 <span class="required">*</span></label><input class="form-input" placeholder="请输入代理名称"></div>
+        <div class="form-group"><label class="form-label">监听端口</label><input class="form-input" value="18080"></div>
+      </div>
+      <div class="form-group"><label class="form-label">协议 <span class="required">*</span></label>
+        <div class="seg"><span class="on">TCP</span><span>UDP</span><span>TLS</span></div>
+        <div class="form-hint">TCP：面向连接的流式传输，可带有序保证</div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">负载均衡 <span class="required">*</span></label><select class="form-input"><option>加权轮询</option></select></div>
+        <div class="form-group"><label class="form-label">描述</label><input class="form-input" placeholder="描述信息（可选）"></div>
+      </div>
+      <div class="form-group" style="margin-top:6px; margin-bottom:0"><label class="cb"><input type="checkbox"> 高级配置&nbsp;<span style="color:var(--muted); font-weight:400; font-size:11.5px">健康检查（JSON）· 重试策略</span></label></div>
+    </div>
+    <div class="modal-footer"><button class="btn">上一步</button><button class="btn primary">创建 四层代理</button></div>
+  </div></div>
+  <div class="vp-note">折叠态 ≈ 414px；高级展开例外态同 ⑥-A。与 ⑥-A 差别仅在信息顺序（转发语义优先）。</div>
+</div>
+
+
+<!-- ═══════════ 第三波（向导身份感保留向） ═══════════ -->
+<h1 style="margin-top:24px">第三波候选（大步进条 / 协议卡片保真向）</h1>
+
+<!-- ⑥-G -->
+<div class="cand">
+  <div class="cand-title">⑥-G 三列入口行（原教旨：向导观感全保留）</div>
+  <div class="cand-meta">大步进条、协议三卡横排（描述完整）全部保留；唯一改动 = 名称│监听端口│负载均衡 并一行三列、描述通栏、高级折叠。折叠态 body ≈ 410px ≤ 445 ✓（余 35px）；高级展开仍属例外滚动。</div>
+  <div class="vp"><div class="modal">
+    <div class="modal-header"><div><h2>新建 四层代理</h2><p class="modal-desc">按端口转发 TCP/UDP 流量到目标节点；发布后写入 Edge 并生成版本</p></div><button class="modal-close">×</button></div>
+    <div class="modal-body">
+      <div class="stepper" style="padding:10px 0 14px">
+        <div><div class="step-dot done">✓</div><div class="step-name">端口选择</div></div>
+        <div class="step-line"></div>
+        <div><div class="step-dot">2</div><div class="step-name">配置详情</div></div>
+      </div>
+      <div class="form-row" style="grid-template-columns: 1fr 1fr 1fr">
+        <div class="form-group"><label class="form-label">名称 <span class="required">*</span></label><input class="form-input" placeholder="请输入代理名称"></div>
+        <div class="form-group"><label class="form-label">监听端口</label><input class="form-input" value="18080"></div>
+        <div class="form-group"><label class="form-label">负载均衡 <span class="required">*</span></label><select class="form-input"><option>加权轮询</option></select></div>
+      </div>
+      <div class="form-group"><label class="form-label">协议 <span class="required">*</span></label>
+        <div class="proto-cards" style="flex-direction: row">
+          <div class="proto-card"><b>TCP</b><p>面向连接的流式传输，可带有序保证</p></div>
+          <div class="proto-card" style="border-color:var(--border)"><b>UDP</b><p>无连接的报文传输，低延迟</p></div>
+          <div class="proto-card" style="border-color:var(--border)"><b>TLS</b><p>加密的 TCP 传输，保密性更高</p></div>
+        </div>
+        <div class="form-hint">按 TCP 协议转发到上游节点</div>
+      </div>
+      <div class="form-group"><label class="form-label">描述</label><input class="form-input" placeholder="描述信息（可选）"></div>
+      <div class="form-group"><label class="form-label">目标节点 <span class="required">*</span></label>
+        <table class="targets-tbl"><tr><th>主机/域名</th><th>端口</th><th>权重</th><th>操作</th></tr>
+          <tr><td>192.168.0.13</td><td>80</td><td>100</td><td style="color:var(--danger)">删除</td></tr></table>
+        <button class="btn" style="margin-top:8px; height:26px; font-size:12px; padding:0 10px">+ 添加目标</button>
+      </div>
+      <div class="form-group" style="margin-top:6px; margin-bottom:0"><label class="cb"><input type="checkbox"> 高级配置&nbsp;<span style="color:var(--muted); font-weight:400; font-size:11.5px">健康检查（JSON）· 重试策略</span></label></div>
+    </div>
+    <div class="modal-footer"><button class="btn">上一步</button><button class="btn primary">创建 四层代理</button></div>
+  </div></div>
+  <div class="vp-note">与现网的差异仅两处：入口字段三列化、高级折叠。协议卡片/大步进条/字段顺序全部原样。</div>
+</div>
+
+<!-- ⑥-H -->
+<div class="cand">
+  <div class="cand-title">⑥-H 分区带（语义分区标题：入口 / 转发 / 目标）</div>
+  <div class="cand-meta">紧凑单列 + 三条语义分区标题（入口 / 转发策略 / 目标节点），浏览有段落感。折叠态 body ≈ 428px ✓；高级展开例外滚动。</div>
+  <div class="vp"><div class="modal">
+    <div class="modal-header"><div><h2>新建 四层代理</h2><p class="modal-desc">按端口转发 TCP/UDP 流量到目标节点；发布后写入 Edge 并生成版本</p></div><button class="modal-close">×</button></div>
+    <div class="modal-body">
+      <div class="stepper-compact"><span class="sc-step">1 端口选择</span><span class="sc-link"></span><span class="sc-step on">2 配置详情</span></div>
+      <div class="sec-title">入口</div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">名称 <span class="required">*</span></label><input class="form-input" placeholder="请输入代理名称"></div>
+        <div class="form-group"><label class="form-label">监听端口</label><input class="form-input" value="18080"></div>
+      </div>
+      <div class="form-group"><label class="form-label">协议 <span class="required">*</span></label>
+        <div class="seg"><span class="on">TCP</span><span>UDP</span><span>TLS</span></div>
+        <div class="form-hint">TCP：面向连接的流式传输，可带有序保证</div>
+      </div>
+      <div class="sec-title">转发策略</div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">负载均衡 <span class="required">*</span></label><select class="form-input"><option>加权轮询</option></select></div>
+        <div class="form-group"><label class="form-label">描述</label><input class="form-input" placeholder="描述信息（可选）"></div>
+      </div>
+      <div class="sec-title">目标</div>
+      <div class="form-group"><label class="form-label">目标节点 <span class="required">*</span></label>
+        <table class="targets-tbl"><tr><th>主机/域名</th><th>端口</th><th>权重</th><th>操作</th></tr>
+          <tr><td>192.168.0.13</td><td>80</td><td>100</td><td style="color:var(--danger)">删除</td></tr></table>
+        <button class="btn" style="margin-top:8px; height:26px; font-size:12px; padding:0 10px">+ 添加目标</button>
+      </div>
+      <div class="form-group" style="margin-top:6px; margin-bottom:0"><label class="cb"><input type="checkbox"> 高级配置&nbsp;<span style="color:var(--muted); font-weight:400; font-size:11.5px">健康检查（JSON）· 重试策略</span></label></div>
+    </div>
+    <div class="modal-footer"><button class="btn">上一步</button><button class="btn primary">创建 四层代理</button></div>
+  </div></div>
+  <div class="vp-note">分区标题（muted 小字）= 平台分组带语言；标题行仅 22px × 3。</div>
+</div>
+
+<!-- ⑥-I -->
+<div class="cand">
+  <div class="cand-title">⑥-I 协议置顶叙事（转发语义：先选怎么转发）</div>
+  <div class="cand-meta">协议三卡片置顶为视觉主体（从端口选择出来，先定转发方式），随后 名称│端口、负载均衡│描述、目标、高级折叠。折叠态 body ≈ 428px ✓。</div>
+  <div class="vp"><div class="modal">
+    <div class="modal-header"><div><h2>新建 四层代理</h2><p class="modal-desc">按端口转发 TCP/UDP 流量到目标节点；发布后写入 Edge 并生成版本</p></div><button class="modal-close">×</button></div>
+    <div class="modal-body">
+      <div class="stepper" style="padding:10px 0 14px">
+        <div><div class="step-dot done">✓</div><div class="step-name">端口选择</div></div>
+        <div class="step-line"></div>
+        <div><div class="step-dot">2</div><div class="step-name">配置详情</div></div>
+      </div>
+      <div class="form-group"><label class="form-label">协议 <span class="required">*</span></label>
+        <div class="proto-cards">
+          <div class="proto-card"><b>TCP</b><p>面向连接的流式传输，可带有序保证</p></div>
+          <div class="proto-card" style="border-color:var(--border)"><b>UDP</b><p>无连接的报文传输，低延迟</p></div>
+          <div class="proto-card" style="border-color:var(--border)"><b>TLS</b><p>加密的 TCP 传输，保密性更高</p></div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">名称 <span class="required">*</span></label><input class="form-input" placeholder="请输入代理名称"></div>
+        <div class="form-group"><label class="form-label">监听端口</label><input class="form-input" value="18080"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">负载均衡 <span class="required">*</span></label><select class="form-input"><option>加权轮询</option></select></div>
+        <div class="form-group"><label class="form-label">描述</label><input class="form-input" placeholder="描述信息（可选）"></div>
+      </div>
+      <div class="form-group"><label class="form-label">目标节点 <span class="required">*</span></label>
+        <table class="targets-tbl"><tr><th>主机/域名</th><th>端口</th><th>权重</th><th>操作</th></tr>
+          <tr><td>192.168.0.13</td><td>80</td><td>100</td><td style="color:var(--danger)">删除</td></tr></table>
+        <button class="btn" style="margin-top:8px; height:26px; font-size:12px; padding:0 10px">+ 添加目标</button>
+      </div>
+      <div class="form-group" style="margin-top:6px; margin-bottom:0"><label class="cb"><input type="checkbox"> 高级配置&nbsp;<span style="color:var(--muted); font-weight:400; font-size:11.5px">健康检查（JSON）· 重试策略</span></label></div>
+    </div>
+    <div class="modal-footer"><button class="btn">上一步</button><button class="btn primary">创建 四层代理</button></div>
+  </div></div>
+  <div class="vp-note">协议卡片无 hint（卡片内描述已承载）；字段顺序变化是本案核心。</div>
+</div>
+
+<!-- ⑥-N -->
+<div class="cand">
+  <div class="cand-title">⑥-N m-lg 窄双栏（B 的紧凑版：高级展开也不滚）</div>
+  <div class="cand-meta">弹窗 m-lg 800px；紧凑步进条 + 左右双栏：左 380 基础（协议卡片竖排、描述保留），右 = 目标节点 + 高级配置。<b>高级展开后右栏 390px ≤ 404px——800px 宽度下也做到展开零滚动</b>（B 用 1000px 达成，N 用 800px 达成）。</div>
+  <div class="vp"><div class="modal w-lg">
+    <div class="modal-header"><div><h2>新建 四层代理</h2><p class="modal-desc">按端口转发 TCP/UDP 流量到目标节点；发布后写入 Edge 并生成版本</p></div>
+      <div class="modal-meta"><span class="chip">步骤 2/2</span><span class="chip">集群 · monitor</span></div><button class="modal-close">×</button></div>
+    <div class="modal-body">
+      <div class="stepper-compact"><span class="sc-step">1 端口选择</span><span class="sc-link"></span><span class="sc-step on">2 配置详情</span></div>
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 0 24px">
+        <div style="border-right:1px solid var(--border); padding-right:24px">
+          <div class="sec-title">基础配置</div>
+          <div class="form-group"><label class="form-label">名称 <span class="required">*</span></label><input class="form-input" placeholder="请输入代理名称"></div>
+          <div class="form-group"><label class="form-label">监听端口</label><input class="form-input" value="18080"></div>
+          <div class="form-group"><label class="form-label">协议 <span class="required">*</span></label>
+            <div class="proto-cards" style="flex-direction:column; gap:6px">
+              <div class="proto-card"><b>TCP</b><p>面向连接的流式传输，可带有序保证</p></div>
+              <div class="proto-card off" style="border-color:var(--border)"><b>UDP</b><p>无连接的报文传输，低延迟</p></div>
+              <div class="proto-card off" style="border-color:var(--border)"><b>TLS</b><p>加密的 TCP 传输，保密性更高</p></div>
+            </div>
+          </div>
+          <div class="form-group"><label class="form-label">负载均衡 <span class="required">*</span></label><select class="form-input"><option>加权轮询</option></select></div>
+          <div class="form-group" style="margin-bottom:0"><label class="form-label">描述</label><input class="form-input" placeholder="描述信息（可选）"></div>
+        </div>
+        <div>
+          <div class="sec-title">目标节点</div>
+          <table class="targets-tbl"><tr><th>主机/域名</th><th>端口</th><th>权重</th><th>操作</th></tr>
+            <tr><td>192.168.0.13</td><td>80</td><td>100</td><td style="color:var(--danger)">删除</td></tr></table>
+          <button class="btn" style="margin-top:8px; height:26px; font-size:12px; padding:0 10px">+ 添加目标</button>
+          <div class="collapse-header" style="margin-top:10px"><span class="collapse-arrow">▼</span> 高级配置 <span style="color:var(--muted); font-weight:400; font-size:11.5px">健康检查（JSON）· 重试策略</span></div>
+          <div class="adv-box">
+            <div class="form-group"><label class="form-label">健康检查（JSON）</label><textarea class="form-input mono" style="height:80px; resize:vertical">{"passes": ["healthy"]}</textarea></div>
+            <div class="form-row" style="margin-bottom:0">
+              <div class="form-group" style="margin-bottom:0"><label class="form-label">重试次数</label><input class="form-input" placeholder="默认等于节点数"></div>
+              <div class="form-group" style="margin-bottom:0"><label class="form-label">重试超时（秒）</label><input class="form-input" placeholder="秒"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn">上一步</button><button class="btn primary">创建 四层代理</button></div>
+  </div></div>
+  <div class="vp-note">此帧即<b>高级展开态</b>：右栏 390px + 步进 38px ≈ 428px ≤ 445 ✓ 展开零滚动（省去 ⑥-B 的 1000px 宽度）。基础态右栏仅 ~140px，左栏主导。协议卡片竖排、描述保留。</div>
+</div>
+
+<p class="page-desc" style="margin-top:36px"><b>现共 ④ 六案 · ⑥ 十案（第一/二/三波 A-N）</b>。推荐不变的部分：④-C 手风琴与 ⑥-B m-xl 双栏仍是稳健推荐；若接受产品级简化，⑥-D（向导退场）是创建/编辑同构的最彻底解。裁决后对比稿删除、定稿并入正式 mockups。</p>
+
+</body>
+</html>

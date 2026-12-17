@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>磐石 · 侧栏 IA 复核与重排（批次⑤ sidebar-ia-refresh）</title>
+<style>
+:root {
+  --bg: oklch(97% 0.005 250); --surface: oklch(100% 0 0);
+  --fg: oklch(20% 0.02 240); --muted: oklch(50% 0.018 240); --border: oklch(88% 0.008 240);
+  --accent: oklch(56% 0.16 210); --accent-bg: oklch(56% 0.16 210 / 10%);
+  --accent-line: color-mix(in oklch, var(--accent), transparent 70%);
+  --success: oklch(55% 0.15 145);
+  --sidebar-bg: oklch(18% 0.015 250); --sidebar-fg: oklch(80% 0.01 250);
+  --font-body: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'IBM Plex Mono', 'SF Mono', ui-monospace, Menlo, monospace;
+  --radius-sm: 4px;
+}
+[data-theme='dark'] {
+  --bg: oklch(16% 0.01 250); --surface: oklch(21% 0.012 250);
+  --fg: oklch(88% 0.01 250); --muted: oklch(62% 0.015 250); --border: oklch(30% 0.01 250);
+  --accent: oklch(68% 0.14 210); --accent-bg: oklch(68% 0.14 210 / 12%);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: var(--font-body); color: var(--fg); background: var(--bg); line-height: 1.5; font-size: 12.5px; }
+.mono { font-family: var(--font-mono); }
+.theme-toggle { position: fixed; bottom: 20px; right: 20px; z-index: 60; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--fg); font-size: 11px; cursor: pointer; }
+.page-head { padding: 20px 24px 4px; display: flex; align-items: baseline; gap: 12px; }
+.page-head h1 { font-size: 17px; font-weight: 600; }
+.page-sub { padding: 2px 24px 14px; font-size: 11px; color: var(--muted); }
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; margin: 0 24px 12px; }
+.panel-head { padding: 13px 16px 4px; }
+.panel-head .t { font-size: 15px; font-weight: 600; }
+.panel-head .d { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.pbody { padding: 12px 16px 16px; }
+.shots { display: flex; gap: 10px; }
+.shots img { width: 200px; border: 1px solid var(--border); border-radius: 4px; display: block; }
+.shot-cap { font-size: 11px; color: var(--muted); margin-top: 4px; }
+.sb { width: 250px; background: var(--sidebar-bg); color: var(--sidebar-fg); border-radius: 6px; padding: 10px 10px 14px; font-size: 12px; }
+.sb .sec-t { font-size: 10.5px; opacity: .55; padding: 12px 8px 5px; letter-spacing: .02em; }
+.sb .it { padding: 5px 8px 5px 18px; border-radius: 4px; }
+.sb .it.new-order { background: var(--accent-bg); color: var(--accent); position: relative; }
+.sb .it.moved::after { content: '↑'; position: absolute; right: 8px; font-size: 10px; opacity: .8; }
+.colsb { display: flex; gap: 16px; align-items: flex-start; }
+table.wire { width: 100%; border-collapse: collapse; font-size: 12px; }
+table.wire th { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--border); font-size: 11px; color: var(--muted); }
+table.wire td { padding: 6px 10px 6px 0; border-bottom: 1px dashed var(--border); vertical-align: top; }
+.note { margin: 4px 24px 24px; padding: 10px 14px; border: 1px dashed var(--accent-line); border-radius: 4px; font-size: 11px; color: var(--muted); line-height: 1.7; }
+.note b { color: var(--accent); }
+.judge td:first-child { font-weight: 600; }
+</style>
+</head>
+<body>
+<button class="theme-toggle" onclick="const h=document.documentElement;h.dataset.theme=h.dataset.theme==='dark'?'':'dark';this.textContent=h.dataset.theme==='dark'?'☀ 亮色':'🌙 暗色'">🌙 暗色</button>
+
+<div class="page-head"><h1>侧栏 IA 复核与重排 · 设计页</h1><span class="ph-lite">批次⑤ sidebar-ia-refresh · 末批 · 中度（D-2b）</span></div>
+<div class="page-sub">G15 复核：分组折叠/收起 rail 均已实现（下方截图证据）——残余实质问题仅 边缘网络组内排序一处</div>
+
+<div class="panel">
+  <div class="panel-head"><span class="t">一 · G15 证据修正（真机截图）</span><div class="d">差距分析断言「无分组折叠」——实为已实现：组头点击折叠/展开（localStorage 持久化）+ 侧栏整体收起（rail 模式）</div></div>
+  <div class="pbody">
+    <div class="shots">
+      <div><img src="shots-batch4/sidebar-folded.png" alt="折叠"><div class="shot-cap">核心功能组已折叠（组头 chevron + aria-expanded）</div></div>
+      <div><img src="shots-batch4/sidebar-rail.png" alt="收起 rail"><div class="shot-cap">侧栏整体收起（rail 图标模式）</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><span class="t">二 · 真实 IA 树与逐组评估（6 组 38 项）</span><div class="d">真机 DOM 序为准；五组判定「保持」，仅边缘网络一处排序调整</div></div>
+  <div class="pbody">
+    <table class="wire">
+      <thead><tr><th>组（项数）</th><th>现序</th><th>评估</th></tr></thead>
+      <tbody>
+        <tr><td>核心功能（12）</td><td>概览 → 统一管理 → 待发布聚合 → 集群 → 节点 → 上游 → 路由 → 插件组 → 插件元数据 → 全局规则 → 静态资源 → 插件开关</td><td>保持：概览/聚合台前置 + 配置依赖链（集群→节点→上游→路由）+ 插件族 + 开关尾部（批 9 裁决）</td></tr>
+        <tr><td>证书管理（2）</td><td>CA 根证书 → 服务器证书</td><td>保持：独立域名域，2 项组不合并（CF 原则）</td></tr>
+        <tr><td class="mono">边缘网络（4）</td><td><b>edge.env 配置 →</b> 四层代理 → DNS[UDP] → DNS[HTTP]</td><td><b>调整</b>：任务导向倒置——四层/DNS 代理是流量主配置（高频入口），edge.env 是节点部署辅助（低频）→ 主配置前置</td></tr>
+        <tr><td>监控（3）</td><td>指标总览 → 指标查询 → ClickHouse 配置</td><td>保持：总览落地页在前 ✓</td></tr>
+        <tr><td>运维管理（7）</td><td>Edge直连 → 数据导入 → 工具箱 → 自启动 → Ansible 清单 → 节点任务 → 中继区域</td><td>保持：节点运维族聚拢</td></tr>
+        <tr><td>系统管理（5）</td><td>数据库管理 → 数据迁移 → 备份与容灾 → 审计日志 → 用户管理</td><td>保持：数据库族 → 审计 → 用户</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><span class="t">三 · 边缘网络重排前后对照（唯一结构变更）</span></div>
+  <div class="pbody">
+    <div class="colsb">
+      <div>
+        <div class="demo-tag mono" style="color:var(--muted)">现状</div>
+        <div class="sb">
+          <div class="sec-t">边缘网络</div>
+          <div class="it">edge.env 配置</div>
+          <div class="it">四层代理</div>
+          <div class="it">DNS代理[UDP]</div>
+          <div class="it">DNS代理[HTTP]</div>
+        </div>
+      </div>
+      <div>
+        <div class="demo-tag mono" style="color:var(--accent)">重排后（四层/DNS 前置，edge.env 殿后）</div>
+        <div class="sb">
+          <div class="sec-t">边缘网络</div>
+          <div class="it new-order moved">四层代理</div>
+          <div class="it new-order moved">DNS代理[UDP]</div>
+          <div class="it new-order moved">DNS代理[HTTP]</div>
+          <div class="it moved">edge.env 配置</div>
+        </div>
+      </div>
+      <div style="flex:1;min-width:220px;font-size:12px;color:var(--muted);line-height:1.8">
+        排序哲学对齐：<br>
+        · 运维管理组高频项前置的同款逻辑<br>
+        · 日常「配流量」动作（四层/DNS）是本组主任务<br>
+        · edge.env 属节点部署链（低频、随部署走）<br><br>
+        守卫天然兼容：sidebarActiveGuard（路径前缀推导零登记）/ permissionGroups（键不变）/ AppSidebar 既有断言（核心功能未动）
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><span class="t">四 · 裁决点</span></div>
+  <div class="pbody">
+    <table class="wire judge">
+      <thead><tr><th>#</th><th>裁决</th><th>建议</th></tr></thead>
+      <tbody>
+        <tr><td>V-1</td><td>边缘网络组内排序微调（上图）</td><td>采纳（唯一结构变更，风险≈0）</td></tr>
+        <tr><td>V-2</td><td>核心功能 12 项不拆分</td><td>不拆（拆分 = 8 组扫描成本上升；少而稳优先；已折叠可缓解长度）</td></tr>
+        <tr><td>V-3</td><td>DNS代理[UDP]/[HTTP] 标签不改名</td><td>不改（改名涟漪到页头/面包屑/断言，收益低）</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="note">
+  <b>结论</b>：G15 两条证据（无折叠、非任务导向）复核后一条过时、一条仅剩单点排序倒置——批次⑤实质 = <b>一处组内排序 + 一份 IA 审计文档</b>（体量 S，五批最小）。审计纪律随本批建立：后续任何组内排序调整先在审计文档登记再动 navSections。设计页裁决后实施（一次性完成，无需分批）。
+</div>
+
+</body>
+</html>

@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>④-F 用户弹窗 m-xl 左右双栏 — 详版示例页（真实尺寸 · 可交互）</title>
+<style>
+  :root {
+    --bg: oklch(97% 0.005 250); --surface: oklch(100% 0 0); --fg: oklch(20% 0.02 240);
+    --muted: oklch(50% 0.018 240); --border: oklch(88% 0.008 240);
+    --accent: oklch(56% 0.16 210); --accent-bg: oklch(56% 0.16 210 / 10%);
+    --danger: oklch(55% 0.18 28); --radius-md: 6px; --radius-lg: 8px;
+    font-size: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; background: oklch(94% 0.005 250); color: var(--fg); line-height: 1.5; padding: 24px 0 60px; }
+  .intro { max-width: 1326px; margin: 0 auto 20px; padding: 0 20px; }
+  .intro h1 { font-size: 19px; margin-bottom: 4px; }
+  .intro p { font-size: 12.5px; color: var(--muted); margin-bottom: 2px; }
+  .intro b { color: var(--fg); }
+  .note { max-width: 1326px; margin: 10px auto 36px; padding: 10px 20px; font-size: 12.5px; color: var(--muted); }
+  .note b { color: var(--fg); }
+  .screen-title { max-width: 1326px; margin: 0 auto 8px; padding: 0 20px; font-size: 15px; font-weight: 700; }
+  .screen-title .tag { font-size: 11px; font-weight: 600; color: var(--accent); background: var(--accent-bg); border-radius: 4px; padding: 1px 8px; margin-left: 8px; vertical-align: 2px; }
+  .screen { width: 1366px; height: 768px; margin: 0 auto 14px; position: relative; overflow: hidden;
+            background: linear-gradient(180deg, oklch(93% 0.008 250), oklch(95% 0.006 250)); border: 1px solid var(--border); border-radius: 8px; }
+  .screen::after { content: ''; position: absolute; inset: 0; background: oklch(0% 0 0 / 45%); backdrop-filter: blur(2px); }
+  .screen .modal-overlay { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: center; padding-top: 5vh; z-index: 1; }
+  .screen > .cap { position: absolute; left: 10px; bottom: 8px; z-index: 2; font-size: 11px; color: #fff; background: oklch(0% 0 0 / 55%); border-radius: 4px; padding: 2px 8px; }
+  .anno { max-width: 1326px; margin: 0 auto 40px; padding: 0 20px; font-size: 12.5px; color: var(--muted); }
+  .anno b { color: var(--fg); }
+  .anno code { font-family: ui-monospace, monospace; font-size: 11.5px; background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; }
+
+  .modal { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-lg);
+           box-shadow: 0 24px 56px -12px oklch(0% 0 0 / 30%); width: 100%; max-width: 1000px;
+           max-height: 85vh; display: flex; flex-direction: column; }
+  .modal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+                  padding: 14px 20px; background: var(--accent-bg); border-bottom: 1px solid var(--border);
+                  border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+  .modal-header h2 { font-size: 15px; font-weight: 600; }
+  .modal-desc { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
+  .modal-close { width: 28px; height: 28px; border: none; background: transparent; font-size: 20px; color: var(--muted); cursor: pointer; flex-shrink: 0; }
+  .modal-body { padding: 20px; overflow-y: auto; flex: 1; display: grid; grid-template-columns: 320px 1fr; gap: 0 32px; }
+  .col-left { border-right: 1px solid var(--border); padding-right: 32px; }
+  .modal-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--border); background: var(--surface); }
+  .btn { height: 32px; padding: 0 14px; border-radius: var(--radius-md); border: 1px solid var(--border);
+         background: var(--surface); font-size: 13px; cursor: pointer; font-family: inherit; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .form-group { margin-bottom: 16px; }
+  .form-label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+  .required { color: var(--danger); margin-left: 2px; }
+  .form-input { width: 100%; height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius-md);
+                background: var(--surface); font-size: 13px; color: var(--fg); font-family: inherit; }
+  .form-input:disabled { background: var(--bg); color: var(--muted); cursor: not-allowed; }
+  .form-input::placeholder { color: oklch(50% 0.018 240 / 40%); }
+  .form-hint { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+  .form-error { display: block; margin-top: 2px; font-size: 12px; color: #ff4d4f; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .chip { font-family: ui-monospace, monospace; font-size: 10.5px; color: var(--muted); border: 1px solid var(--border);
+          background: var(--surface); border-radius: 5px; padding: 1px 8px; white-space: nowrap; }
+  .modal-meta { display: flex; gap: 8px; margin-left: auto; flex-shrink: 0; }
+  .cb { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; white-space: nowrap; }
+  .cb input { accent-color: var(--accent); }
+
+  .mtabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+  .mtabs span { font-size: 13px; padding: 8px 16px; color: var(--muted); border-bottom: 2px solid transparent; cursor: pointer; }
+  .mtabs span.on { color: var(--accent); font-weight: 600; border-bottom-color: var(--accent); }
+  .mtabs .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--danger); vertical-align: 2px; margin-left: 4px; }
+
+  .acc-row { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--border);
+             border-radius: var(--radius-md); background: var(--surface); margin-bottom: 8px; font-size: 13px; }
+  .acc-row .arrow { color: var(--muted); font-size: 10px; }
+  .acc-row .name { font-weight: 600; }
+  .acc-row .cnt { color: var(--muted); font-size: 11.5px; }
+  .acc-row .sel { margin-left: auto; font-size: 11.5px; color: var(--accent); font-weight: 600; }
+  .acc-body { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 10px; padding: 8px 12px 10px 34px;
+              border: 1px solid var(--border); border-top: none; border-radius: 0 0 var(--radius-md) var(--radius-md);
+              background: var(--surface); margin: -12px 0 8px; font-size: 12.5px; }
+
+  .perm-section { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; margin: 0 0 6px; }
+  .perm-section .cnt { font-weight: 400; color: var(--muted); font-size: 11px; }
+  .perm-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px 10px; font-size: 12.5px; padding-left: 4px; }
+
+  .selected-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .stag { font-size: 12px; border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: 2px 10px; }
+  .stag .x { color: var(--muted); margin-left: 4px; }
+  .link-btn { font-size: 12px; color: var(--accent); border: none; background: none; cursor: pointer; }
+
+  .stepper { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 18px 0 20px; }
+  .step-dot { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--accent); color: var(--accent);
+              display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; background: var(--surface); }
+  .step-dot.done { background: var(--accent); color: #fff; }
+  .step-line { width: 90px; height: 2px; background: var(--accent); }
+  .step-name { font-size: 11.5px; color: var(--muted); margin-top: 4px; text-align: center; }
+  .stepper-compact { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .stepper-compact .sc-step { font-size: 11.5px; color: var(--muted); border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: 2px 10px; }
+  .stepper-compact .sc-step.on { color: var(--accent); border-color: var(--accent); background: var(--accent-bg); font-weight: 600; }
+  .stepper-compact .sc-link { width: 26px; height: 1px; background: var(--border); }
+  .seg { display: flex; border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; width: max-content; }
+  .seg span { padding: 6px 22px; font-size: 13px; border-right: 1px solid var(--border); background: var(--surface); }
+  .seg span:last-child { border-right: none; }
+  .seg span.on { background: var(--accent-bg); color: var(--accent); font-weight: 600; }
+  .proto-cards { display: flex; gap: 10px; }
+  .proto-card { flex: 1; border: 1.5px solid var(--accent); border-radius: var(--radius-md); padding: 8px 10px; background: var(--surface); }
+  .proto-card b { font-size: 13px; }
+  .proto-card p { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .targets-tbl { width: 100%; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); font-size: 12.5px; border-collapse: collapse; }
+  .targets-tbl th { text-align: left; font-size: 11.5px; color: var(--muted); font-weight: 600; padding: 6px 10px; border-bottom: 1px solid var(--border); background: oklch(97% 0.004 240); }
+  .targets-tbl td { padding: 6px 10px; border-bottom: 1px solid var(--border); }
+  .targets-tbl tr:last-child td { border-bottom: none; }
+
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important; font-size: 12px !important; }
+  .detail-row { display: flex; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .detail-row .k { width: 110px; color: var(--muted); flex-shrink: 0; }
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; }
+  .detail-grid .detail-row .k { width: 88px; }
+  .stat-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 14px; }
+  .stat-card { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); text-align: center; padding: 10px 4px; }
+  .stat-card .t { font-size: 11.5px; color: var(--muted); }
+  .stat-card .v { font-size: 18px; font-weight: 700; margin-top: 2px; }
+
+  .perm-groups { display: flex; flex-direction: column; gap: 6px; margin-top: 0; }
+  .perm-group { border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+  .perm-group-header { display: flex; align-items: center; gap: 8px; padding: 5px 14px;
+    background: oklch(97% 0.005 250); cursor: pointer; font-size: 12px; font-weight: 600;
+    color: var(--fg); user-select: none; border-bottom: 1px solid var(--border); }
+  .perm-group-header:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  .perm-group-title { flex: 1; }
+  .perm-group-count { font-size: 11px; color: var(--muted); font-weight: 400; }
+  .perm-group-body { padding: 6px 12px 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 3px 8px; }
+  .perm-group-item { font-size: 12.5px; line-height: 1.3; }
+  .perm-group-item.span2 { grid-column: span 2; }
+
+  .bounded { border: 1px solid var(--border); border-radius: var(--radius-md); overflow-y: auto; padding: 12px; background: var(--surface);
+             max-height: 285px; position: relative; }
+  .fade-bottom { height: 14px; background: linear-gradient(180deg, transparent, oklch(100% 0 0)); margin-top: -14px; position: relative; }
+
+  .reset-row { display: flex; gap: 8px; align-items: center; }
+  .reset-row .form-input { flex: 1; min-width: 0; }
+  .reset-row .btn { flex-shrink: 0; }
+
+  .admin-panel { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); padding: 16px; font-size: 12.5px; color: var(--muted); }
+  .admin-panel b { color: var(--fg); font-size: 13px; display: block; margin-bottom: 4px; }
+
+  .before-img { display: block; width: 1366px; margin: 0 auto 10px; border: 1px solid var(--border); border-radius: 8px; }
+</style>
+</head>
+<body>
+
+<div class="intro">
+  <h1>④-F 用户弹窗 · m-xl 左右双栏 — 详版示例页</h1>
+  <p>本页所有画面均为 <b>1366×768 真实尺寸、不缩放</b>（页面横向需 ≥1400px 窗口）。数据全部取自真实来源：</p>
+  <p>· 权限组/键 = <b>src/config/permissionGroups.ts</b>（6 组 27 键：核心功能 9 · 证书管理 1 · 边缘网络 4 · 监控 2 · 运维管理 7 · 系统管理 4）；</p>
+  <p>· 集群名 = 演示库 11 个集群；角色选项 = 管理员 / 普通用户（UserList 现值）；状态 = 「启用│禁用」分段（① 对齐，已批准）。</p>
+  <p>· 页面<b>可交互</b>：组头三态实时计算、勾选即时更新「已选 n/N」、集群标签可移除。</p>
+  <p>· <b>状态 5</b>（本页新增）：编辑态「重置密码」控件重设计——现网折行对照 + 三变体。</p>
+</div>
+
+<!-- ══════════ 状态 1：新建 · 普通用户 · 默认 ══════════ -->
+<div class="screen-title">状态 1 · 新建用户（普通用户，默认态）<span class="tag">body ≈ 430px / 可用 483px，余量 ~53px</span></div>
+<div class="screen"><div class="cap">1366×768 · 真实比例</div>
+  <div class="modal-overlay">
+    <div class="modal" id="m-create">
+      <div class="modal-header">
+        <div><h2>新建用户</h2><p class="modal-desc">配置系统账号、角色与资源权限</p></div>
+        <button class="modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="col-left">
+          <div class="sec-title">账号</div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">用户名 <span class="required">*</span></label><input class="form-input" placeholder="newuser"></div>
+            <div class="form-group"><label class="form-label">密码 <span class="required">*</span></label><input class="form-input" type="password" placeholder="6-50 位字符"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">角色 <span class="required">*</span></label><select class="form-input"><option>普通用户</option><option>管理员</option></select></div>
+            <div class="form-group"><label class="form-label">状态</label><div class="seg"><button class="on" type="button">启用</button><button type="button">禁用</button></div></div>
+          </div>
+          <div style="border-top: 1px dashed var(--border); margin-top: 4px; padding-top: 12px">
+            <div class="perm-section" style="margin:0 0 8px">集群权限 <span class="cnt">可访问的集群</span> <span class="sel" style="margin-left:auto">已选 0/11</span></div>
+            <span class="form-hint" style="margin:0">尚未选择集群——点「＋ 选择集群」从 11 个集群中勾选</span> <button class="link-btn">＋ 选择集群</button>
+          </div>
+        </div>
+        <div class="col-right">
+          <div class="sec-title">资源权限（27 项 · 组头全选 / 半选 / 取消）</div>
+          <div class="perm-groups" id="pg-create"></div>
+        </div>
+      </div>
+      <div class="modal-footer"><button class="btn">取消</button><button class="btn primary">保存</button></div>
+    </div>
+  </div>
+</div>
+<div class="anno"><b>读法</b>：左栏 320px 账号四字段 + 集群权限（虚线分隔）；右栏 = 资源权限扁平 3 列网格（组头行 = 全选框 + 组名 + N 项 + 已选 n/N）。所有内容同屏可见，<b>无滚动、无折叠、无 Tab、无分步</b>。</div>
+
+<!-- ══════════ 状态 2：新建 · 已勾选（三态组头） ══════════ -->
+<div class="screen-title">状态 2 · 新建用户（勾选进行时——组头三态演示）<span class="tag">核心功能全选 / 监控全选 / 运维管理半选 / 其余未选</span></div>
+<div class="screen"><div class="cap">1366×768 · 真实比例</div>
+  <div class="modal-overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <div><h2>新建用户</h2><p class="modal-desc">配置系统账号、角色与资源权限</p></div>
+        <button class="modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="col-left">
+          <div class="sec-title">账号</div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">用户名 <span class="required">*</span></label><input class="form-input" value="ops_readonly"></div>
+            <div class="form-group"><label class="form-label">密码 <span class="required">*</span></label><input class="form-input" type="password" value="··········"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">角色 <span class="required">*</span></label><select class="form-input"><option>普通用户</option><option>管理员</option></select></div>
+            <div class="form-group"><label class="form-label">状态</label><div class="seg"><button class="on" type="button">启用</button><button type="button">禁用</button></div></div>
+          </div>
+          <div style="border-top: 1px dashed var(--border); margin-top: 4px; padding-top: 12px">
+            <div class="perm-section" style="margin:0 0 8px">集群权限 <span class="cnt">可访问的集群</span> <span class="sel" style="margin-left:auto">已选 3/11</span></div>
+            <div class="selected-tags">
+              <span class="stag">monitor<span class="x">×</span></span>
+              <span class="stag">jd<span class="x">×</span></span>
+              <span class="stag">测试自启动<span class="x">×</span></span>
+              <button class="link-btn">＋ 选择集群</button>
+            </div>
+          </div>
+        </div>
+        <div class="col-right">
+          <div class="sec-title">资源权限（27 项 · 组头全选 / 半选 / 取消）</div>
+          <div class="perm-groups" id="pg-checked" data-checked="clusters,nodes,upstreams,routes,plugin_groups,plugin_metadata,global_rules,static_resources,plugin_management|metrics,clickhouse_config|edge_nodes,edge_autostart"></div>
+        </div>
+      </div>
+      <div class="modal-footer"><button class="btn">取消</button><button class="btn primary">保存</button></div>
+    </div>
+  </div>
+</div>
+<div class="anno"><b>组头三态</b>：核心功能=全选（✓）、监控=全选（✓）、运维管理=半选（■ indeterminate，脚本置位，可交互）、其余=未选。集群标签 × 可移除。</div>
+
+<!-- ══════════ 状态 3：编辑用户 ══════════ -->
+<div class="screen-title">状态 3 · 编辑用户（用户名锁定 + 重置密码 + 权限回填）<span class="tag">与创建态同构；重置密码控件详见状态 5</span></div>
+<div class="screen"><div class="cap">1366×768 · 真实比例</div>
+  <div class="modal-overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <div><h2>编辑用户 — ops_readonly</h2><p class="modal-desc">配置系统账号、角色与资源权限</p></div>
+        <button class="modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="col-left">
+          <div class="sec-title">账号</div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">用户名 <span class="required">*</span></label><input class="form-input" value="ops_readonly" disabled><span class="form-hint">用户名是登录标识，创建后不可修改</span></div>
+            <div class="form-group">
+              <label class="form-label">重置密码</label>
+              <div style="position:relative">
+                <input class="form-input" type="password" placeholder="新密码（留空不修改）" style="padding-right:64px">
+                <button class="btn" style="position:absolute; right:4px; top:4px; height:28px; font-size:12px; padding:0 12px">重置</button>
+              </div>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">角色 <span class="required">*</span></label><select class="form-input"><option>普通用户</option><option>管理员</option></select></div>
+            <div class="form-group"><label class="form-label">状态</label><div class="seg"><button type="button">启用</button><button class="on" type="button">禁用</button></div></div>
+          </div>
+          <div style="border-top: 1px dashed var(--border); margin-top: 4px; padding-top: 12px">
+            <div class="perm-section" style="margin:0 0 8px">集群权限 <span class="cnt">可访问的集群</span> <span class="sel" style="margin-left:auto">已选 1/11</span></div>
+            <div class="selected-tags">
+              <span class="stag">monitor<span class="x">×</span></span>
+              <button class="link-btn">＋ 选择集群</button>
+            </div>
+          </div>
+        </div>
+        <div class="col-right">
+          <div class="sec-title">资源权限（27 项 · 组头全选 / 半选 / 取消）</div>
+          <div class="perm-groups" id="pg-edit" data-checked="metrics,clickhouse_config"></div>
+        </div>
+      </div>
+      <div class="modal-footer"><button class="btn">取消</button><button class="btn primary">保存</button></div>
+    </div>
+  </div>
+</div>
+<div class="anno"><b>编辑态差异</b>：用户名禁用；密码 → 重置密码（按钮内嵌输入框右缘，单行不折行——变体 3，2026-12-03 裁决）；权限/集群回填已存值。状态=禁用演示 seg 另一态。</div>
+
+<!-- ══════════ 状态 4：管理员（v2：双栏保持） ══════════ -->
+<div class="screen-title">状态 4 · 角色切「管理员」（v2：双栏保持，右栏=说明面板）<span class="tag">左栏控件原位零错位；body ≈ 300px，弹窗自然收窄</span></div>
+<div class="screen"><div class="cap">1366×768 · 真实比例</div>
+  <div class="modal-overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <div><h2>新建用户</h2><p class="modal-desc">配置系统账号、角色与资源权限</p></div>
+        <button class="modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="col-left">
+          <div class="sec-title">账号</div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">用户名 <span class="required">*</span></label><input class="form-input" placeholder="newuser"></div>
+            <div class="form-group"><label class="form-label">密码 <span class="required">*</span></label><input class="form-input" type="password" placeholder="6-50 位字符"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">角色 <span class="required">*</span></label><select class="form-input"><option>管理员</option><option>普通用户</option></select></div>
+            <div class="form-group"><label class="form-label">状态</label><div class="seg"><button class="on" type="button">启用</button><button type="button">禁用</button></div></div>
+          </div>
+        </div>
+        <div class="col-right">
+          <div class="sec-title">权限</div>
+          <div class="admin-panel"><b>管理员 = 全部资源与全部集群</b>管理员角色不逐项配置权限；如需限定范围，请改选「普通用户」后按组勾选。</div>
+        </div>
+      </div>
+      <div class="modal-footer"><button class="btn">取消</button><button class="btn primary">保存</button></div>
+    </div>
+  </div>
+</div>
+<div class="anno"><b>管理员态（v2，2026-12-03 用户裁决）</b>：双栏骨架不变——左栏账号四字段原位不动（控件零错位），集群权限块随现网行为隐藏；右栏原权限区整体替换为说明面板。切回「普通用户」即恢复权限卡片与集群块。</div>
+
+<!-- ══════════ 状态 5：重置密码控件重设计 ══════════ -->
+<div class="screen-title">状态 5 · 编辑态「重置密码」控件重设计<span class="tag">现状折行 → 三变体（320px 左栏真实宽度）</span></div>
+<div class="screen"><div class="cap">1366×768 · 真实比例 · 左栏区域特写</div>
+  <div style="position:absolute; inset:0; display:flex; gap:24px; padding:60px 60px; align-items:flex-start; background:var(--bg); z-index:2">
+    <div style="width:288px; border:1px dashed var(--danger); border-radius:var(--radius-md); padding:14px; background:var(--surface)">
+      <div style="font-size:11px; color:var(--danger); font-weight:600; margin-bottom:10px">现状（折行 · 不可接受）</div>
+      <div class="form-label">重置密码</div>
+      <input class="form-input" type="password" placeholder="新密码（留空不修 …" style="margin-bottom:6px">
+      <button class="btn" style="height:28px; font-size:12px; padding:0 10px">重置</button>
+    </div>
+    <div style="width:288px; border:1.5px solid var(--accent); border-radius:var(--radius-md); padding:14px; background:var(--surface)">
+      <div style="font-size:11px; color:var(--accent); font-weight:600; margin-bottom:10px">变体 1 · 标签行 + 输入框│按钮同行 <span style="background:var(--accent-bg); border-radius:4px; padding:0 6px">推荐</span></div>
+      <div class="form-label">重置密码</div>
+      <div class="reset-row">
+        <input class="form-input" type="password" placeholder="新密码（留空不修改）">
+        <button class="btn">重置</button>
+      </div>
+    </div>
+    <div style="width:288px; border:1px solid var(--border); border-radius:var(--radius-md); padding:14px; background:var(--surface)">
+      <div style="font-size:11px; color:var(--muted); font-weight:600; margin-bottom:10px">变体 2 · 单行紧凑（标签左置）</div>
+      <div style="display:flex; align-items:center; gap:8px">
+        <span style="font-size:12px; font-weight:600; flex-shrink:0">重置密码</span>
+        <input class="form-input" type="password" placeholder="留空不修改" style="flex:1; min-width:0">
+        <button class="btn" style="flex-shrink:0">重置</button>
+      </div>
+    </div>
+    <div style="width:288px; border:1px solid var(--border); border-radius:var(--radius-md); padding:14px; background:var(--surface)">
+      <div style="font-size:11px; color:var(--muted); font-weight:600; margin-bottom:10px">变体 3 · 按钮内嵌输入框</div>
+      <div class="form-label">重置密码</div>
+      <div style="position:relative">
+        <input class="form-input" type="password" placeholder="新密码（留空不修改）" style="padding-right:64px">
+        <button class="btn" style="position:absolute; right:4px; top:4px; height:28px; font-size:12px; padding:0 12px">重置</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="anno"><b>对照</b>：现网实现沿用旧单行结构（.field-inline），320px 左栏装不下「标签+输入+按钮」一行 → 折行堆叠。
+<b>变体 1（推荐）</b>：标签行 + 输入框│重置同行——与其余字段「标签在上」节奏一致，占两行（即状态 3 画面所采样式）。
+<b>变体 2</b>：全控件单行 36px（标签左置）——最省高，但破坏弹窗内「标签在上」统一节奏，placeholder 需缩短。
+<b>变体 3</b>：按钮内嵌输入框右缘（绝对定位）——单行控件 + 标签行，视觉最像组合输入框。</div>
+
+<!-- ══════════ 参照：现状 ══════════ -->
+<div class="screen-title">参照 · 现网用户弹窗（1366×768 实拍）<span class="tag" style="background:oklch(55% 0.18 28/10%); color:var(--danger)">body 1045px，滚动 562px</span></div>
+<img class="before-img" src="assets/user-modal-before-1366x768.png" alt="现网用户弹窗现状截图">
+<div class="note"><b>④-F 小结</b>：宽 1000（m-xl 档）× 高 ≤595（含头尾），1366×768 全状态零滚动；权限 27 键卡片一屏全见；组头三态 + 已选 n/N 提供组级概览；与 ⑥-B 同语言（若 ⑥ 也选双栏则全站统一）。遗留裁决点：① 状态控件由勾选框改分段（与 ① 对齐，已批准）；② admin 态右栏=说明面板（v2 双栏保持，已批准）；③ 集群多选沿用现网 chips+「选择集群」二次弹层；④ 编辑态重置密码控件见状态 5（待裁决）。</div>
+
+<script>
+// 权限组数据（= src/config/permissionGroups.ts 真实结构）
+const GROUPS = [
+  ['核心功能', [['clusters','集群管理'],['nodes','节点管理'],['upstreams','上游管理'],['routes','路由管理'],['plugin_groups','插件组'],['plugin_metadata','插件元数据'],['global_rules','全局规则'],['static_resources','静态资源'],['plugin_management','插件开关']]],
+  ['证书管理', [['ssl_cert','SSL 证书（CA / 服务器）']]],
+  ['边缘网络', [['edge_env','edge.env 配置'],['stream_proxy','四层代理'],['dns_proxy_udp','DNS代理[UDP]'],['dns_proxy_http','DNS代理[HTTP]']]],
+  ['监控', [['metrics','指标（总览 / 查询）'],['clickhouse_config','ClickHouse 配置']]],
+  ['运维管理', [['edge_nodes','Edge直连'],['edge_import','数据导入'],['tools','工具箱'],['edge_autostart','自启动管理'],['ansible_inventory','Ansible 主机清单'],['task_center','节点任务'],['relay_gateway','中继区域管理']]],
+  ['系统管理', [['database_management','数据库管理'],['db_migration','数据迁移'],['db_backup','备份与容灾'],['audit_logs','审计日志']]],
+]
+function renderGroups(containerId, checkedSets) {
+  const root = document.getElementById(containerId)
+  if (!root) return
+  GROUPS.forEach(([title, items]) => {
+    const card = document.createElement('div')
+    card.className = 'perm-group'
+    const n_sel = items.filter(([k]) => checkedSets.includes(k)).length
+    card.innerHTML = `<div class="perm-group-header"><input type="checkbox" data-group> <span class="perm-group-title">${title}</span> <span class="perm-group-count">${items.length} 项 · 已选 ${n_sel}/${items.length}</span></div>
+      <div class="perm-group-body">${items.map(([k, label]) => `<label class="cb perm-group-item${k === 'ssl_cert' ? ' span2' : ''}"><input type="checkbox" data-key="${k}"${checkedSets.includes(k) ? ' checked' : ''}>${label}</label>`).join('')}</div>`
+    root.appendChild(card)
+  })
+}
+renderGroups('pg-create', [])
+renderGroups('pg-checked', 'clusters,nodes,upstreams,routes,plugin_groups,plugin_metadata,global_rules,static_resources,plugin_management|metrics,clickhouse_config|edge_nodes,edge_autostart'.split('|')[0].split(','))
+renderGroups('pg-checked', 'clusters,nodes,upstreams,routes,plugin_groups,plugin_metadata,global_rules,static_resources,plugin_management,metrics,clickhouse_config,edge_nodes,edge_autostart'.split(','))
+renderGroups('pg-edit', ['metrics', 'clickhouse_config'])
+
+// 组头三态 + 计数（每个 .modal 独立作用域）
+document.querySelectorAll('.modal').forEach((modal) => {
+  modal.querySelectorAll('.perm-group').forEach((card) => {
+    const head = card.querySelector('input[data-group]')
+    const keys = [...card.querySelectorAll('input[data-key]')]
+    const sel = card.querySelector('.perm-group-count')
+    const sync = () => {
+      const n = keys.filter((k) => k.checked).length
+      head.indeterminate = n > 0 && n < keys.length
+      head.checked = keys.length > 0 && n === keys.length
+      if (sel) sel.textContent = n > 0 ? `${keys.length} 项 · 已选 ${n}/${keys.length}` : `${keys.length} 项`
+    }
+    head.addEventListener('change', () => keys.forEach((k) => (k.checked = head.checked)))
+    keys.forEach((k) => k.addEventListener('change', sync))
+    sync()
+  })
+  modal.querySelectorAll('.stag .x').forEach((x) => x.addEventListener('click', () => x.closest('.stag').remove()))
+})
+</script>
+</body>
+</html>
