@@ -16,6 +16,9 @@
         <span>{{ errorText }}</span>
         <button v-if="retryable" type="button" class="chart-retry" @click="loadData">重试</button>
       </div>
+      <div v-else-if="latencyUnsupported" class="chart-empty chart-unsupported">
+        当前数据源不支持延迟统计（当前指标表不含直方图数据）
+      </div>
       <a-table
         v-else-if="tableData.length"
         :data-source="tableData"
@@ -77,6 +80,8 @@ const props = withDefaults(
     refreshTick?: number
     /** 集群/节点筛选（metrics-cluster-node-filter） */
     filter?: string
+    /** 直方图能力（metrics_* 旧表=false）：延迟视图显示不支持占位且不发请求 */
+    histogramSupported?: boolean
   }>(),
   {
     since: '24h',
@@ -84,6 +89,7 @@ const props = withDefaults(
     sourceOk: null,
     refreshTick: 0,
     filter: undefined,
+    histogramSupported: true,
   },
 )
 
@@ -102,6 +108,7 @@ const scopeLabel = computed(() => SINCE_LABELS[props.since] || `近 ${props.sinc
 const loading = ref(false)
 const failed = ref(false)
 const raw = ref<RouteStatsItem[]>([])
+const latencyUnsupported = computed(() => currentType.value === 'latency' && props.histogramSupported === false)
 
 const errorText = computed(() => {
   if (props.sourceOk === false) return '数据源不可用，无法读取指标'
@@ -187,6 +194,11 @@ function onTypeChange(val: string) {
 
 async function loadData() {
   if (props.sourceOk === false) return
+  if (latencyUnsupported.value) {
+    failed.value = false
+    raw.value = []
+    return
+  }
   loading.value = true
   failed.value = false
   try {
@@ -226,6 +238,15 @@ watch(
   () => props.refreshTick,
   (n, o) => {
     if (n !== o && n > 0 && props.sourceOk !== false) loadData()
+  },
+)
+watch(
+  () => props.histogramSupported,
+  () => {
+    if (latencyUnsupported.value) {
+      failed.value = false
+      raw.value = []
+    }
   },
 )
 </script>

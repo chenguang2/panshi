@@ -2,8 +2,14 @@
   <div v-if="visible" class="ck-source-banner" role="alert">
     <span class="banner-mark">⚠</span>
     <span class="banner-text">
-      指标数据源不可用：无法连接 ClickHouse<template v-if="target">（{{ target }}）</template
-      >，图表显示为空。配置修复后自动恢复。
+      <template v-if="sourceErrorKind === 'query'"
+        >指标查询失败：{{ sourceError || 'ClickHouse 查询报错'
+        }}<template v-if="target">（{{ target }}）</template>，请检查指标表结构或数据库配置。图表显示为空。</template
+      >
+      <template v-else
+        >指标数据源不可用：无法连接 ClickHouse<template v-if="target">（{{ target }}）</template
+        >，图表显示为空。配置修复后自动恢复。</template
+      >
     </span>
     <router-link to="/clickhouse-config" class="banner-link">查看 ClickHouse 配置</router-link>
   </div>
@@ -18,6 +24,10 @@ import { computed } from 'vue'
 const props = defineProps<{
   sourceOk: boolean | null
   target?: string
+  /** 失败原因摘要（query 类别时展示到横幅） */
+  sourceError?: string | null
+  /** connect=连接不可用（沿用原「无法连接」文案）；query=查询失败 */
+  sourceErrorKind?: string | null
 }>()
 
 const visible = computed(() => props.sourceOk === false)

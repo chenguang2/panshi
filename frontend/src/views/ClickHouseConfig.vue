@@ -581,6 +581,12 @@ async function handleSave() {
   }
 }
 
+const SCHEMA_LABELS: Record<string, string> = { otel: 'OTel 指标表', metrics: 'metrics_* 旧表' }
+
+function schemaLabel(schema?: string | null): string {
+  return schema && SCHEMA_LABELS[schema] ? `（识别为${SCHEMA_LABELS[schema]}）` : ''
+}
+
 function handleTestForm() {
   void doTestForm()
 }
@@ -592,7 +598,7 @@ async function doTestForm() {
     const payload = buildPayload()
     if (modal.editing) payload.id = modal.editing.id
     const res = await testConnectionForm(payload)
-    if (res.data.ok) message.success('连接成功')
+    if (res.data.ok) message.success(`连接成功${schemaLabel(res.data.detected_schema)}`)
     else message.error(`连接失败：${res.data.error || '未知原因'}`)
     // 留痕只发生在编辑模式（带已存 id）；响应回传最新留痕，就地补行
     if (res.data.last_test_at && modal.editing)
@@ -621,7 +627,7 @@ async function doTestSaved(record: ClickhouseConnectionPublic) {
   testingId.value = record.id
   try {
     const res = await testSavedConnection(record.id)
-    if (res.data.ok) message.success(`「${record.name}」连接成功`)
+    if (res.data.ok) message.success(`「${record.name}」连接成功${schemaLabel(res.data.detected_schema)}`)
     else message.error(`「${record.name}」连接失败：${res.data.error || '未知原因'}`)
     patchTrace(record.id, res.data.last_test_ok, res.data.last_test_at)
     if (record.is_active) runHealthCheck()

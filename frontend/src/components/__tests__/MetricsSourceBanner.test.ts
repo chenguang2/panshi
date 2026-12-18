@@ -32,3 +32,43 @@ describe('MetricsSourceBanner.vue', () => {
     expect(wrapper.find('.ck-source-banner').text()).not.toContain('（')
   })
 })
+
+describe('MetricsSourceBanner.vue 错误文案区分（clickhouse-test-diagnostics）', () => {
+  it('sourceErrorKind=query 时显示指标查询失败与原因，不显示无法连接', () => {
+    const wrapper = mount(MetricsSourceBanner, {
+      props: {
+        sourceOk: false,
+        target: '192.168.61.22:9000',
+        sourceError: "Code: 60. DB::Exception: Unknown table expression identifier 'otel_metrics_sum'",
+        sourceErrorKind: 'query',
+      },
+    })
+    const text = wrapper.find('.ck-source-banner').text()
+    expect(text).toContain('指标查询失败')
+    expect(text).toContain('Code: 60')
+    expect(text).toContain('192.168.61.22:9000')
+    expect(text).not.toContain('无法连接 ClickHouse')
+    expect(text).toContain('查看 ClickHouse 配置')
+  })
+
+  it('sourceErrorKind=connect 时沿用无法连接文案', () => {
+    const wrapper = mount(MetricsSourceBanner, {
+      props: {
+        sourceOk: false,
+        target: '192.168.61.22:9000',
+        sourceError: 'Connection refused',
+        sourceErrorKind: 'connect',
+      },
+    })
+    const text = wrapper.find('.ck-source-banner').text()
+    expect(text).toContain('无法连接 ClickHouse')
+    expect(text).not.toContain('指标查询失败')
+  })
+
+  it('sourceErrorKind=query 且 error 为空时使用兜底文案', () => {
+    const wrapper = mount(MetricsSourceBanner, {
+      props: { sourceOk: false, sourceErrorKind: 'query', sourceError: null },
+    })
+    expect(wrapper.find('.ck-source-banner').text()).toContain('ClickHouse 查询报错')
+  })
+})

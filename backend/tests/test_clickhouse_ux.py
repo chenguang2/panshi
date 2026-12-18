@@ -105,7 +105,11 @@ class _OkClient:
         pass
 
     def execute(self, sql):
-        assert sql == "SELECT 1"
+        if sql == "SELECT 1":
+            return [(1,)]
+        if "system.tables" in sql:
+            return [("otel_metrics_gauge",), ("otel_metrics_sum",), ("otel_metrics_histogram",)]
+        raise AssertionError(f"unexpected sql: {sql}")
 
     def disconnect(self):
         pass

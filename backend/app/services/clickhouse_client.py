@@ -122,6 +122,9 @@ def get_client() -> Client | None:
         )
         logger.info("clickhouse connected to %s:%s/%s", cfg["host"], cfg["port"], cfg["database"])
     except Exception as exc:
+        msg = str(exc) or exc.__class__.__name__
+        _local.last_error = msg.splitlines()[0][:300]
+        _local.last_error_kind = "connect"
         logger.warning("clickhouse connection failed: %s", exc)
         client = None
     _local.client = client
@@ -129,13 +132,31 @@ def get_client() -> Client | None:
     return client
 
 
+def get_last_error() -> str | None:
+    """最近一次失败原因摘要（线程局部；execute_query 开头清空）。"""
+    return getattr(_local, "last_error", None)
+
+
+def get_last_error_kind() -> str | None:
+    """最近一次失败类别：connect（连接/认证不可用）或 query（已连接但查询失败）。"""
+    return getattr(_local, "last_error_kind", None)
+
+
 def execute_query(sql: str, params: dict | None = None) -> list[tuple] | None:
+    _local.last_error = None
+    _local.last_error_kind = None
     client = get_client()
     if client is None:
+        if not getattr(_local, "last_error", None):
+            _local.last_error = "无法建立 ClickHouse 连接"
+            _local.last_error_kind = "connect"
         return None
     try:
         return client.execute(sql, params)
     except Exception as exc:
+        msg = str(exc) or exc.__class__.__name__
+        _local.last_error = msg.splitlines()[0][:300]
+        _local.last_error_kind = "query"
         logger.warning("clickhouse query failed: %s", exc)
         return None
 

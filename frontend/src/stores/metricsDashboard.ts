@@ -81,6 +81,11 @@ export const useMetricsDashboardStore = defineStore('metricsDashboard', () => {
   // 数据源连接级可用性（summary 响应 source_ok）：false 显示横幅；null 不显示
   const sourceOk = ref<boolean | null>(null)
   const sourceTarget = ref('')
+  // 直方图能力（summary capabilities.histogram）：metrics_* 旧表=false → 直方图卡显示占位
+  const histogramSupported = ref(true)
+  // 数据源失败归因（summary source_error / source_error_kind）：query 与 connect 文案区分
+  const sourceError = ref<string | null>(null)
+  const sourceErrorKind = ref<string | null>(null)
   // 新鲜度与全区块刷新信号（metrics-dashboard-ux-optimization D6）：
   // lastUpdated 供「更新于 HH:mm:ss」；refreshTick 供扩展四卡/基础设施区跟随刷新周期 reload
   const lastUpdated = ref<number | null>(null)
@@ -123,11 +128,22 @@ export const useMetricsDashboardStore = defineStore('metricsDashboard', () => {
     if (sourceInFlight) return
     sourceInFlight = true
     try {
-      const { sourceOk: ok, sourceTarget: target } = await getMetricSummary(filterParam.value)
+      const {
+        sourceOk: ok,
+        sourceTarget: target,
+        histogramSupported: histogramOk,
+        sourceError: err,
+        sourceErrorKind: errKind,
+      } = await getMetricSummary(filterParam.value)
       sourceOk.value = ok
       sourceTarget.value = target
+      histogramSupported.value = histogramOk !== false
+      sourceError.value = err ?? null
+      sourceErrorKind.value = errKind ?? null
     } catch {
       sourceOk.value = null
+      sourceError.value = null
+      sourceErrorKind.value = null
     } finally {
       sourceInFlight = false
     }
@@ -140,6 +156,12 @@ export const useMetricsDashboardStore = defineStore('metricsDashboard', () => {
   }
 
   async function loadSingleChart(cd: ChartDefinition): Promise<void> {
+    // 旧表数据源无直方图能力：直方图专用卡不请求，由页面展示不支持占位
+    if (histogramSupported.value === false && (cd.kind === 'histogram_avg' || cd.kind === 'histogram_ratio')) {
+      chartDataMap.value[cd.key] = []
+      errorMap.value[cd.key] = null
+      return
+    }
     try {
       if (cd.kind === 'histogram_ratio') {
         // 快速响应占比卡：阈值随请求下发，响应带回权威阈值与边界枚举（可回退）
@@ -307,6 +329,9 @@ export const useMetricsDashboardStore = defineStore('metricsDashboard', () => {
     errorMap,
     sourceOk,
     sourceTarget,
+    histogramSupported,
+    sourceError,
+    sourceErrorKind,
     lastUpdated,
     refreshTick,
     clusterId,

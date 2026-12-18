@@ -136,3 +136,26 @@ describe('MetricChartCard.vue 占比与头部扩展槽（metrics-fast-ratio-card
     expect(option.series[0].showSymbol).toBe(false)
   })
 })
+
+describe('MetricChartCard.vue 数据源不支持占位（metrics-dual-schema）', () => {
+  it('unsupportedText 非空时显示占位文案，隐藏数值/图表/错误/空态', () => {
+    const wrapper = mountCard({
+      title: '平均耗时',
+      data: [dp(0.8)],
+      unit: 'ms',
+      loading: true,
+      error: '加载失败',
+      unsupportedText: '当前数据源不支持直方图指标',
+    })
+    expect(wrapper.find('.chart-unsupported').text()).toBe('当前数据源不支持直方图指标')
+    expect(wrapper.find('.chart-number').exists()).toBe(false)
+    expect(wrapper.find('.chart-skeleton').exists()).toBe(false)
+    expect(wrapper.find('.chart-error').exists()).toBe(false)
+  })
+
+  it('unsupportedText 为 null 时行为不变', () => {
+    const wrapper = mountCard({ title: 'QPS', data: [dp(2)], unit: '/s', unsupportedText: null })
+    expect(wrapper.find('.chart-unsupported').exists()).toBe(false)
+    expect(wrapper.find('.chart-value').text()).toBe('2')
+  })
+})

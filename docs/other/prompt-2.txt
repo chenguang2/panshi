@@ -2645,3 +2645,20 @@ curl http://127.0.0.1:16610/test-sql?a=' OR 1=1'
    2. 能否使用 metrics_* 类的表完成当前的页面呢？ 
    3. 如果可以，就实现一下，这样就能支持2套监控了
    4. 你先弄一个方案，不要动代码
+==========================================
+
+1. 线上 exporter 实际指标/标签范围（是否只有 6 个 edge_*、无 ip/route/node/code）？
+2. 直方图三卡是否同意用「数据源不支持」占位（不隐藏、不显示 0）？
+3. ip 标签缺失时：改 exporter 补 ip，还是平台用 service_instance_id 的 host 部分（实测是 127.0.0.1，无法匹配平台节点 IP），或配置映射？
+4. 多分片集群是否统一查 metrics_samples_distributed/metrics_indexes_distributed？
+5. schema 策略用自动探测即可，还是加 clickhouse.yaml 的 schema 字段？
+6. 除 _total 外是否需要已知 counter 名单（请给 exporter 指标清单/类型）？
+7. 「测试连接校验表结构 + 错误文案区分」并入本次 change 还是单独拆？
+
+1. 还有指标，等灌入数据就有了
+2. 先占位
+3. 用 service_instance_id 的 host 部分
+4. 这种情况什么时间发生？ 我还没见过，你的建议呢？ 
+5. 你的建议呢？
+6. 你解释一下什么意思
+7. 单独拆

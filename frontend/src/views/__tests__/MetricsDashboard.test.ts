@@ -43,10 +43,14 @@ const aSelectStub = {
 
 const stubs = {
   PageHeader: { template: '<div class="page-header-stub" />', props: ['title', 'description'] },
-  MetricsSourceBanner: { template: '<div class="source-banner-stub" />', props: ['sourceOk', 'target'] },
+  MetricsSourceBanner: {
+    template:
+      '<div class="source-banner-stub" :data-error="sourceError" :data-error-kind="sourceErrorKind" :data-ok="String(sourceOk)" />',
+    props: ['sourceOk', 'target', 'sourceError', 'sourceErrorKind'],
+  },
   MetricChartCard: {
     template:
-      '<div class="mc-card-stub">{{ title }}<span v-if="headValue != null" class="stub-head">{{ headValue }}</span><span v-if="scopeLabel" class="chart-scope">{{ scopeLabel }}</span><span v-if="error" class="stub-error">{{ error }}</span><button class="stub-retry" @click="$emit(\'retry\')">r</button><slot name="header-extra" /></div>',
+      '<div class="mc-card-stub">{{ title }}<span v-if="unsupportedText" class="stub-unsupported">{{ unsupportedText }}</span><span v-if="headValue != null" class="stub-head">{{ headValue }}</span><span v-if="scopeLabel" class="chart-scope">{{ scopeLabel }}</span><span v-if="error" class="stub-error">{{ error }}</span><button class="stub-retry" @click="$emit(\'retry\')">r</button><slot name="header-extra" /></div>',
     props: [
       'title',
       'data',
@@ -59,12 +63,13 @@ const stubs = {
       'unitLabel',
       'scopeLabel',
       'headValue',
+      'unsupportedText',
     ],
     emits: ['retry'],
   },
   RouteStatsCard: {
-    template: '<div class="route-stats-stub">路由统计</div>',
-    props: ['since', 'sourceOk', 'refreshTick', 'filter'],
+    template: '<div class="route-stats-stub" :data-histogram="String(histogramSupported)">路由统计</div>',
+    props: ['since', 'sourceOk', 'refreshTick', 'filter', 'histogramSupported'],
   },
   StatusAnalysisChart: {
     template: '<div class="status-analysis-stub">HTTP 状态码分析</div>',
@@ -413,5 +418,95 @@ describe('耗时区间分布条（metrics-fast-ratio-card D11/D12）', () => {
     // 平均耗时卡头部 = 窗口聚合均值（D13 同改）；QPS 卡不传 headValue（保持 data 末点口径）
     expect(wrapper.find('[data-section="core"]').findAll('.mc-card-stub')[1].find('.stub-head').text()).toBe('0.9')
     expect(wrapper.find('[data-section="core"]').findAll('.mc-card-stub')[0].find('.stub-head').exists()).toBe(false)
+  })
+})
+
+describe('MetricsDashboard.vue 直方图能力占位（metrics-dual-schema）', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    routeMock.query = {}
+    vi.mocked(getMetricTimeSeries).mockResolvedValue([dp()])
+    vi.mocked(listClusters).mockResolvedValue({ data: { items: [], total: 0 } } as never)
+    vi.mocked(fetchAllClusterNodes).mockResolvedValue([] as never)
+  })
+
+  it('capabilities.histogram=false：平均耗时/占比卡显示不支持占位、分布条不渲染、路由卡收到能力位', async () => {
+    vi.mocked(getMetricSummary).mockResolvedValue({
+      summary: {},
+      connectionStates: {},
+      sourceOk: true,
+      sourceTarget: 'ch:9000',
+      dataSchema: 'metrics',
+      histogramSupported: false,
+    })
+    vi.mocked(getAvgLatencySeries).mockResolvedValue({ points: [dp(0.8)], windowAvgMs: 0.9 })
+    vi.mocked(getFastRatioSeries).mockResolvedValue({
+      points: [dp(99.97)],
+      thresholdMs: 10,
+      bounds: [10, 20],
+      bucketStats: { bounds: [10, 20], ratios: [99, 1], counts: [99, 1], total: 100 },
+    })
+    const { wrapper, store } = mountPage()
+    await store.loadSourceStatus()
+    await flushPromises()
+    expect(store.histogramSupported).toBe(false)
+    const cards = wrapper.find('[data-section="core"]').findAll('.mc-card-stub')
+    expect(cards[1].find('.stub-unsupported').text()).toContain('当前数据源不支持直方图指标')
+    expect(cards[2].find('.stub-unsupported').text()).toContain('当前数据源不支持直方图指标')
+    expect(cards[1].find('.stub-head').exists()).toBe(false)
+    expect(cards[2].find('.stub-head').exists()).toBe(false)
+    expect(wrapper.find('.bucket-strip-stub').exists()).toBe(false)
+    expect(wrapper.find('.route-stats-stub').attributes('data-histogram')).toBe('false')
+  })
+
+  it('capabilities.histogram=true：正常渲染无占位', async () => {
+    vi.mocked(getMetricSummary).mockResolvedValue({
+      summary: {},
+      connectionStates: {},
+      sourceOk: true,
+      sourceTarget: 'ch:9000',
+      dataSchema: 'otel',
+      histogramSupported: true,
+    })
+    vi.mocked(getAvgLatencySeries).mockResolvedValue({ points: [dp(0.8)], windowAvgMs: 0.9 })
+    vi.mocked(getFastRatioSeries).mockResolvedValue({
+      points: [dp(99.97)],
+      thresholdMs: 10,
+      bounds: [10, 20],
+      bucketStats: { bounds: [10, 20], ratios: [99, 1], counts: [99, 1], total: 100 },
+    })
+    const { wrapper } = mountPage()
+    await flushPromises()
+    expect(wrapper.find('.stub-unsupported').exists()).toBe(false)
+    expect(wrapper.find('.route-stats-stub').attributes('data-histogram')).toBe('true')
+  })
+})
+
+describe('MetricsDashboard.vue 错误归因透传（clickhouse-test-diagnostics）', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    routeMock.query = {}
+    vi.mocked(listClusters).mockResolvedValue({ data: { items: [], total: 0 } } as never)
+    vi.mocked(fetchAllClusterNodes).mockResolvedValue([] as never)
+    vi.mocked(getMetricTimeSeries).mockResolvedValue([])
+    vi.mocked(getAvgLatencySeries).mockResolvedValue({ points: [], windowAvgMs: null })
+    vi.mocked(getFastRatioSeries).mockResolvedValue({ points: [], thresholdMs: 10, bounds: [] })
+  })
+
+  it('summary 查询失败（sourceErrorKind=query）时横幅收到原因与类别', async () => {
+    vi.mocked(getMetricSummary).mockResolvedValue({
+      summary: {},
+      connectionStates: {},
+      sourceOk: false,
+      sourceTarget: '192.168.61.22:9000',
+      sourceError: 'Code: 60 Unknown table',
+      sourceErrorKind: 'query',
+    })
+    const { wrapper, store } = mountPage()
+    await store.loadSourceStatus()
+    await flushPromises()
+    const banner = wrapper.find('.source-banner-stub')
+    expect(banner.attributes('data-error-kind')).toBe('query')
+    expect(banner.attributes('data-error')).toBe('Code: 60 Unknown table')
   })
 })
