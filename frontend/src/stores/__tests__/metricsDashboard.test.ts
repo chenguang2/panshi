@@ -298,3 +298,85 @@ describe('metricsDashboard store', () => {
     expect(vi.mocked(getMetricTimeSeries)).not.toHaveBeenCalled()
   })
 })
+
+describe('metricsDashboard store 直方图能力位（metrics-dual-schema）', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.clearAllMocks()
+  })
+
+  it('histogramSupported=false 时跳过直方图专用卡请求', async () => {
+    vi.mocked(getMetricSummary).mockResolvedValue({
+      summary: {},
+      connectionStates: {},
+      sourceOk: true,
+      sourceTarget: 'ch:9000',
+      dataSchema: 'metrics',
+      histogramSupported: false,
+    })
+    vi.mocked(getMetricTimeSeries).mockResolvedValue([])
+    const store = useMetricsDashboardStore()
+    await store.loadSourceStatus()
+    expect(store.histogramSupported).toBe(false)
+    await store.retryChart('avg_latency')
+    await store.retryChart('fast_ratio')
+    expect(getAvgLatencySeries).not.toHaveBeenCalled()
+    expect(getFastRatioSeries).not.toHaveBeenCalled()
+  })
+
+  it('histogramSupported=true 时正常请求直方图卡', async () => {
+    vi.mocked(getMetricSummary).mockResolvedValue({
+      summary: {},
+      connectionStates: {},
+      sourceOk: true,
+      sourceTarget: 'ch:9000',
+      histogramSupported: true,
+    })
+    vi.mocked(getAvgLatencySeries).mockResolvedValue({ points: [], windowAvgMs: null })
+    vi.mocked(getFastRatioSeries).mockResolvedValue({ points: [], thresholdMs: 10, bounds: [] })
+    const store = useMetricsDashboardStore()
+    await store.loadSourceStatus()
+    await store.retryChart('avg_latency')
+    await store.retryChart('fast_ratio')
+    expect(getAvgLatencySeries).toHaveBeenCalled()
+    expect(getFastRatioSeries).toHaveBeenCalled()
+  })
+})
+
+describe('metricsDashboard store 数据源错误归因（clickhouse-test-diagnostics）', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.clearAllMocks()
+  })
+
+  it('保存 summary 的 sourceError / sourceErrorKind', async () => {
+    vi.mocked(getMetricSummary).mockResolvedValue({
+      summary: {},
+      connectionStates: {},
+      sourceOk: false,
+      sourceTarget: '192.168.61.22:9000',
+      sourceError: 'Code: 60 Unknown table',
+      sourceErrorKind: 'query',
+    })
+    const store = useMetricsDashboardStore()
+    await store.loadSourceStatus()
+    expect(store.sourceOk).toBe(false)
+    expect(store.sourceError).toBe('Code: 60 Unknown table')
+    expect(store.sourceErrorKind).toBe('query')
+  })
+
+  it('sourceOk=true 时错误字段清空', async () => {
+    vi.mocked(getMetricSummary).mockResolvedValue({
+      summary: {},
+      connectionStates: {},
+      sourceOk: true,
+      sourceTarget: 'ch:9000',
+      sourceError: null,
+      sourceErrorKind: null,
+    })
+    const store = useMetricsDashboardStore()
+    await store.loadSourceStatus()
+    expect(store.sourceError).toBeNull()
+    expect(store.sourceErrorKind).toBeNull()
+  })
+})

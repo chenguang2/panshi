@@ -3,15 +3,18 @@
     <div class="chart-header">
       <span class="chart-title">{{ title }}</span>
       <span v-if="scopeLabel" class="chart-scope">{{ scopeLabel }}</span>
-      <span class="chart-number">
+      <span v-if="!unsupportedText" class="chart-number">
         <span v-if="latestValue !== null" class="chart-value">{{ formattedValue }}</span>
         <span v-if="unitLabel && latestValue !== null" class="chart-unit-label">{{ unitLabel }}</span>
         <span v-if="unit && unit !== 'bytes' && unit !== 'bytes/s'" class="chart-unit">{{ unit }}</span>
       </span>
-      <span v-if="$slots['header-extra']" class="chart-header-extra"><slot name="header-extra" /></span>
+      <span v-if="$slots['header-extra'] && !unsupportedText" class="chart-header-extra"
+        ><slot name="header-extra"
+      /></span>
     </div>
     <div class="chart-body">
-      <div v-if="loading" class="chart-skeleton" aria-hidden="true"></div>
+      <div v-if="unsupportedText" class="chart-empty chart-unsupported">{{ unsupportedText }}</div>
+      <div v-else-if="loading" class="chart-skeleton" aria-hidden="true"></div>
       <v-chart v-else-if="hasData" :option="chartOption" autoresize />
       <div v-else-if="errorText" class="chart-error">
         <span>{{ errorText }}</span>
@@ -61,6 +64,8 @@ const props = withDefaults(
     /** 头部值显式覆盖（metrics-fast-ratio-card D13）：fast_ratio 卡传窗口聚合占比（与分布条同源）；
      *  null/缺省走 data 末点原逻辑，其他卡零影响 */
     headValue?: number | null
+    /** 数据源不支持占位文案（metrics-dual-schema）：非空时整卡显示占位，隐藏数值/图表/重试 */
+    unsupportedText?: string | null
   }>(),
   {
     error: null,
@@ -71,6 +76,7 @@ const props = withDefaults(
     retryable: false,
     unitLabel: undefined,
     scopeLabel: undefined,
+    unsupportedText: null,
   },
 )
 
@@ -86,6 +92,7 @@ const hasData = computed(() => (props.series ? props.series.length > 0 : props.d
 // 2. 最近一个 sample_count >= 2 的点的 avg——刚开的计数器桶常只有 1 个样本，
 //    单点无增量可算（rate=0），直接取会令 QPS 卡片频繁闪现 0.000
 const latestValue = computed<number | null>(() => {
+  if (props.unsupportedText) return null
   // D13：fast_ratio 卡显式传窗口聚合口径，优先于 data 末点
   if (props.headValue != null) return props.headValue
   if (!hasData.value) return null

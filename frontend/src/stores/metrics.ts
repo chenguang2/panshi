@@ -36,6 +36,8 @@ export const useMetricsStore = defineStore('metrics', () => {
   // 数据源连接级可用性（summary 响应 source_ok）：false 显示横幅并归因空态；null（summary 请求本身失败）不显示
   const sourceOk = ref<boolean | null>(null)
   const sourceTarget = ref('')
+  const sourceError = ref<string | null>(null)
+  const sourceErrorKind = ref<string | null>(null)
   const lastUpdated = ref<number | null>(null)
   // 状态码指标专项（metrics-query-ux D9-F1）：该指标不打 time-series，改按状态类组成呈现
   const statusBreakdown = ref<StatusAnalysisItem[] | null>(null)
@@ -129,15 +131,26 @@ export const useMetricsStore = defineStore('metrics', () => {
     summaryInFlight = true
     try {
       // 汇总卡保持全站口径（metrics-query-ux D7）：summary 不随筛选（口径标注显式声明）
-      const { summary, connectionStates: states, sourceOk: ok, sourceTarget: target } = await getMetricSummary()
+      const {
+        summary,
+        connectionStates: states,
+        sourceOk: ok,
+        sourceTarget: target,
+        sourceError: err,
+        sourceErrorKind: errKind,
+      } = await getMetricSummary()
       summaryData.value = summary
       connectionStates.value = states
       sourceOk.value = ok
       sourceTarget.value = target
+      sourceError.value = err ?? null
+      sourceErrorKind.value = errKind ?? null
     } catch {
       summaryData.value = {}
       connectionStates.value = {}
       sourceOk.value = null
+      sourceError.value = null
+      sourceErrorKind.value = null
     } finally {
       summaryInFlight = false
     }
@@ -202,6 +215,8 @@ export const useMetricsStore = defineStore('metrics', () => {
     error,
     sourceOk,
     sourceTarget,
+    sourceError,
+    sourceErrorKind,
     lastUpdated,
     statusBreakdown,
     clusterId,

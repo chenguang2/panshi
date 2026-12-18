@@ -25,6 +25,14 @@ interface MetricSummaryResult {
   connectionStates: ConnectionStates
   sourceOk: boolean | null
   sourceTarget: string
+  /** 激活连接识别出的指标表 schema（otel / metrics / unknown） */
+  dataSchema?: string
+  /** 直方图能力（metrics_* 旧表无分桶数据时为 false；缺省视为 true） */
+  histogramSupported?: boolean
+  /** source_ok=false 时的失败原因摘要（后端最近一次查询/连接错误） */
+  sourceError?: string | null
+  /** 失败类别：connect=连接/认证不可用，query=已连接但查询失败 */
+  sourceErrorKind?: string | null
 }
 
 export async function getMetricSummary(filter?: string): Promise<MetricSummaryResult> {
@@ -36,6 +44,10 @@ export async function getMetricSummary(filter?: string): Promise<MetricSummaryRe
     connectionStates: (res.data.connection_states ?? {}) as ConnectionStates,
     sourceOk: typeof res.data.source_ok === 'boolean' ? res.data.source_ok : null,
     sourceTarget: (res.data.source ?? '') as string,
+    dataSchema: (res.data.data_schema ?? '') as string,
+    histogramSupported: res.data.capabilities?.histogram !== false,
+    sourceError: (res.data.source_error ?? null) as string | null,
+    sourceErrorKind: (res.data.source_error_kind ?? null) as string | null,
   }
 }
 

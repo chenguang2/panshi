@@ -170,3 +170,33 @@ describe('RouteStatsCard.vue（metrics-dashboard-ux-optimization D8）', () => {
     expect(mockGetRouteStats).toHaveBeenCalledTimes(2)
   })
 })
+
+describe('RouteStatsCard.vue 直方图能力占位（metrics-dual-schema）', () => {
+  it('histogramSupported=false 时切换延迟视图显示占位且不发请求', async () => {
+    mockGetRouteStats.mockResolvedValue([])
+    const wrapper = mount(RouteStatsCard, { global: { stubs }, props: { histogramSupported: false } })
+    await nextTick()
+    await flushPromises()
+    mockGetRouteStats.mockClear()
+    ;(wrapper.vm as unknown as { onTypeChange: (v: string) => void }).onTypeChange('latency')
+    await nextTick()
+    await flushPromises()
+    expect(mockGetRouteStats).not.toHaveBeenCalled()
+    const empty = wrapper.find('.chart-empty')
+    expect(empty.exists()).toBe(true)
+    expect(empty.text()).toContain('当前数据源不支持延迟统计')
+  })
+
+  it('histogramSupported 缺省 true 时延迟视图正常请求', async () => {
+    mockGetRouteStats.mockResolvedValue([{ route_id: 'r1', uri: '/x', avg_latency_ms: 12.5, max_latency_ms: 40 }])
+    mockGetRouteNameMap.mockResolvedValue({})
+    const wrapper = mount(RouteStatsCard, { global: { stubs } })
+    await nextTick()
+    await flushPromises()
+    ;(wrapper.vm as unknown as { onTypeChange: (v: string) => void }).onTypeChange('latency')
+    await nextTick()
+    await flushPromises()
+    expect(mockGetRouteStats).toHaveBeenCalledWith('latency', '24h', 10, undefined, undefined)
+    expect(wrapper.find('.cell-avg_latency').text()).toBe('12.5 ms')
+  })
+})

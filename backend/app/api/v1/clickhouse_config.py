@@ -25,6 +25,7 @@ from app.core.db_config import decrypt_password, encrypt_password
 from app.core.deps import get_current_user, require_permission
 from app.models.user import User
 from app.services import clickhouse_client as ch
+from app.services import metrics_schema
 from app.services.audit import enrich_audit
 
 router = APIRouter(
@@ -183,10 +184,44 @@ async def _try_connect(host: str, port: int, database: str, user: str,
                             password=password, connect_timeout=connect_timeout,
                             settings={"connect_timeout": connect_timeout})
             client.execute("SELECT 1")
-            return {"ok": True, "error": None, "error_detail": None}
+            # 校验指标表结构（clickhouse-test-diagnostics）：连接成功但无指标表必须判失败，
+            # 避免「测试成功、指标页却查不了」再次发生
+            table_rows = client.execute(
+                "SELECT name FROM system.tables WHERE database = currentDatabase()"
+            )
+            names = {r[0] for r in (table_rows or []) if r and r[0]}
+            shard_count = 1
+            if {"metrics_samples_distributed", "metrics_indexes_distributed"} <= names:
+                try:
+                    cluster_rows = client.execute(
+                        "SELECT count(DISTINCT shard_num) FROM system.clusters"
+                    )
+                    if cluster_rows and cluster_rows[0] and cluster_rows[0][0]:
+                        shard_count = int(cluster_rows[0][0])
+                except Exception:
+                    shard_count = 1
+            schema = metrics_schema.classify_tables(names, shard_count)
+            if schema.kind == "unknown":
+                preview = ", ".join(sorted(names)[:20]) or "（空库）"
+                return {
+                    "ok": False,
+                    "error": (
+                        f"连接成功，但数据库 {database} 中未检测到指标表："
+                        "需要 OTel 表（otel_metrics_gauge、otel_metrics_sum）"
+                        "或 metrics_* 表（metrics_samples、metrics_indexes）"
+                    ),
+                    "error_detail": f"现有表：{preview}",
+                    "detected_schema": "unknown",
+                }
+            return {
+                "ok": True,
+                "error": None,
+                "error_detail": None,
+                "detected_schema": schema.kind,
+            }
         except Exception as exc:
             msg, raw = _translate_test_error(exc, host, port, database, connect_timeout)
-            return {"ok": False, "error": msg, "error_detail": raw}
+            return {"ok": False, "error": msg, "error_detail": raw, "detected_schema": None}
         finally:
             if client is not None:
                 try:

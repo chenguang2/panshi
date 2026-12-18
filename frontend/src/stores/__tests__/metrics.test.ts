@@ -187,3 +187,21 @@ describe('metrics store — 指标查询页（metrics-query-ux）', () => {
     })
   })
 })
+
+describe('metrics store 数据源错误归因（clickhouse-test-diagnostics）', () => {
+  it('loadSummary 保存 sourceError / sourceErrorKind', async () => {
+    vi.mocked(getMetricSummary).mockResolvedValue({
+      summary: {},
+      connectionStates: {},
+      sourceOk: false,
+      sourceTarget: '192.168.61.22:9000',
+      sourceError: 'Connection refused',
+      sourceErrorKind: 'connect',
+    })
+    const store = newStore()
+    await store.loadSummary()
+    expect(store.sourceOk).toBe(false)
+    expect(store.sourceError).toBe('Connection refused')
+    expect(store.sourceErrorKind).toBe('connect')
+  })
+})

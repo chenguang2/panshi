@@ -1,7 +1,12 @@
 <template>
   <div class="metrics-page">
     <PageHeader title="指标查询" description="Edge 网关节点单指标查询与分析" />
-    <MetricsSourceBanner :source-ok="store.sourceOk" :target="store.sourceTarget" />
+    <MetricsSourceBanner
+      :source-ok="store.sourceOk"
+      :target="store.sourceTarget"
+      :source-error="store.sourceError"
+      :source-error-kind="store.sourceErrorKind"
+    />
 
     <!-- ── Controls 行1：与指标总览控制行同构（metrics-query-ux D8）── -->
     <div class="metrics-controls">

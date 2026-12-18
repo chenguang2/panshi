@@ -1,7 +1,12 @@
 <template>
   <div class="metrics-dashboard">
     <PageHeader title="指标总览" description="Edge 网关关键指标概览" />
-    <MetricsSourceBanner :source-ok="store.sourceOk" :target="store.sourceTarget" />
+    <MetricsSourceBanner
+      :source-ok="store.sourceOk"
+      :target="store.sourceTarget"
+      :source-error="store.sourceError"
+      :source-error-kind="store.sourceErrorKind"
+    />
 
     <!-- ── Global Controls ── -->
     <div class="dashboard-controls">
@@ -84,7 +89,8 @@
         :loading="store.loading"
         unit="ms"
         empty-text="暂无上报数据"
-        :head-value="store.avgLatencyWindowMs"
+        :head-value="store.histogramSupported ? store.avgLatencyWindowMs : null"
+        :unsupported-text="histogramUnsupportedText"
         @retry="store.retryChart('avg_latency')"
       />
       <MetricChartCard
@@ -96,7 +102,8 @@
         :loading="store.loading"
         unit="%"
         empty-text="暂无上报数据"
-        :head-value="store.fastRatioWindowRatio"
+        :head-value="store.histogramSupported ? store.fastRatioWindowRatio : null"
+        :unsupported-text="histogramUnsupportedText"
         @retry="store.retryChart('fast_ratio')"
       >
         <template #header-extra>
@@ -114,7 +121,11 @@
         </template>
       </MetricChartCard>
       <!-- 耗时区间分布（metrics-fast-ratio-card D9/D11）：全宽条，随占比卡同一请求数据驱动显隐（D12） -->
-      <LatencyBucketDistribution v-if="store.fastRatioBuckets" class="span-full" :stats="store.fastRatioBuckets" />
+      <LatencyBucketDistribution
+        v-if="store.histogramSupported && store.fastRatioBuckets"
+        class="span-full"
+        :stats="store.fastRatioBuckets"
+      />
       <MetricChartCard
         title="Nginx 连接状态"
         class="span-full"
@@ -136,6 +147,7 @@
         :source-ok="store.sourceOk"
         :refresh-tick="store.refreshTick"
         :filter="store.filterParam"
+        :histogram-supported="store.histogramSupported"
       />
       <div class="chart-grid analysis-row">
         <StatusAnalysisChart
@@ -213,6 +225,10 @@ const infraOpen = ref(false)
 // 平均耗时卡口径标注（metrics-avg-latency-card 文案 #2）
 const TIME_RANGE_LABELS: Record<string, string> = { '1h': '1小时', '6h': '6小时', '24h': '24小时', '7d': '7天' }
 const timeRangeLabel = computed(() => TIME_RANGE_LABELS[store.timeRange] || store.timeRange)
+
+// 直方图不支持占位（metrics-dual-schema）：metrics_* 旧表无分桶数据时直方图卡显示明确提示
+const HISTOGRAM_UNSUPPORTED_TEXT = '当前数据源不支持直方图指标（当前指标表不含分桶数据）'
+const histogramUnsupportedText = computed(() => (store.histogramSupported ? null : HISTOGRAM_UNSUPPORTED_TEXT))
 
 // ── 快速响应占比阈值（metrics-fast-ratio-card D2/D5）──
 // 选项 = 采集桶边界（接口返回，不硬编码）；阈值只能是边界值，故用下拉而非输入框

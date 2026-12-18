@@ -740,3 +740,26 @@ def _no_edge_http(monkeypatch):
 
     for fn in ("get", "post", "put", "patch", "delete"):
         monkeypatch.setattr(httpx, fn, _raise)
+
+
+# ── 指标 schema 探测测试隔离（metrics-dual-schema）──
+# 指标查询 dispatcher 会探测当前激活 ClickHouse 连接的表结构；单测默认视为 OTel
+# （不触碰真实 ClickHouse 配置/网络）。metrics_* 旧表用例显式 monkeypatch
+# `_probe_schema` 返回 MetricsSchema(kind="metrics") 并 reset_cache。
+@pytest.fixture(autouse=True)
+def _metrics_schema_default_otel(monkeypatch):
+    from app.services import metrics_schema
+
+    def _fake_probe_query(sql, params=None):
+        if "system.tables" in sql:
+            return [
+                ("otel_metrics_gauge",),
+                ("otel_metrics_sum",),
+                ("otel_metrics_histogram",),
+            ]
+        return []
+
+    monkeypatch.setattr(metrics_schema, "_query", _fake_probe_query)
+    metrics_schema.reset_cache()
+    yield
+    metrics_schema.reset_cache()

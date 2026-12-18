@@ -26,8 +26,10 @@ from app.services.metrics_service import (
     query_status_analysis,
     query_time_comparison,
     query_node_health,
+    query_recent_reported_ips,
 )
 from app.services import clickhouse_client as ch
+from app.services import metrics_schema
 from app.services.clickhouse_client import execute_query
 
 from app.core.deps import require_permission
@@ -60,11 +62,7 @@ async def _resolve_filter(
     if kind == "node":
         return [value], None
     # unmanaged：近期上报 − 平台节点（两查询各一次，差集在 Python 侧算）
-    recent = await asyncio.to_thread(
-        execute_query,
-        "SELECT DISTINCT Attributes['ip'] FROM otel_metrics_gauge "
-        "WHERE MetricName = 'up' AND TimeUnix > now() - INTERVAL 86400 SECOND",
-    )
+    recent = await asyncio.to_thread(query_recent_reported_ips)
     platform_rows = await db.execute(select(Node.ip))
     platform = {r[0] for r in platform_rows.all()}
     return sorted({r[0] for r in recent or [] if r[0]} - platform), None
@@ -82,6 +80,14 @@ async def get_metric_names():
     return {"data": names}
 
 
+def _query_summary_with_diag():
+    """在同一工作线程内执行 summary 并取回线程局部错误（execute_query 记录）。"""
+    data, source_ok = query_summary()
+    if source_ok:
+        return data, source_ok, None, None
+    return data, source_ok, ch.get_last_error(), ch.get_last_error_kind()
+
+
 @router.get("/metrics/summary")
 async def get_metrics_summary(
     filter_str: str | None = Query(None, alias="filter"),
@@ -93,10 +99,14 @@ async def get_metrics_summary(
         ips, warning = await _resolve_filter(filter_str, db)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    data, source_ok = await asyncio.to_thread(query_summary)
+    data, source_ok, source_error, source_error_kind = await asyncio.to_thread(_query_summary_with_diag)
     connection_states = await asyncio.to_thread(query_connection_states, ips=ips)
+    schema = await asyncio.to_thread(metrics_schema.get_active_schema)
     resp: dict = {"data": data, "connection_states": connection_states,
-                  "source_ok": source_ok, "source": ch.active_target()}
+                  "source_ok": source_ok, "source": ch.active_target(),
+                  "source_error": source_error, "source_error_kind": source_error_kind,
+                  "data_schema": schema.kind,
+                  "capabilities": {"histogram": schema.has_histogram}}
     if warning:
         resp["warning"] = warning
     return resp

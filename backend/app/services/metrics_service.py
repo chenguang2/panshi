@@ -9,6 +9,28 @@ from typing import Any
 
 from app.services.clickhouse_client import execute_query
 
+
+
+def active_schema():
+    """当前激活连接的指标表 schema（otel / metrics / unknown）。"""
+    from app.services import metrics_schema
+    return metrics_schema.get_active_schema()
+
+
+def _use_legacy_schema() -> bool:
+    return active_schema().kind == "metrics"
+
+
+def query_recent_reported_ips():
+    """近 24h 有上报的节点 IP 集合（unmanaged 筛选用；元组行列表，与 execute_query 同形）。"""
+    if _use_legacy_schema():
+        from app.services import metrics_legacy
+        return metrics_legacy.query_recent_reported_ips()
+    return execute_query(
+        "SELECT DISTINCT Attributes['ip'] FROM otel_metrics_gauge "
+        "WHERE MetricName = 'up' AND TimeUnix > now() - INTERVAL 86400 SECOND"
+    )
+
 # ── Helpers ────────────────────────────────────────────────────────────
 
 _SINCE_PATTERN = re.compile(r"^(\d+)([smhd])$")
@@ -99,6 +121,9 @@ def _is_counter(metric_name: str) -> tuple[bool, str]:
 
 
 def query_metric_names() -> list[str]:
+    if _use_legacy_schema():
+        from app.services import metrics_legacy
+        return metrics_legacy.query_metric_names()
     rows = execute_query(
         "SELECT DISTINCT MetricName FROM otel_metrics_gauge "
         "UNION DISTINCT "
@@ -127,6 +152,11 @@ def query_avg_latency_series(
     返回 ``{"points": [...], "window_avg_ms": float | None}``——window_avg_ms 为
     全窗口聚合均值（design D13，头部口径），ΣΔCount=0 时为 None。
     """
+    if _use_legacy_schema():
+        from app.services import metrics_legacy
+        return metrics_legacy.query_avg_latency_series(
+            metric_name, since=since, interval=interval, latency_type=latency_type, ips=ips
+        )
     since_sec = _parse_since_seconds(since)
     interval_sec = _parse_interval_seconds(interval)
     ip_where = _ip_where(ips)
@@ -202,6 +232,11 @@ def query_latency_bounds(
     桶边界由 Edge 采集端定义（本仓库无控制点），故一律读数据、不硬编码
     （metrics-fast-ratio-card design D2）。无行时返回 []。
     """
+    if _use_legacy_schema():
+        from app.services import metrics_legacy
+        return metrics_legacy.query_latency_bounds(
+            metric_name, since=since, latency_type=latency_type, ips=ips
+        )
     since_sec = _parse_since_seconds(since)
     ip_where = _ip_where(ips)
     params: dict[str, Any] = {"name": metric_name, "since": since_sec, "latency_type": latency_type}
@@ -270,6 +305,12 @@ def query_fast_ratio_series(
     - ΔCount=0 的桶不出点（0% 会被误读为「全部请求都很慢」）
     - 阈值/边界随结果返回，前端下拉选项据此渲染（不硬编码）
     """
+    if _use_legacy_schema():
+        from app.services import metrics_legacy
+        return metrics_legacy.query_fast_ratio_series(
+            metric_name, since=since, interval=interval, latency_type=latency_type,
+            threshold_ms=threshold_ms, ips=ips,
+        )
     since_sec = _parse_since_seconds(since)
     interval_sec = _parse_interval_seconds(interval)
     ip_where = _ip_where(ips)
@@ -356,6 +397,11 @@ def query_fast_ratio_bucket_stats(
     - 取不到桶边界 → 返回 None（无法给桶贴标签）
     - `bounds` 由调用方复用 series 查询结果传入，避免重复发边界查询
     """
+    if _use_legacy_schema():
+        from app.services import metrics_legacy
+        return metrics_legacy.query_fast_ratio_bucket_stats(
+            metric_name, since=since, interval=interval, latency_type=latency_type, ips=ips, bounds=bounds
+        )
     if bounds is None:
         bounds = query_latency_bounds(metric_name, since=since, latency_type=latency_type, ips=ips)
     if not bounds:
@@ -433,6 +479,11 @@ def query_time_series(
     label: str | None = None,
     ips: list[str] | None = None,
 ) -> list[dict[str, Any]]:
+    if _use_legacy_schema():
+        from app.services import metrics_legacy
+        return metrics_legacy.query_time_series(
+            metric_name, since=since, interval=interval, label=label, ips=ips
+        )
     since_sec = _parse_since_seconds(since)
     interval_sec = _parse_interval_seconds(interval)
     is_counter_val, source_table = _is_counter(metric_name)
@@ -569,6 +620,9 @@ def query_summary(window_sec: int = 300) -> tuple[dict[str, float], bool]:
     - 返回 (汇总, source_ok)：任一底层查询执行成功（含空结果）即连接可用；
       全部失败（execute_query 返回 None）→ False，供指标页数据源横幅判断
     """
+    if _use_legacy_schema():
+        from app.services import metrics_legacy
+        return metrics_legacy.query_summary(window_sec=window_sec)
     result: dict[str, float] = {}
     source_ok = False
 
@@ -628,6 +682,9 @@ def query_connection_states(window_sec: int = 300, ips: list[str] | None = None)
       （增量口径同 query_summary 计数器：max - min）
     - 无数据时返回空 dict
     """
+    if _use_legacy_schema():
+        from app.services import metrics_legacy
+        return metrics_legacy.query_connection_states(window_sec=window_sec, ips=ips)
     result: dict[str, float] = {}
     ip_where = _ip_where(ips)
     params: dict[str, Any] = {"window": window_sec}
@@ -673,6 +730,11 @@ def query_route_stats(
     latency_type: str = "request",
     ips: list[str] | None = None,
 ) -> list[dict[str, Any]]:
+    if _use_legacy_schema():
+        from app.services import metrics_legacy
+        return metrics_legacy.query_route_stats(
+            stats_type=stats_type, since=since, limit=limit, latency_type=latency_type, ips=ips
+        )
     since_sec = _parse_since_seconds(since)
 
     if stats_type == "qps":
@@ -850,6 +912,9 @@ def _query_route_latency(since_sec: int, limit: int, latency_type: str, ips: lis
 
 
 def query_status_analysis(since: str = "24h", ips: list[str] | None = None) -> list[dict[str, Any]]:
+    if _use_legacy_schema():
+        from app.services import metrics_legacy
+        return metrics_legacy.query_status_analysis(since=since, ips=ips)
     since_sec = _parse_since_seconds(since)
     # 累计计数器：窗口内增量 = 每条 code 序列的 max - min，再按状态类汇总
     rows = execute_query(f"""
@@ -897,6 +962,11 @@ def query_time_comparison(
     days: int = 7,
     ips: list[str] | None = None,
 ) -> dict[str, Any] | list[dict[str, Any]]:
+    if _use_legacy_schema():
+        from app.services import metrics_legacy
+        return metrics_legacy.query_time_comparison(
+            comparison_type=comparison_type, days=days, ips=ips
+        )
     if comparison_type == "day_over_day":
         return _query_day_over_day(ips)
     elif comparison_type == "hourly_distribution":
@@ -1049,6 +1119,11 @@ def query_node_health(
     status_filter: str | None = None,
     ips: list[str] | None = None,
 ) -> list[dict[str, Any]]:
+    if _use_legacy_schema():
+        from app.services import metrics_legacy
+        return metrics_legacy.query_node_health(
+            health_type=health_type, status_filter=status_filter, ips=ips
+        )
     if health_type == "status":
         return _query_node_status(status_filter, ips)
     elif health_type == "resource":

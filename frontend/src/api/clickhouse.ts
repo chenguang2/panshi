@@ -48,6 +48,8 @@ interface ClickhouseTestResult {
   ok: boolean
   error: string | null
   error_detail: string | null
+  /** 连接测试识别到的指标表 schema（otel / metrics / unknown；连接失败为 null） */
+  detected_schema?: string | null
   last_test_ok?: boolean | null
   last_test_at?: string | null
 }
