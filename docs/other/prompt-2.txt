@@ -2636,3 +2636,12 @@ curl http://127.0.0.1:16610/test-sql?a=' OR 1=1'
 具体传输的数据是什么？ 是 base64 + sm4 吗？ 是否在工具箱里加一个工具，否则 base64 解码后是二进制的无法copy ？
 
 =============================================
+1. commit and push and tag before esapm
+
+2. 当前程序使用的表为  otel_metrics_gauge / otel_metrics_sum / otel_metrics_histogram
+   但是现在 clickhouse 的表由于当前 clickhouse exporter 的又变回原来的 metrics_* 类的表了
+
+   1. 之前的 git 版本中，曾经有 metrics_* 类的表的监控查询，你可以参考一下
+   2. 能否使用 metrics_* 类的表完成当前的页面呢？ 
+   3. 如果可以，就实现一下，这样就能支持2套监控了
+   4. 你先弄一个方案，不要动代码
