@@ -2662,3 +2662,33 @@ curl http://127.0.0.1:16610/test-sql?a=' OR 1=1'
 5. 你的建议呢？
 6. 你解释一下什么意思
 7. 单独拆
+================================================================
+clickhouse 
+ 原来的 exporter 生成的表是 otel_metrics_gauge / otel_metrics_sum / otel_metrics_histogram
+ 他的 exporter 配置是不是 clickhouse 的配置？ 你调研一下，
+  生成 otel_metrics_gauge / otel_metrics_sum / otel_metrics_histogram 这样的表，需要 
+  exporter 如何写和配置？ 
+   
+./wrk -t1 -c10 -d10s http://192.168.63.213:16610/abc   
+==============================================================
+
+当前 esapm 的配置在
+
+192.168.61.13  monitor/linux123!@#  
+
+启动为 
+cd /home/monitor/esapm-otlp-server/bin
+bash  otel_ctl.sh  start
+
+但是目前报错，你看看排查一下，需要什么登录密码什么的和我说一下，我告诉你
+=============================================================
+
+将这两个配置 click 和 clickhouse 的，包括启动脚本等，都整理成一个完整的部署文档
+以后用户可以知道是怎么回事，和可以自己切换
+
+=============================================================
+修改一下文档：
+1. 不要写旧方案，新方案， 写 Embrace定制方案 和 Clickhouse官方方案
+2. 数据库名称，改为 esapm_click  和 esapm_clickhouse
+
+
