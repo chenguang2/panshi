@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>edge.env 配置 · A+B 混合方案设计页（结构化配置 + 节点工作台）</title>
+<link rel="stylesheet" href="../Live-Artifact-5/proposal-c/theme.css">
+<link rel="stylesheet" href="edge-env-redesign-common.css">
+<style>
+  /* ── A+B 混合方案：左侧节点栏 + 中间结构化/YAML 双模 + 右侧检查器 ── */
+  .ab-card { overflow: hidden; }
+  .ab-grid { display: flex; align-items: stretch; min-height: 610px; }
+
+  /* 左侧节点栏（方案 B 骨架） */
+  .ab-left {
+    width: 232px; flex: 0 0 232px;
+    background: oklch(98.5% 0.004 250);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; min-width: 0;
+  }
+  .ab-left-head { padding: 11px 12px 10px; border-bottom: 1px solid var(--border); }
+  .ab-left-label { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--muted); margin-bottom: 5px; }
+  .ab-left-head .er-select { width: 100%; }
+  .ab-left-body { padding: 10px 10px 10px; flex: 1 1 auto; overflow-y: auto; }
+  .ab-node-list { display: flex; flex-direction: column; gap: 6px; }
+  .ab-node {
+    display: block; width: 100%; text-align: left;
+    border: 1px solid var(--border); background: var(--surface);
+    border-radius: var(--radius-md); padding: 8px 9px 8px 10px;
+    cursor: pointer; font-family: var(--font-body); color: var(--fg);
+    position: relative; transition: border-color .15s, box-shadow .15s;
+  }
+  .ab-node:hover { border-color: oklch(56% 0.16 210 / 45%); }
+  .ab-node.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-bg); background: oklch(56% 0.16 210 / 4%); }
+  .ab-node.active::before { content: ''; position: absolute; left: -4px; top: 9px; bottom: 9px; width: 3px; border-radius: 2px; background: var(--accent); }
+  .ab-node.offline { opacity: 0.72; }
+  .ab-node-top { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
+  .ab-node-ip { font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ab-node .er-pill { height: 18px; padding: 0 6px; font-size: 10px; flex-shrink: 0; }
+  .ab-node-sub { display: flex; align-items: center; gap: 5px; font-size: 10.5px; color: var(--muted); margin-top: 5px; }
+  .ab-node-path { display: block; font-family: var(--font-mono); font-size: 10px; color: var(--muted); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ab-read-btn { width: 100%; justify-content: center; margin-top: 10px; font-size: 12px; }
+  .ab-left-foot { padding: 9px 12px; border-top: 1px solid var(--border); font-size: 10.5px; color: var(--muted); line-height: 1.55; }
+  .ab-left-foot code { font-family: var(--font-mono); font-size: 10px; color: var(--fg); }
+
+  /* 中间编辑区 */
+  .ab-center { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; background: var(--surface); }
+  .ab-tabs-row {
+    display: flex; align-items: center; gap: 0;
+    min-height: 40px; border-bottom: 1px solid var(--border);
+    background: oklch(98.5% 0.004 250); flex-shrink: 0;
+  }
+  .ab-tab {
+    position: relative; height: 40px; padding: 0 14px; border: none; background: transparent;
+    color: var(--muted); font-size: 12.5px; font-family: var(--font-body); cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  }
+  .ab-tab:hover { color: var(--fg); }
+  .ab-tab.active { color: var(--accent); font-weight: 600; background: var(--surface); border-right: 1px solid var(--border); }
+  .ab-tab.active::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; background: var(--accent); border-radius: 2px 2px 0 0; }
+  .ab-tab .tab-badge { display: inline-flex; align-items: center; height: 16px; padding: 0 5px; border-radius: 999px; background: var(--accent-bg); color: var(--accent); font-family: var(--font-mono); font-size: 10px; font-weight: 600; }
+  .ab-tabs-meta { margin-left: auto; padding-right: 12px; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ab-tabs-meta b { font-family: var(--font-mono); font-size: 10.5px; font-weight: 500; color: var(--fg); }
+
+  .ab-warn-bar {
+    display: flex; align-items: flex-start; gap: 7px;
+    padding: 8px 13px; font-size: 11.5px; line-height: 1.5;
+    color: oklch(42% 0.11 75); background: oklch(65% 0.15 85 / 12%);
+    border-bottom: 1px solid oklch(65% 0.15 85 / 30%); flex-shrink: 0;
+  }
+  .ab-warn-bar.hidden { display: none; }
+  .ab-warn-bar svg { flex-shrink: 0; margin-top: 2px; }
+  .ab-warn-bar em { font-style: normal; font-family: var(--font-mono); font-weight: 600; }
+  .ab-warn-bar .er-link { font-size: 11.5px; margin-left: 4px; }
+
+  .ab-view-wrap { flex: 1 1 auto; min-height: 0; display: flex; }
+  .ab-form[hidden], .ab-yaml[hidden] { display: none !important; }
+  .ab-form { flex: 1 1 auto; padding: 0 14px 8px; overflow-y: auto; max-height: 640px; }
+  .ab-section { padding: 8px 0 1px; }
+  .ab-section + .ab-section { border-top: 1px solid var(--border); }
+  .ab-section.flash { animation: abFlash 1.2s ease; }
+  @keyframes abFlash { 0% { background: oklch(65% 0.15 85 / 16%); } 100% { background: transparent; } }
+  .ab-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+  .ab-section-head h3 { font-size: 13px; font-weight: 600; }
+  .ab-section-head h3 code { font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); font-weight: 400; border: 1px solid var(--border); background: var(--bg); padding: 0 4px; border-radius: 3px; margin-left: 4px; }
+  .ab-section-head p { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .ab-section-meta { font-family: var(--font-mono); font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+  .ab-subhead { display: flex; align-items: center; gap: 6px; margin: 5px 0 3px; font-size: 11.5px; font-weight: 500; color: var(--fg); }
+  .ab-subhead code { font-family: var(--font-mono); font-size: 10px; color: var(--muted); background: var(--bg); border: 1px solid var(--border); border-radius: 3px; padding: 0 4px; font-weight: 400; }
+  .ab-subhead .er-link { margin-left: auto; font-size: 11.5px; }
+
+  .ab-listen-list { border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; background: var(--surface); }
+  .ab-listen-row { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 2px 8px 2px 10px; border-bottom: 1px solid var(--border); }
+  .ab-listen-row:last-child { border-bottom: none; }
+  .ab-listen-row:focus-within { background: oklch(56% 0.16 210 / 3%); }
+  .ab-row-no { width: 14px; text-align: right; font-family: var(--font-mono); font-size: 10px; color: var(--muted); flex-shrink: 0; }
+  .ab-input {
+    height: 26px; padding: 0 7px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    background: var(--surface); color: var(--fg); font-family: var(--font-mono); font-size: 11.5px;
+    outline: none; min-width: 0;
+  }
+  .ab-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-bg); }
+  .ab-listen-row .addr-input { width: 172px; }
+  .ab-listen-row .row-spacer { flex: 1 1 auto; }
+  .ab-proto-badge { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 4px; font-family: var(--font-mono); font-size: 10px; color: var(--muted); background: var(--bg); border: 1px solid var(--border); white-space: nowrap; }
+  .ab-proto-badge.https { color: oklch(48% 0.13 145); background: oklch(55% 0.15 145 / 8%); border-color: oklch(55% 0.15 145 / 22%); }
+  .ab-proto-badge.udp { color: oklch(50% 0.12 75); background: oklch(65% 0.15 85 / 10%); border-color: oklch(65% 0.15 85 / 25%); }
+  .ab-toggle { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .ab-toggle.on { color: var(--accent); font-weight: 600; }
+  .ab-toggle .er-switch { width: 30px; height: 17px; }
+  .ab-toggle .er-switch::after { width: 13px; height: 13px; }
+  .ab-toggle .er-switch:checked::after { transform: translateX(13px); }
+  .ab-add-btn { display: inline-flex; align-items: center; gap: 4px; height: 23px; padding: 0 8px; margin-top: 4px; border: 1px dashed oklch(56% 0.16 210 / 45%); border-radius: var(--radius-md); background: transparent; color: var(--accent); font-size: 11.5px; cursor: pointer; font-family: var(--font-body); }
+  .ab-add-btn:hover { background: var(--accent-bg); border-style: solid; }
+
+  .ab-limit-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-top: 6px; padding: 6px 9px; border: 1px solid var(--border); border-radius: var(--radius-md); background: oklch(98.5% 0.004 250); }
+  .ab-limit-row label { font-size: 11.5px; font-weight: 500; }
+  .ab-limit-row label code { font-family: var(--font-mono); font-size: 10px; color: var(--muted); font-weight: 400; border: 1px solid var(--border); background: var(--bg); border-radius: 3px; padding: 0 3px; }
+  .ab-limit-row .hint { font-size: 10.5px; color: var(--muted); margin-top: 2px; line-height: 1.45; }
+  .ab-limit-control { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .ab-limit-control .ab-input { width: 64px; text-align: right; }
+
+  .ab-plugin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ab-plugin-group { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); overflow: hidden; }
+  .ab-plugin-title { padding: 4px 8px; font-size: 10.5px; color: var(--muted); background: var(--bg); border-bottom: 1px solid var(--border); }
+  .ab-plugin-title code { font-family: var(--font-mono); font-size: 10px; }
+  .ab-plugin-row { display: flex; align-items: center; gap: 5px; min-height: 27px; padding: 2px 8px; }
+  .ab-plugin-row + .ab-plugin-row { border-top: 1px dashed oklch(88% 0.008 240 / 70%); }
+  .ab-plugin-row .pname { font-family: var(--font-mono); font-size: 11px; }
+  .ab-plugin-row .pdesc { font-size: 10px; color: var(--muted); margin-left: auto; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ab-plugin-row .er-switch { flex-shrink: 0; }
+
+  /* YAML 原文 */
+  .ab-yaml { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; }
+  .ab-yaml-wrap { flex: 1 1 auto; display: flex; align-items: stretch; overflow: auto; max-height: 590px; min-height: 520px; background: var(--surface); }
+  .ab-gutter { flex: 0 0 40px; padding: 11px 8px 11px 0; text-align: right; color: oklch(72% 0.01 250); user-select: none; border-right: 1px solid var(--border); background: oklch(98.5% 0.004 250); font-family: var(--font-mono); font-size: 12px; line-height: 1.75; }
+  .ab-yaml-code { flex: 1 1 auto; margin: 0; padding: 11px 14px; white-space: pre; outline: none; color: var(--fg); font-family: var(--font-mono); font-size: 12px; line-height: 1.75; tab-size: 2; }
+  .ab-yaml-code .yk { color: oklch(45% 0.09 255); }
+  .ab-yaml-code .yv { color: oklch(48% 0.13 150); }
+  .ab-yaml-code .yc { color: oklch(60% 0.012 250); }
+  .ab-yaml-note { padding: 6px 12px; border-top: 1px solid var(--border); font-size: 10.5px; color: var(--muted); background: oklch(98.5% 0.004 250); }
+
+  /* 右侧检查器 */
+  .ab-right {
+    width: 284px; flex: 0 0 284px;
+    border-left: 1px solid var(--border);
+    background: oklch(98.5% 0.004 250);
+    padding: 11px 12px 12px;
+    display: flex; flex-direction: column; gap: 9px;
+    overflow-y: auto; min-width: 0;
+  }
+  .ab-insp-title { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .02em; padding: 0 1px; margin-bottom: -3px; }
+  .ab-insp-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; }
+  .ab-insp-head { display: flex; align-items: center; gap: 6px; padding: 7px 10px; background: oklch(98.5% 0.004 250); border-bottom: 1px solid var(--border); font-size: 12px; font-weight: 600; }
+  .ab-insp-head .er-pill { margin-left: auto; height: 18px; padding: 0 6px; font-size: 10px; }
+  .ab-check { display: flex; align-items: flex-start; gap: 6px; padding: 5px 10px; font-size: 11px; line-height: 1.45; color: var(--muted); border-bottom: 1px dashed oklch(88% 0.008 240 / 70%); }
+  .ab-check:last-child { border-bottom: none; }
+  .ab-check .ico { width: 13px; height: 13px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; font-size: 10px; font-weight: 700; }
+  .ab-check.ok .ico { color: var(--success); background: oklch(55% 0.15 145 / 12%); }
+  .ab-check.warn { color: oklch(48% 0.11 75); }
+  .ab-check.warn .ico { color: oklch(48% 0.11 75); background: oklch(65% 0.15 85 / 18%); }
+  .ab-check small { display: block; color: var(--muted); font-size: 10px; margin-top: 1px; }
+  .ab-check b { font-family: var(--font-mono); font-weight: 600; }
+
+  .ab-struct { display: flex; flex-direction: column; }
+  .ab-struct-item { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 5px; width: 100%; text-align: left; border: none; border-bottom: 1px dashed oklch(88% 0.008 240 / 70%); background: transparent; padding: 5px 10px; cursor: pointer; font-family: var(--font-body); color: var(--fg); }
+  .ab-struct-item:last-child { border-bottom: none; }
+  .ab-struct-item:hover { background: var(--accent-bg); }
+  .ab-struct-item .name { font-size: 11px; font-weight: 500; }
+  .ab-struct-item b { margin-left: auto; color: var(--accent); font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; }
+  .ab-struct-item small { flex: 1 1 100%; color: var(--muted); font-size: 10px; line-height: 1.45; }
+
+  .ab-change-body { padding: 7px 10px 8px; font-size: 11px; color: var(--muted); line-height: 1.55; }
+  .ab-change-body b { font-family: var(--font-mono); font-weight: 600; color: var(--fg); float: right; }
+  .ab-change-body .ab-diff-btn { width: 100%; justify-content: center; margin-top: 7px; font-size: 11.5px; }
+
+  .ab-fileinfo { padding: 2px 10px 8px; display: grid; grid-template-columns: 64px 1fr; row-gap: 4px; column-gap: 5px; font-size: 10.5px; }
+  .ab-fileinfo dt { color: var(--muted); }
+  .ab-fileinfo dd { color: var(--fg); font-family: var(--font-mono); font-size: 10px; word-break: normal; overflow-wrap: normal; }
+
+  .ab-foot { padding: 8px 14px; }
+  .ab-foot b { font-weight: 500; color: var(--fg); }
+
+  /* 弹窗（沿用平台壳） */
+  .ab-overlay { position: fixed; inset: 0; background: oklch(0% 0 0 / 28%); display: none; align-items: flex-start; justify-content: center; padding-top: 8vh; z-index: 50; }
+  .ab-overlay.open { display: flex; }
+  .ab-modal { width: 680px; max-width: 92vw; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: 0 24px 56px -12px oklch(0% 0 0 / 30%); overflow: hidden; }
+  .ab-modal.sm { width: 420px; }
+  .ab-modal-head { display: flex; align-items: center; gap: 10px; padding: 12px 18px; background: var(--accent-bg); border-bottom: 1px solid var(--border); }
+  .ab-modal-head h2 { font-size: 14px; font-weight: 600; }
+  .ab-modal-head .sum { margin-left: auto; font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+  .ab-modal-body { padding: 14px 18px; max-height: 380px; overflow: auto; font-size: 12.5px; line-height: 1.6; }
+  .ab-modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 18px; border-top: 1px solid var(--border); background: var(--surface); }
+  .ab-diff { font-family: var(--font-mono); font-size: 11.5px; line-height: 1.7; background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 8px 0; }
+  .ab-diff-row { display: flex; white-space: pre-wrap; padding: 0 10px; }
+  .ab-diff-row.add { background: oklch(55% 0.15 145 / 12%); color: oklch(42% 0.12 145); }
+  .ab-diff-row.del { background: oklch(55% 0.18 28 / 10%); color: oklch(45% 0.15 28); }
+  .ab-diff-no { flex: 0 0 28px; color: oklch(68% 0.01 250); user-select: none; text-align: right; padding-right: 7px; }
+  .ab-diff-sign { flex: 0 0 13px; color: var(--muted); }
+
+  .ab-pub-node-list { border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; background: var(--surface); margin-top: 8px; }
+  .ab-pub-node { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--border); font-size: 12px; }
+  .ab-pub-node:last-child { border-bottom: none; }
+  .ab-pub-node.offline { color: var(--muted); background: var(--bg); }
+  .ab-pub-node .ip { font-family: var(--font-mono); font-size: 11.5px; }
+  .ab-pub-node .er-pill { margin-left: auto; }
+  .ab-pub-node input { accent-color: var(--accent); }
+  .ab-pub-note { margin-top: 8px; font-size: 11px; color: var(--muted); }
+  .ab-pub-note b { color: var(--fg); font-weight: 500; }
+
+  @media (max-width: 1280px) {
+    .ab-left { width: 208px; flex-basis: 208px; }
+    .ab-right { width: 254px; flex-basis: 254px; }
+  }
+  @media (max-width: 1120px) {
+    .ab-grid { flex-wrap: wrap; }
+    .ab-left { width: 100%; flex-basis: 100%; border-right: none; border-bottom: 1px solid var(--border); }
+    .ab-right { width: 100%; flex-basis: 100%; border-left: none; border-top: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon">磐</div>
+      <span class="sidebar-logo-text">磐石</span>
+      <span class="sidebar-logo-version">v3.1</span>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">核心功能</div>
+        <a class="nav-item" href="#"><span class="nav-icon">▦</span><span>概览</span></a>
+        <a class="nav-item" href="#"><span class="nav-icon">▤</span><span>集群管理</span></a>
+        <a class="nav-item" href="#"><span class="nav-icon">⇄</span><span>路由管理</span></a>
+        <a class="nav-item" href="#"><span class="nav-icon">↥</span><span>上游管理</span></a>
+        <a class="nav-item" href="#"><span class="nav-icon">◉</span><span>节点管理</span></a>
+        <a class="nav-item" href="#"><span class="nav-icon">▥</span><span>插件组</span></a>
+        <a class="nav-item" href="#"><span class="nav-icon">▧</span><span>插件元数据</span></a>
+        <a class="nav-item" href="#"><span class="nav-icon">✧</span><span>全局规则</span></a>
+        <a class="nav-item" href="#"><span class="nav-icon">▣</span><span>静态资源</span></a>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">证书管理</div>
+        <a class="nav-item" href="#"><span class="nav-icon">◎</span><span>CA 根证书</span></a>
+        <a class="nav-item" href="#"><span class="nav-icon">▤</span><span>服务器证书</span></a>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">边缘网络</div>
+        <a class="nav-item active" href="edge-env-redesign-ab-hybrid.html"><span class="nav-icon">✺</span><span>edge.env 配置</span></a>
+        <a class="nav-item" href="#"><span class="nav-icon">▤</span><span>四层代理</span></a>
+        <a class="nav-item" href="#"><span class="nav-icon">◎</span><span>DNS代理[UDP]</span></a>
+        <a class="nav-item" href="#"><span class="nav-icon">◎</span><span>DNS代理[HTTP]</span></a>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">监控</div>
+        <a class="nav-item" href="#"><span class="nav-icon">▥</span><span>指标总览</span></a>
+        <a class="nav-item" href="#"><span class="nav-icon">▧</span><span>ClickHouse 配置</span></a>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">运维管理</div>
+        <a class="nav-item" href="#"><span class="nav-icon">▤</span><span>任务中心</span></a>
+        <a class="nav-item" href="#"><span class="nav-icon">▧</span><span>审计日志</span></a>
+      </div>
+    </nav>
+  </aside>
+
+  <div class="main-area">
+    <header class="top-header">
+      <div class="top-header-breadcrumb"><a href="#">首页</a><span>/</span><span>边缘网络</span></div>
+      <div class="top-header-actions">
+        <div class="header-search"><input type="text" placeholder="搜索功能或页面..."><span class="search-icon">⌕</span></div>
+        <div class="header-user"><div class="header-avatar">管</div><span>管理员</span></div>
+      </div>
+    </header>
+
+    <div class="content-area">
+      <div class="proposal-strip">
+        <span class="tag">A+B 混合 · 设计页</span>
+        <span><b>左侧节点栏 + 中间结构化/YAML 双模 + 右侧检查器</b> — 以方案 A 的表单效率为主，吸收方案 B 的节点工作台骨架；页头动作、底部状态条和读取/发布弹窗沿用现有流程。</span>
+        <a href="edge-env-redesign-proposals.html">← 返回三方案对比</a>
+      </div>
+
+      <div class="page-header">
+        <div>
+          <h1>edge.env 配置</h1>
+          <p>远程读取、编辑和部署 Edge 网关的 edge.env 配置文件</p>
+        </div>
+        <div class="page-header-actions">
+          <button class="btn btn-secondary" id="btnRead"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>读取节点配置</button>
+          <button class="btn btn-secondary" id="btnVersion">版本管理</button>
+          <button class="btn btn-primary" id="btnPublish"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 9 5-5 5 5"/><path d="M12 4v10"/></svg>发布</button>
+        </div>
+      </div>
+
+      <div class="l5-card ab-card">
+        <div class="ab-grid">
+          <!-- 左侧节点栏 -->
+          <aside class="ab-left">
+            <div class="ab-left-head">
+              <div class="ab-left-label"><span>集群</span></div>
+              <select class="er-select"><option>上海局</option></select>
+            </div>
+            <div class="ab-left-body">
+              <div class="ab-left-label"><span>节点</span><span class="er-pill muted">3 台</span></div>
+              <div class="ab-node-list" id="nodeList">
+                <button class="ab-node active" data-node="213" type="button">
+                  <span class="ab-node-top"><span class="ab-node-ip">192.168.63.213:16620</span><span class="er-pill ok">已同步</span></span>
+                  <span class="ab-node-sub"><span class="er-dot ok"></span>在线 · 版本 v3</span>
+                  <span class="ab-node-path">/work/jboss/uapm/uap-edge</span>
+                </button>
+                <button class="ab-node" data-node="214" type="button">
+                  <span class="ab-node-top"><span class="ab-node-ip">192.168.63.214:16620</span><span class="er-pill warn">配置落后</span></span>
+                  <span class="ab-node-sub"><span class="er-dot warn"></span>在线 · 本地 v2</span>
+                  <span class="ab-node-path">/work/jboss/uapm/uap-edge</span>
+                </button>
+                <button class="ab-node offline" data-node="215" type="button">
+                  <span class="ab-node-top"><span class="ab-node-ip">192.168.63.215:16620</span><span class="er-pill muted">离线</span></span>
+                  <span class="ab-node-sub"><span class="er-dot idle"></span>最后在线 09:52</span>
+                  <span class="ab-node-path">/work/jboss/uapm/uap-edge</span>
+                </button>
+              </div>
+              <button class="btn btn-secondary btn-sm ab-read-btn" id="btnReadNode">读取选中节点配置</button>
+            </div>
+            <div class="ab-left-foot">读取 / 发布仍走 SSH；节点列表状态来自最近读取记录<br><code id="railPath">/work/jboss/uapm/uap-edge</code></div>
+          </aside>
+
+          <!-- 中间编辑区 -->
+          <section class="ab-center">
+            <div class="ab-tabs-row">
+              <button class="ab-tab active" data-tab="form">结构化配置</button>
+              <button class="ab-tab" data-tab="yaml">YAML 原文 <span class="tab-badge" id="yamlLineCount">27</span></button>
+              <span class="ab-tabs-meta" id="tabsMeta">来源 <b>192.168.63.213:16620</b> · 读取于 2026-12-21 10:20:33</span>
+            </div>
+            <div class="ab-warn-bar" id="warnBar">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 22 20H2L12 3z"/><path d="M12 9v5M12 17h.01"/></svg>
+              <span>管理面上限 <em>16MB</em> 低于平台 <em>32MB</em>：发布 16–32MB zip 会报 413（显式配置平台不会自动抬升）。<button class="er-link" id="warnAlign">按平台对齐 32m</button></span>
+            </div>
+
+            <div class="ab-view-wrap">
+              <div class="ab-form" id="formView">
+                <div class="ab-section" id="sec-http">
+                  <div class="ab-section-head">
+                    <div><h3>HTTP 层<code>deploy.http</code></h3><p>对外服务（edge）与管理面 API（admin）的监听端口</p></div>
+                    <span class="ab-section-meta" id="httpMeta">对外 2 · 管理 1</span>
+                  </div>
+                  <div class="ab-subhead">对外监听 <code>edge.listen</code></div>
+                  <div class="ab-listen-list" id="httpListenList"></div>
+                  <button class="ab-add-btn" data-add="http" type="button">＋ 添加对外监听</button>
+                  <div class="ab-subhead" style="margin-top:8px">管理面监听 <code>admin.listen</code></div>
+                  <div class="ab-listen-list" id="adminListenList"></div>
+                  <button class="ab-add-btn" data-add="admin" type="button">＋ 添加管理面监听</button>
+                  <div class="ab-limit-row">
+                    <div>
+                      <label for="limitInput">管理面上传上限 <code>client_max_body_size</code></label>
+                      <div class="hint">Edge 上传 zip 走管理面，仅 <code>deploy.http.admin</code> 下的值生效</div>
+                    </div>
+                    <div class="ab-limit-control">
+                      <input class="ab-input" id="limitInput" value="16m" aria-label="管理面上传上限">
+                      <span class="er-pill warn" id="limitBadge">低于平台 32MB</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="ab-section" id="sec-stream">
+                  <div class="ab-section-head">
+                    <div><h3>四层代理<code>deploy.stream</code></h3><p>TCP / UDP 监听端口</p></div>
+                    <span class="ab-section-meta" id="streamMeta">2 条监听</span>
+                  </div>
+                  <div class="ab-listen-list" id="streamListenList"></div>
+                  <button class="ab-add-btn" data-add="stream" type="button">＋ 添加四层监听</button>
+                </div>
+
+                <div class="ab-section" id="sec-plugins">
+                  <div class="ab-section-head">
+                    <div><h3>插件开关</h3><p>按模块分组控制 Edge 进程内的插件启用状态</p></div>
+                    <span class="ab-section-meta" id="pluginMeta">3 项启用</span>
+                  </div>
+                  <div class="ab-plugin-grid">
+                    <div class="ab-plugin-group">
+                      <div class="ab-plugin-title">七层插件 · <code>ex_plugins</code></div>
+                      <div id="httpPlugins"></div>
+                    </div>
+                    <div class="ab-plugin-group">
+                      <div class="ab-plugin-title">四层插件 · <code>ex_stream_plugins</code></div>
+                      <div id="streamPlugins"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="ab-yaml" id="yamlView" hidden>
+                <div class="ab-yaml-wrap">
+                  <div class="ab-gutter" id="yamlGutter"></div>
+                  <pre class="ab-yaml-code" id="yamlCode" contenteditable="true" spellcheck="false" aria-label="edge.env YAML 原文"></pre>
+                </div>
+                <div class="ab-yaml-note">高级模式 · 完整保留注析与未知字段；在此可直接编辑原文，切回结构化配置时按 YAML 校验并同步表单</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 右侧检查器 -->
+          <aside class="ab-right">
+            <div class="ab-insp-title">检查器</div>
+            <div class="ab-insp-card">
+              <div class="ab-insp-head"><span>发布前检查</span><span class="er-pill muted" id="checkCount">4 项</span></div>
+              <div class="ab-check ok"><span class="ico">✓</span><span>YAML 结构可解析</span></div>
+              <div class="ab-check ok"><span class="ico">✓</span><span>必填字段完整<small>deploy · http · edge.listen · admin.listen</small></span></div>
+              <div class="ab-check ok" id="chkPorts"><span class="ico">✓</span><span>监听端口范围合法<small id="portsDetail">4 个监听 · 1–65535</small></span></div>
+              <div class="ab-check warn" id="chkLimit"><span class="ico">!</span><span>上传上限低于平台<small>管理面 <b>16m</b> · 平台 32MB，发布 16–32MB zip 会 413</small></span></div>
+            </div>
+
+            <div class="ab-insp-card">
+              <div class="ab-insp-head"><span>配置摘要</span><span class="er-pill accent">快速定位</span></div>
+              <div class="ab-struct" id="structList">
+                <button class="ab-struct-item" data-target="sec-http" type="button"><span class="name">HTTP 对外监听</span><b id="sumHttp">2</b><small id="sumHttpDetail">16610 HTTP · 50000 HTTPS</small></button>
+                <button class="ab-struct-item" data-target="sec-http" type="button"><span class="name">HTTP 管理面</span><b id="sumAdmin">1</b><small id="sumAdminDetail">16620 · 上传上限 16m</small></button>
+                <button class="ab-struct-item" data-target="sec-stream" type="button"><span class="name">四层监听</span><b id="sumStream">2</b><small id="sumStreamDetail">53 UDP · 8880 TCP</small></button>
+                <button class="ab-struct-item" data-target="sec-plugins" type="button"><span class="name">插件开关</span><b id="sumPlugins">3 / 5</b><small id="sumPluginsDetail">gmssl · dns_upstream · dns_upstream-ww</small></button>
+              </div>
+            </div>
+
+            <div class="ab-insp-card">
+              <div class="ab-insp-head"><span>变更</span><span class="er-pill muted" id="changePill">未修改变更</span></div>
+              <div class="ab-change-body">
+                与 <b style="float:none;font-family:var(--font-body)">当前节点基线</b> 比较 <b id="diffStat">+0 −0</b>
+                <button class="btn btn-secondary btn-sm ab-diff-btn" id="btnDiff">查看变更 diff</button>
+              </div>
+            </div>
+
+            <div class="ab-insp-card">
+              <div class="ab-insp-head"><span>文件信息</span></div>
+              <dl class="ab-fileinfo">
+                <dt>路径</dt><dd id="filePath">/work/…/uap-edge/edge.env</dd>
+                <dt>来源节点</dt><dd id="fileNode">192.168.63.213:16620</dd>
+                <dt>已发布版本</dt><dd id="fileVersion">v3</dd>
+                <dt>读取时间</dt><dd id="fileReadAt">2026-12-21 10:20:33</dd>
+              </dl>
+            </div>
+          </aside>
+        </div>
+
+        <div class="er-status-bar ab-foot">
+          <span>内容来自 <b class="er-mono" id="footSource">192.168.63.213:16620</b> · 读取于 2026-12-21 10:20:33</span>
+          <span class="er-dirty-badge" id="dirtyBadge" style="display:none">● 未发布修改</span>
+          <span class="er-status-spacer"></span>
+          <span class="er-limit-chip" id="limitChip">上限 16MB / 平台 32MB</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- diff modal -->
+<div class="ab-overlay" id="diffModal">
+  <div class="ab-modal" role="dialog" aria-modal="true" aria-label="确认变更">
+    <div class="ab-modal-head">
+      <h2>确认变更</h2>
+      <span class="sum" id="diffSummary">+0 −0 · 基线：192.168.63.213:16620</span>
+      <button class="er-icon-btn" id="diffClose" aria-label="关闭">×</button>
+    </div>
+    <div class="ab-modal-body" id="diffBody"></div>
+    <div class="ab-modal-foot">
+      <button class="btn btn-secondary" id="diffCancel">取消</button>
+      <button class="btn btn-primary" id="diffContinue">继续选择节点</button>
+    </div>
+  </div>
+</div>
+
+<!-- publish modal -->
+<div class="ab-overlay" id="publishModal">
+  <div class="ab-modal" role="dialog" aria-modal="true" aria-label="选择发布节点">
+    <div class="ab-modal-head">
+      <h2>选择发布节点</h2>
+      <span class="sum" id="publishSummary">已选 2 / 在线 2 台</span>
+      <button class="er-icon-btn" id="publishClose" aria-label="关闭">×</button>
+    </div>
+    <div class="ab-modal-body">
+      <div style="font-size:11.5px;color:var(--muted)">将把当前编辑器内容写入所选节点并执行 edge init / reload 生效</div>
+      <div class="ab-pub-node-list" id="publishNodeList"></div>
+      <div class="ab-pub-note">离线节点不可选；发布差异弹窗沿用现有「确认变更」流程。</div>
+    </div>
+    <div class="ab-modal-foot">
+      <button class="btn btn-secondary" id="publishCancel">取消</button>
+      <button class="btn btn-primary" id="publishConfirm">确认发布</button>
+    </div>
+  </div>
+</div>
+
+<!-- switch node confirm modal -->
+<div class="ab-overlay" id="switchModal">
+  <div class="ab-modal sm" role="dialog" aria-modal="true" aria-label="确认切换节点">
+    <div class="ab-modal-head">
+      <h2>确认切换节点</h2>
+      <button class="er-icon-btn" id="switchClose" aria-label="关闭">×</button>
+    </div>
+    <div class="ab-modal-body">当前编辑内容尚未发布，切换节点将丢弃未发布的修改，是否继续？</div>
+    <div class="ab-modal-foot">
+      <button class="btn btn-secondary" id="switchCancel">取消</button>
+      <button class="btn btn-primary" id="switchConfirm">确认切换</button>
+    </div>
+  </div>
+</div>
+
+<div class="er-toast" id="toast"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+const PATH = '/work/jboss/uapm/uap-edge';
+
+const PLUGIN_DESC = {
+  gmssl: '国密算法 / 国密证书',
+  plugin_demo: '示例插件',
+  dns_upstream: 'DNS 代理依赖',
+  'dns_upstream-ww': 'DNS 代理（ww）',
+};
+
+function clone(v) { return JSON.parse(JSON.stringify(v)); }
+function makePlugins(kind) {
+  if (kind === 'http') return [
+    { name: 'gmssl', enabled: true, desc: PLUGIN_DESC.gmssl },
+    { name: 'plugin_demo', enabled: false, desc: PLUGIN_DESC.plugin_demo },
+  ];
+  return [
+    { name: 'dns_upstream', enabled: true, desc: PLUGIN_DESC.dns_upstream },
+    { name: 'dns_upstream-ww', enabled: true, desc: PLUGIN_DESC['dns_upstream-ww'] },
+    { name: 'plugin_demo', enabled: false, desc: PLUGIN_DESC.plugin_demo },
+  ];
+}
+function fullConfig(limit, with50000) {
+  const http = [{ addr: '0.0.0.0:16610', ssl: false }];
+  if (with50000) http.push({ addr: '0.0.0.0:50000', ssl: true });
+  return {
+    http,
+    admin: [{ addr: '0.0.0.0:16620' }],
+    stream: [{ addr: '0.0.0.0:53', udp: true }, { addr: '0.0.0.0:8880', udp: false }],
+    limit,
+    httpPlugins: makePlugins('http'),
+    streamPlugins: makePlugins('stream'),
+  };
+}
+
+const NODES = {
+  '213': { ip: '192.168.63.213:16620', online: true, version: 'v3', status: 'synced', readAt: '2026-12-21 10:20:33', path: PATH, config: fullConfig('16m', true) },
+  '214': { ip: '192.168.63.214:16620', online: true, version: 'v2', status: 'behind', readAt: '2026-12-21 10:18:02', path: PATH, config: fullConfig('32m', false) },
+  '215': { ip: '192.168.63.215:16620', online: false, version: 'v3', status: 'offline', readAt: '2026-12-21 09:52:10', path: PATH, config: fullConfig('16m', true) },
+};
+
+let selectedNode = '213';
+let activeTab = 'form';
+let state = clone(NODES[selectedNode].config);
+let baselineState = clone(state);
+let yamlDraft = '';
+let pendingNode = null;
+let publishSelection = new Set(['213', '214']);
+
+function normalizeYaml(s) { return String(s || '').replace(/\r\n/g, '\n').replace(/\n+$/, '') + '\n'; }
+function escapeHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function portOk(addr) { const m = /:(\d+)$/.exec(String(addr || '').trim()); return !!m && Number(m[1]) >= 1 && Number(m[1]) <= 65535; }
+function limitMb(v) {
+  const m = /^(\d+)\s*([kmg])?$/i.exec(String(v || '').trim());
+  if (!m) return null;
+  const n = Number(m[1]); const u = (m[2] || '').toLowerCase();
+  if (u === 'm') return n; if (u === 'g') return n * 1024; if (u === 'k') return Math.max(1, Math.floor(n / 1024));
+  return Math.floor(n / 1024 / 1024);
+}
+
+function genYaml(st) {
+  const lines = [
+    '# edge.env · Edge 网关部署配置',
+    'deploy:',
+    '  prefix: edge',
+    `  path: ${PATH}`,
+    '  http:',
+    '    edge:',
+    '      listen:',
+  ];
+  st.http.forEach((x) => {
+    lines.push(`        - addr: ${x.addr}`);
+    if (x.ssl) lines.push('          ssl: true');
+  });
+  lines.push('    admin:');
+  lines.push('      listen:');
+  st.admin.forEach((x) => lines.push(`        - addr: ${x.addr}`));
+  lines.push(`      client_max_body_size: ${st.limit}`);
+  lines.push('  stream:');
+  lines.push('    edge:');
+  lines.push('      listen:');
+  st.stream.forEach((x) => {
+    lines.push(`        - addr: ${x.addr}`);
+    if (x.udp) lines.push('          udp: true');
+  });
+  lines.push('ex_plugins:');
+  st.httpPlugins.forEach((p) => lines.push(`  ${p.name}: ${p.enabled}`));
+  lines.push('ex_stream_plugins:');
+  st.streamPlugins.forEach((p) => lines.push(`  ${p.name}: ${p.enabled}`));
+  return lines.join('\n') + '\n';
+}
+
+function parseYamlState(text) {
+  const lines = String(text || '').replace(/\r\n/g, '\n').split('\n');
+  const st = { http: [], admin: [], stream: [], limit: '', httpPlugins: [], streamPlugins: [] };
+  let top = '', section = '', target = null, inListen = false, current = null, pluginTop = '', listenOwner = '';
+  for (const raw of lines) {
+    const line = raw.replace(/\s+#.*$/, '');
+    const t = line.trim();
+    if (!t || t.startsWith('#')) continue;
+    const indent = line.length - line.trimStart().length;
+    if (indent === 0) {
+      top = t.replace(/:$/, '');
+      section = ''; target = null; inListen = false; current = null; pluginTop = '';
+      continue;
+    }
+    if (top === 'ex_plugins' || top === 'ex_stream_plugins') {
+      pluginTop = top;
+      const m = /^([A-Za-z0-9_-]+)\s*:\s*(true|false)\s*$/i.exec(t);
+      if (m) {
+        const name = m[1];
+        const enabled = m[2].toLowerCase() === 'true';
+        const arr = pluginTop === 'ex_plugins' ? st.httpPlugins : st.streamPlugins;
+        arr.push({ name, enabled, desc: PLUGIN_DESC[name] || '插件' });
+      }
+      continue;
+    }
+    if (top !== 'deploy') continue;
+    if (t === 'http:') { section = 'http'; continue; }
+    if (t === 'stream:') { section = 'stream'; continue; }
+    if (section === 'http' && t === 'edge:') { target = 'http'; inListen = false; continue; }
+    if (section === 'http' && t === 'admin:') { target = 'admin'; inListen = false; continue; }
+    if (section === 'stream' && t === 'edge:') { target = 'stream'; inListen = false; continue; }
+    if (t === 'listen:') { inListen = true; listenOwner = target; continue; }
+    if (inListen && target && t.startsWith('- addr:')) {
+      const addr = t.slice('- addr:'.length).trim();
+      const item = { addr };
+      st[target].push(item);
+      current = item;
+      continue;
+    }
+    if (t.startsWith('ssl:')) {
+      if (target === 'http' && inListen && current) current.ssl = /true/i.test(t.slice(4).trim());
+      continue;
+    }
+    if (t.startsWith('udp:')) {
+      if (target === 'stream' && inListen && current) current.udp = /true/i.test(t.slice(4).trim());
+      continue;
+    }
+    if (t.startsWith('client_max_body_size:')) {
+      st.limit = t.slice('client_max_body_size:'.length).trim();
+      continue;
+    }
+  }
+  // normalize booleans and default desc
+  st.http.forEach((x) => { x.ssl = !!x.ssl; });
+  st.stream.forEach((x) => { x.udp = !!x.udp; });
+  const valid = st.http.length > 0 && st.admin.length > 0 && !!st.limit;
+  return valid ? st : null;
+}
+
+function highlightYaml(text) {
+  return text.replace(/\n$/, '').split('\n').map((line) => {
+    if (line.trim().startsWith('#')) return `<span class="yc">${escapeHtml(line)}</span>`;
+    const m = /^(\s*(?:-\s+)?)([A-Za-z0-9_.-]+):(.*)$/.exec(line);
+    if (m) {
+      const rest = m[3];
+      const idx = rest.indexOf('#');
+      if (idx >= 0) return `${escapeHtml(m[1])}<span class="yk">${m[2]}</span>:${escapeHtml(rest.slice(0, idx))}<span class="yc">${escapeHtml(rest.slice(idx))}</span>`;
+      return `${escapeHtml(m[1])}<span class="yk">${m[2]}</span>:<span class="yv">${escapeHtml(rest)}</span>`;
+    }
+    return escapeHtml(line);
+  }).join('\n');
+}
+
+function currentYamlText() {
+  if (activeTab === 'yaml') {
+    const el = $('#yamlCode');
+    return normalizeYaml(el.innerText);
+  }
+  return genYaml(state);
+}
+
+function isDirty() {
+  return currentYamlText() !== genYaml(baselineState);
+}
+
+function diffCounts(aStr, bStr) {
+  const a = aStr.replace(/\n$/, '').split('\n');
+  const b = bStr.replace(/\n$/, '').split('\n');
+  let add = 0, del = 0;
+  const ca = {}; a.forEach((l) => { ca[l] = (ca[l] || 0) + 1; });
+  const cb = {}; b.forEach((l) => { cb[l] = (cb[l] || 0) + 1; });
+  Object.keys(cb).forEach((k) => { add += Math.max(0, cb[k] - (ca[k] || 0)); });
+  Object.keys(ca).forEach((k) => { del += Math.max(0, ca[k] - (cb[k] || 0)); });
+  return { add, del };
+}
+
+function renderListenList(id, key, opts = {}) {
+  const list = $(id);
+  const items = state[key];
+  list.innerHTML = items.map((it, i) => {
+    const proto = opts.udp
+      ? (it.udp ? '<span class="ab-proto-badge udp">UDP</span>' : '<span class="ab-proto-badge">TCP</span>')
+      : (it.ssl ? '<span class="ab-proto-badge https">HTTPS</span>' : '<span class="ab-proto-badge">HTTP</span>');
+    const toggle = opts.udp
+      ? `<label class="ab-toggle ${it.udp ? 'on' : ''}"><span>UDP</span><input class="er-switch" type="checkbox" data-toggle="udp" data-key="${key}" data-index="${i}" ${it.udp ? 'checked' : ''} aria-label="UDP"></label>`
+      : opts.ssl
+        ? `<label class="ab-toggle ${it.ssl ? 'on' : ''}"><span>SSL</span><input class="er-switch" type="checkbox" data-toggle="ssl" data-key="${key}" data-index="${i}" ${it.ssl ? 'checked' : ''} aria-label="SSL"></label>`
+        : '';
+    return `<div class="ab-listen-row">
+      <span class="ab-row-no">${i + 1}</span>
+      <input class="ab-input addr-input" value="${escapeHtml(it.addr)}" data-addr="${key}" data-index="${i}" aria-label="${opts.label || '监听地址'}">
+      ${proto}
+      <span class="row-spacer"></span>
+      ${toggle}
+      <button class="er-icon-btn danger" type="button" data-remove="${key}" data-index="${i}" title="移除" aria-label="移除监听">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5"/></svg>
+      </button>
+    </div>`;
+  }).join('');
+}
+
+function renderPlugins(id, key) {
+  const el = $(id);
+  el.innerHTML = state[key].map((p, i) => `
+    <div class="ab-plugin-row">
+      <span class="pname">${escapeHtml(p.name)}</span>
+      <span class="pdesc">${escapeHtml(p.desc || '')}</span>
+      <input class="er-switch" type="checkbox" data-plugin="${key}" data-index="${i}" ${p.enabled ? 'checked' : ''} aria-label="${escapeHtml(p.name)}">
+    </div>`).join('');
+}
+
+function renderForm() {
+  renderListenList('#httpListenList', 'http', { ssl: true, label: 'HTTP 对外监听地址' });
+  renderListenList('#adminListenList', 'admin', { label: '管理面监听地址' });
+  renderListenList('#streamListenList', 'stream', { udp: true, label: '四层监听地址' });
+  renderPlugins('#httpPlugins', 'httpPlugins');
+  renderPlugins('#streamPlugins', 'streamPlugins');
+  $('#limitInput').value = state.limit;
+}
+
+function renderYaml() {
+  const yaml = genYaml(state);
+  yamlDraft = yaml;
+  const lines = yaml.replace(/\n$/, '').split('\n');
+  $('#yamlGutter').innerHTML = lines.map((_, i) => i + 1).join('<br>');
+  $('#yamlCode').innerHTML = highlightYaml(yaml);
+  $('#yamlLineCount').textContent = lines.length;
+}
+
+function renderDerived() {
+  const node = NODES[selectedNode];
+  const http = state.http, admin = state.admin, stream = state.stream;
+  const enabledPlugins = [...state.httpPlugins, ...state.streamPlugins].filter((p) => p.enabled);
+  const allPlugins = state.httpPlugins.length + state.streamPlugins.length;
+  const mb = limitMb(state.limit);
+  const okLimit = mb !== null && mb >= 32;
+  const portsOk = [...http, ...admin, ...stream].every((x) => portOk(x.addr));
+
+  $('#httpMeta').textContent = `对外 ${http.length} · 管理 ${admin.length}`;
+  $('#streamMeta').textContent = `${stream.length} 条监听`;
+  $('#pluginMeta').textContent = `${enabledPlugins.length} 项启用`;
+
+  $('#sumHttp').textContent = String(http.length);
+  $('#sumHttpDetail').textContent = http.map((x) => `${x.addr.split(':').pop()} ${x.ssl ? 'HTTPS' : 'HTTP'}`).join(' · ') || '无';
+  $('#sumAdmin').textContent = String(admin.length);
+  $('#sumAdminDetail').textContent = (admin.map((x) => x.addr.split(':').pop()).join(' · ') || '无') + ` · 上传上限 ${state.limit}`;
+  $('#sumStream').textContent = String(stream.length);
+  $('#sumStreamDetail').textContent = stream.map((x) => `${x.addr.split(':').pop()} ${x.udp ? 'UDP' : 'TCP'}`).join(' · ') || '无';
+  $('#sumPlugins').textContent = `${enabledPlugins.length} / ${allPlugins}`;
+  $('#sumPluginsDetail').textContent = enabledPlugins.map((p) => p.name).join(' · ') || '无';
+
+  $('#limitBadge').textContent = mb === null ? '格式无法解析' : okLimit ? '已对齐平台 32MB' : '低于平台 32MB';
+  $('#limitBadge').className = `er-pill ${okLimit ? 'ok' : 'warn'}`;
+  $('#warnBar').classList.toggle('hidden', okLimit);
+  if (!okLimit) {
+    $('#warnBar').innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 22 20H2L12 3z"/><path d="M12 9v5M12 17h.01"/></svg>
+      <span>管理面上限 <em>${mb === null ? '—' : mb + 'MB'}</em> 低于平台 <em>32MB</em>：发布 ${mb === null ? '—' : mb}–32MB zip 会报 413（显式配置平台不会自动抬升）。<button class="er-link" id="warnAlign">按平台对齐 32m</button></span>`;
+  }
+  $('#warnAlign')?.addEventListener('click', () => { state.limit = '32m'; renderForm(); renderYaml(); renderDerived(); toast('已改为平台上限 32m'); });
+
+  $('#limitChip').textContent = `上限 ${mb === null ? '—' : mb + 'MB'} / 平台 32MB`;
+  $('#limitChip').className = `er-limit-chip ${okLimit ? 'ok' : ''}`;
+
+  $('#chkPorts').className = `ab-check ${portsOk ? 'ok' : 'warn'}`;
+  $('#chkPorts .ico').textContent = portsOk ? '✓' : '!';
+  $('#portsDetail').textContent = `${http.length + admin.length + stream.length} 个监听 · ${portsOk ? '1–65535' : '存在非法端口'}`;
+  $('#chkLimit').className = `ab-check ${okLimit ? 'ok' : 'warn'}`;
+  $('#chkLimit .ico').textContent = okLimit ? '✓' : '!';
+  $('#chkLimit').innerHTML = okLimit
+    ? `<span class="ico">✓</span><span>上传上限与平台一致<small>管理面 <b>${mb}m</b> · 平台 32MB</small></span>`
+    : `<span class="ico">!</span><span>上传上限低于平台<small>管理面 <b>${mb === null ? '—' : mb + 'm'}</b> · 平台 32MB，发布 ${mb === null ? '—' : mb}–32MB zip 会 413</small></span>`;
+
+  // 来源/节点/文件信息
+  const tabMeta = `来源 <b>${node.ip}</b> · ${node.online ? '读取于' : '最后读取于'} ${node.readAt}`;
+  $('#tabsMeta').innerHTML = tabMeta;
+  $('#fileNode').textContent = node.ip;
+  $('#fileVersion').textContent = node.version;
+  $('#fileReadAt').textContent = node.readAt;
+  $('#filePath').innerHTML = escapeHtml(`${node.path}/edge.env`).replace(/\//g, '/<wbr>');
+  $('#railPath').textContent = node.path;
+  const foot = $('.ab-card > .er-status-bar > span');
+  if (foot) foot.innerHTML = `内容来自 <b class="er-mono" id="footSource">${node.ip}</b> · ${node.online ? '读取于' : '最后读取于'} ${node.readAt}`;
+
+  // 变更统计
+  const current = currentYamlText();
+  const base = genYaml(baselineState);
+  const { add, del } = diffCounts(base, current);
+  const dirty = isDirty();
+  $('#diffStat').textContent = `+${add} −${del}`;
+  $('#dirtyBadge').style.display = dirty ? 'inline-flex' : 'none';
+  $('#changePill').textContent = dirty ? '有未发布修改' : '未修改变更';
+  $('#changePill').className = `er-pill ${dirty ? 'warn' : 'muted'}`;
+}
+
+function renderAll() {
+  $$('.ab-node').forEach((el) => el.classList.toggle('active', el.dataset.node === selectedNode));
+  renderForm();
+  if (activeTab === 'yaml') renderYaml();
+  renderDerived();
+}
+
+function switchTab(tab) {
+  if (tab === activeTab) return;
+  if (tab === 'form') {
+    // 若在 YAML 模式编辑过，先解析回 state；解析失败保留 YAML
+    const text = normalizeYaml($('#yamlCode').innerText);
+    const parsed = parseYamlState(text);
+    if (!parsed) {
+      toast('YAML 格式解析失败：请检查缩进与必填字段后再切回结构化配置');
+      return;
+    }
+    state = parsed;
+    activeTab = 'form';
+    $$('.ab-tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === 'form'));
+    $('#formView').hidden = false;
+    $('#yamlView').hidden = true;
+    renderForm();
+    renderDerived();
+  } else {
+    activeTab = 'yaml';
+    $$('.ab-tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === 'yaml'));
+    $('#formView').hidden = true;
+    $('#yamlView').hidden = false;
+    renderYaml();
+    renderDerived();
+  }
+}
+$$('.ab-tab').forEach((t) => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+
+// YAML editable
+$('#yamlCode').addEventListener('input', () => {
+  yamlDraft = normalizeYaml($('#yamlCode').innerText);
+  const lines = yamlDraft.replace(/\n$/, '').split('\n');
+  $('#yamlGutter').innerHTML = lines.map((_, i) => i + 1).join('<br>');
+  $('#yamlLineCount').textContent = lines.length;
+  const parsed = parseYamlState(yamlDraft);
+  if (parsed) state = parsed;
+  renderDerived();
+});
+$('#yamlCode').addEventListener('keydown', (e) => {
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    document.execCommand('insertText', false, '  ');
+  }
+});
+
+// Listen lists interactions
+[$('#httpListenList'), $('#adminListenList'), $('#streamListenList')].forEach((list) => {
+  list.addEventListener('input', (e) => {
+    const t = e.target;
+    if (t.dataset.addr) {
+      state[t.dataset.addr][Number(t.dataset.index)].addr = t.value;
+      if (activeTab === 'yaml') renderYaml();
+      renderDerived();
+    }
+  });
+  list.addEventListener('change', (e) => {
+    const t = e.target;
+    if (t.dataset.toggle) {
+      state[t.dataset.key][Number(t.dataset.index)][t.dataset.toggle] = t.checked;
+      renderForm();
+      if (activeTab === 'yaml') renderYaml();
+      renderDerived();
+    }
+  });
+  list.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-remove]');
+    if (!btn) return;
+    const key = btn.dataset.remove;
+    const idx = Number(btn.dataset.index);
+    if (state[key].length <= 1) { toast('至少保留一条监听配置'); return; }
+    state[key].splice(idx, 1);
+    renderForm();
+    if (activeTab === 'yaml') renderYaml();
+    renderDerived();
+  });
+});
+document.addEventListener('click', (e) => {
+  const add = e.target.closest('[data-add]');
+  if (!add) return;
+  const key = add.dataset.add;
+  if (key === 'http') state.http.push({ addr: '0.0.0.0:8080', ssl: false });
+  if (key === 'admin') state.admin.push({ addr: '0.0.0.0:16621' });
+  if (key === 'stream') state.stream.push({ addr: '0.0.0.0:8881', udp: false });
+  renderForm();
+  if (activeTab === 'yaml') renderYaml();
+  renderDerived();
+});
+[$('#httpPlugins'), $('#streamPlugins')].forEach((el) => {
+  el.addEventListener('change', (e) => {
+    const t = e.target;
+    if (t.dataset.plugin) {
+      state[t.dataset.plugin][Number(t.dataset.index)].enabled = t.checked;
+      if (activeTab === 'yaml') renderYaml();
+      renderDerived();
+    }
+  });
+});
+$('#limitInput').addEventListener('input', (e) => {
+  state.limit = e.target.value;
+  if (activeTab === 'yaml') renderYaml();
+  renderDerived();
+});
+
+// Node rail
+function applyNode(id) {
+  selectedNode = id;
+  const node = NODES[id];
+  state = parseYamlState(genYaml(node.config)) || clone(node.config);
+  baselineState = clone(state);
+  activeTab = 'form';
+  $$('.ab-tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === 'form'));
+  $('#formView').hidden = false;
+  $('#yamlView').hidden = true;
+  renderAll();
+}
+
+$('#nodeList').addEventListener('click', (e) => {
+  const btn = e.target.closest('.ab-node');
+  if (!btn) return;
+  const id = btn.dataset.node;
+  if (id === selectedNode) return;
+  if (isDirty()) {
+    pendingNode = id;
+    $('#switchModal').classList.add('open');
+  } else {
+    applyNode(id);
+  }
+});
+$('#switchCancel').addEventListener('click', () => { pendingNode = null; $('#switchModal').classList.remove('open'); });
+$('#switchClose').addEventListener('click', () => { pendingNode = null; $('#switchModal').classList.remove('open'); });
+$('#switchConfirm').addEventListener('click', () => {
+  $('#switchModal').classList.remove('open');
+  if (pendingNode) { applyNode(pendingNode); pendingNode = null; }
+});
+
+function onReadNode() {
+  const node = NODES[selectedNode];
+  if (!node.online) { toast(`${node.ip} 当前离线，无法读取实时配置`); return; }
+  toast(`演示：SSH 读取 ${node.ip} 的 edge.env（${node.version}）`);
+}
+$('#btnReadNode').addEventListener('click', onReadNode);
+$('#btnRead').addEventListener('click', onReadNode);
+$('#btnVersion').addEventListener('click', () => toast('演示：打开版本管理弹窗（v3 / v2 历史）'));
+
+// Structure quick nav
+$('#structList').addEventListener('click', (e) => {
+  const btn = e.target.closest('.ab-struct-item');
+  if (!btn) return;
+  if (activeTab === 'yaml') {
+    switchTab('form');
+  }
+  const target = document.getElementById(btn.dataset.target);
+  if (target) {
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    target.classList.remove('flash');
+    void target.offsetWidth;
+    target.classList.add('flash');
+  }
+  toast(`已定位：${btn.querySelector('.name').textContent}`);
+});
+
+// Diff modal
+function diffRows(oldStr, newStr) {
+  const a = oldStr.replace(/\n$/, '').split('\n');
+  const b = newStr.replace(/\n$/, '').split('\n');
+  const m = a.length, n = b.length;
+  const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+  for (let i = m - 1; i >= 0; i--) {
+    for (let j = n - 1; j >= 0; j--) dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+  }
+  const rows = [];
+  let i = 0, j = 0;
+  while (i < m || j < n) {
+    if (i < m && j < n && a[i] === b[j]) { rows.push({ type: 'same', oldNo: i + 1, newNo: j + 1, text: a[i] }); i++; j++; }
+    else if (j < n && (i >= m || dp[i][j + 1] >= dp[i + 1][j])) { rows.push({ type: 'add', newNo: j + 1, text: b[j] }); j++; }
+    else { rows.push({ type: 'del', oldNo: i + 1, text: a[i] }); i++; }
+  }
+  return rows;
+}
+function openDiff() {
+  const oldY = genYaml(baselineState);
+  const newY = currentYamlText();
+  const rows = diffRows(oldY, newY);
+  const add = rows.filter((r) => r.type === 'add').length;
+  const del = rows.filter((r) => r.type === 'del').length;
+  const node = NODES[selectedNode];
+  $('#diffSummary').textContent = `+${add} −${del} · 基线：${node.ip} 的当前配置`;
+  if (add === 0 && del === 0) {
+    $('#diffBody').innerHTML = '<div style="padding:18px;text-align:center;color:var(--muted)">与基线内容一致，无变更</div>';
+  } else {
+    $('#diffBody').innerHTML = `<div class="ab-diff">${rows.map((r) => `<div class="ab-diff-row ${r.type}"><span class="ab-diff-no">${r.oldNo ?? ''}</span><span class="ab-diff-no">${r.newNo ?? ''}</span><span class="ab-diff-sign">${r.type === 'add' ? '+' : r.type === 'del' ? '−' : ' '}</span><span>${escapeHtml(r.text)}</span></div>`).join('')}</div>`;
+  }
+  $('#diffModal').classList.add('open');
+}
+$('#btnDiff').addEventListener('click', openDiff);
+$('#diffClose').addEventListener('click', () => $('#diffModal').classList.remove('open'));
+$('#diffCancel').addEventListener('click', () => $('#diffModal').classList.remove('open'));
+$('#diffContinue').addEventListener('click', () => {
+  $('#diffModal').classList.remove('open');
+  openPublishModal();
+});
+$('#diffModal').addEventListener('click', (e) => { if (e.target === $('#diffModal')) $('#diffModal').classList.remove('open'); });
+
+// Publish modal
+function renderPublishNodes() {
+  publishSelection = new Set([...publishSelection].filter((id) => NODES[id]?.online));
+  if (publishSelection.size === 0) {
+    // 默认全选在线节点（仅首次打开时）
+  }
+  const list = $('#publishNodeList');
+  list.innerHTML = Object.keys(NODES).map((id) => {
+    const n = NODES[id];
+    const checked = n.online && publishSelection.has(id);
+    return `<div class="ab-pub-node ${n.online ? '' : 'offline'}">
+      <input type="checkbox" data-pub-node="${id}" ${checked ? 'checked' : ''} ${n.online ? '' : 'disabled'}>
+      <span class="ip">${n.ip}</span>
+      <span class="er-pill ${n.online ? (n.status === 'behind' ? 'warn' : 'ok') : 'muted'}">${n.online ? (n.status === 'behind' ? '在线 · 配置落后' : '在线 · 已同步') : '离线'}</span>
+      <span class="er-pill muted">${n.version}</span>
+    </div>`;
+  }).join('');
+  const online = Object.values(NODES).filter((n) => n.online).length;
+  $('#publishSummary').textContent = `已选 ${publishSelection.size} / 在线 ${online} 台`;
+  $('#publishConfirm').disabled = publishSelection.size === 0;
+}
+let publishInitialized = false;
+function openPublishModal() {
+  if (!publishInitialized) {
+    publishSelection = new Set(Object.keys(NODES).filter((id) => NODES[id].online));
+    publishInitialized = true;
+  }
+  renderPublishNodes();
+  $('#publishModal').classList.add('open');
+}
+$('#btnPublish').addEventListener('click', openPublishModal);
+$('#publishClose').addEventListener('click', () => $('#publishModal').classList.remove('open'));
+$('#publishCancel').addEventListener('click', () => $('#publishModal').classList.remove('open'));
+$('#publishNodeList').addEventListener('change', (e) => {
+  const cb = e.target.closest('[data-pub-node]');
+  if (!cb) return;
+  if (cb.checked) publishSelection.add(cb.dataset.pubNode); else publishSelection.delete(cb.dataset.pubNode);
+  renderPublishNodes();
+});
+$('#publishConfirm').addEventListener('click', () => {
+  const count = publishSelection.size;
+  $('#publishModal').classList.remove('open');
+  toast(`演示：已提交发布到 ${count} 台节点（SSE 进度弹窗沿用现有流程）`);
+});
+$('#publishModal').addEventListener('click', (e) => { if (e.target === $('#publishModal')) $('#publishModal').classList.remove('open'); });
+
+// toast
+let toastTimer;
+function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+// init
+renderAll();
+</script>
+</body>
+</html>

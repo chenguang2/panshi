@@ -63,27 +63,39 @@ def validate_edge_env(content: str) -> Tuple[bool, Optional[str]]:
     if not isinstance(data, dict):
         return False, "配置内容必须是 YAML 对象"
 
-    checks: list[tuple[str, ...]] = [
-        ("deploy",),
-        ("deploy", "http"),
-    ]
-    for path in checks:
-        val = _get(data, *path)
-        if val is None:
-            return False, f"缺少必填字段: {' → '.join(path)}"
+    deploy = data.get("deploy")
+    if deploy is None:
+        return False, "缺少必填字段: deploy"
+    if not isinstance(deploy, dict):
+        return False, "缺少必填字段: deploy"
 
-    # Check deploy.http.edge.listen — non-empty list
-    edge_listen = _get(data, "deploy", "http", "edge", "listen")
-    if not isinstance(edge_listen, list) or len(edge_listen) == 0:
+    # 模块级禁用（NO 前缀重命名）：NOhttp 时 HTTP 模块整体关闭，跳过其下必需结构
+    http = deploy.get("http")
+    if http is None:
+        if "NOhttp" in deploy:
+            return True, None
+        return False, "缺少必填字段: deploy → http"
+    if not isinstance(http, dict):
+        # 非 mapping 的 http：沿用既有必填校验报错路径
         return False, "缺少必填字段或字段为空: deploy → http → edge → listen"
 
-    # Check deploy.http.admin.listen — non-empty list
-    admin_listen = _get(data, "deploy", "http", "admin", "listen")
-    if not isinstance(admin_listen, list) or len(admin_listen) == 0:
-        return False, "缺少必填字段或字段为空: deploy → http → admin → listen"
+    edge_disabled = http.get("edge") is None and "NOedge" in http
+    admin_disabled = http.get("admin") is None and "NOadmin" in http
+
+    checks: list[tuple[str, object]] = []
+    edge_listen = _get(http, "edge", "listen")
+    if not edge_disabled:
+        if not isinstance(edge_listen, list) or len(edge_listen) == 0:
+            return False, "缺少必填字段或字段为空: deploy → http → edge → listen"
+        checks.append(("edge", edge_listen))
+    admin_listen = _get(http, "admin", "listen")
+    if not admin_disabled:
+        if not isinstance(admin_listen, list) or len(admin_listen) == 0:
+            return False, "缺少必填字段或字段为空: deploy → http → admin → listen"
+        checks.append(("admin", admin_listen))
 
     # Check listen entry port validity (edge-env-port-validation)
-    for side, listen in (("edge", edge_listen), ("admin", admin_listen)):
+    for side, listen in checks:
         port_err = _validate_listen_entries(side, listen)
         if port_err:
             return False, port_err

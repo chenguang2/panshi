@@ -583,3 +583,73 @@ describe('AppSidebar 待发布聚合 feature 门控（pending_changes）', () =>
     expect(findNavItem(wrapper, '待发布聚合')).toBeUndefined()
   })
 })
+
+describe('AppSidebar edge.env 高级配置 feature 门控（edge_env_expert_mode）', () => {
+  function makeRouter() {
+    return createRouter({
+      history: createWebHistory(),
+      routes: [
+        { path: '/', name: 'Dashboard', component: { template: '<div />' } },
+        { path: '/edge-env', name: 'EdgeEnv', component: { template: '<div />' } },
+        { path: '/edge-env/advanced', name: 'EdgeEnvAdvanced', component: { template: '<div />' } },
+      ],
+    })
+  }
+  function findNavItem(wrapper: ReturnType<typeof mount>, label: string) {
+    return wrapper.findAll('.nav-item').find((w) => w.find('.nav-label').text() === label)
+  }
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    mockLocalStorage()
+    Element.prototype.scrollIntoView = vi.fn((_options?: ScrollIntoViewOptions) => {})
+  })
+
+  it('feature 显式 false 时不显示高级配置，即使有 edge_env 权限', async () => {
+    localStorage.setItem('user', JSON.stringify({ id: 20, username: 'ops', role: 'user' }))
+    localStorage.setItem('permissions', JSON.stringify(['edge_env']))
+    useFeaturesStore().$patch({ loaded: true, features: { edge_env: true, edge_env_expert_mode: false } })
+    const r = makeRouter()
+    const wrapper = mount(AppSidebar, { global: { plugins: [r] } })
+    await r.isReady()
+    expect(findNavItem(wrapper, 'edge.env 配置')).toBeDefined()
+    expect(findNavItem(wrapper, 'edge.env 高级配置')).toBeUndefined()
+  })
+
+  it('feature 未列出时按 opt-out 默认开启，显示高级配置', async () => {
+    localStorage.setItem('user', JSON.stringify({ id: 23, username: 'ops', role: 'user' }))
+    localStorage.setItem('permissions', JSON.stringify(['edge_env']))
+    useFeaturesStore().$patch({ loaded: true, features: { edge_env: true } })
+    const r = makeRouter()
+    const wrapper = mount(AppSidebar, { global: { plugins: [r] } })
+    await r.isReady()
+    expect(findNavItem(wrapper, 'edge.env 高级配置')).toBeDefined()
+  })
+
+  it('feature 开启且持 edge_env 权限时显示高级配置并指向 /edge-env/advanced', async () => {
+    localStorage.setItem('user', JSON.stringify({ id: 21, username: 'ops', role: 'user' }))
+    localStorage.setItem('permissions', JSON.stringify(['edge_env']))
+    useFeaturesStore().$patch({
+      loaded: true,
+      features: { edge_env: true, edge_env_expert_mode: true },
+    })
+    const r = makeRouter()
+    const wrapper = mount(AppSidebar, { global: { plugins: [r] } })
+    await r.isReady()
+    const item = findNavItem(wrapper, 'edge.env 高级配置')
+    expect(item).toBeDefined()
+    expect(item!.attributes('href')).toBe('/edge-env/advanced')
+  })
+
+  it('feature 开启但无 edge_env 权限时不显示', async () => {
+    localStorage.setItem('user', JSON.stringify({ id: 22, username: 'ops', role: 'user' }))
+    localStorage.setItem('permissions', JSON.stringify([]))
+    useFeaturesStore().$patch({
+      loaded: true,
+      features: { edge_env: true, edge_env_expert_mode: true },
+    })
+    const r = makeRouter()
+    const wrapper = mount(AppSidebar, { global: { plugins: [r] } })
+    await r.isReady()
+    expect(findNavItem(wrapper, 'edge.env 高级配置')).toBeUndefined()
+  })
+})

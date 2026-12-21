@@ -7,6 +7,8 @@ features:
   plugin_switches: true
   metrics: true
   edge_env: true
+  # edge.env 高级配置独立页（默认开启：显式 false 时隐藏菜单/路由，权限沿用 edge_env）
+  edge_env_expert_mode: true
   stream_proxy: true
   ssl_cert: true
   dns_proxy_udp: true

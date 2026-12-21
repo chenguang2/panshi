@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { ref } from 'vue'
 import { mount, flushPromises } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
+import { useFeaturesStore } from '@/stores/features'
 
 const mockApiGet = vi.fn()
 const mockApiPost = vi.fn()
@@ -89,13 +90,29 @@ describe('EdgeEnv.vue', () => {
     expect(wrapper.find('.page-header').exists()).toBe(true)
   })
 
-  it('工具栏收纳：搜索框与分组过滤下拉移除，仅剩节点一个原生下拉', async () => {
+  it('工作台布局：搜索框与原生节点下拉移除，节点由左侧节点栏卡片承载', async () => {
+    mockApiGet.mockImplementation((url: string) => {
+      if (url === '/clusters') return Promise.resolve({ data: MOCK_CLUSTERS })
+      if (url.startsWith('/clusters/1/nodes')) {
+        return Promise.resolve({
+          data: { items: [{ id: 10, ip: '192.168.0.13', management_port: 16621, status: 1, edge_path: '/work/uapm/uap-edge' }] },
+        })
+      }
+      return Promise.reject(new Error('unknown url: ' + url))
+    })
     const EdgeEnv = (await import('../EdgeEnv.vue')).default
     const wrapper = mount(EdgeEnv, mountGlobal)
     await flushPromises()
     expect(wrapper.findAll('input[type="text"]').length).toBe(0)
-    expect(wrapper.findAll('select').length).toBe(1)
-    expect(wrapper.text()).toContain('未分组')
+    expect(wrapper.findAll('select').length).toBe(0)
+    const vm = wrapper.vm as any
+    vm.activeClusterId = 1
+    await vm.onClusterChange()
+    await flushPromises()
+    expect(wrapper.findAll('.ee-node-card').length).toBe(1)
+    expect(wrapper.text()).toContain('192.168.0.13:16621')
+    expect(wrapper.text()).toContain('/work/uapm/uap-edge')
+    wrapper.unmount()
   })
 
   it('集群分组以 optgroup 展示（线上/预发 + 未分组兜底）', async () => {
@@ -960,7 +977,7 @@ describe('EdgeEnv.vue 工具栏收纳与空态指引', () => {
     wrapper.unmount()
   })
 
-  it('集群选中、内容为空 → 独立空态卡（编辑器不渲染）；有内容后编辑器渲染', async () => {
+  it('集群选中、内容为空 → 独立空态卡（不渲染结构化表单或编辑器）；有内容后默认结构化，切 YAML 页签渲染编辑器', async () => {
     const EdgeEnv = (await import('../EdgeEnv.vue')).default
     const wrapper = mount(EdgeEnv, mountGlobal)
     await flushPromises()
@@ -971,12 +988,19 @@ describe('EdgeEnv.vue 工具栏收纳与空态指引', () => {
     expect(wrapper.find('.ee-empty-card').exists()).toBe(true)
     expect(wrapper.find('.mock-editor').exists()).toBe(false)
     const text = wrapper.text()
-    expect(text).toContain('① 在上方选择集群与节点')
-    expect(text).toContain('② 点击「读取节点配置」载入当前配置')
-    expect(text).toContain('③ 编辑后点击「发布」写入所选节点')
-    vm.editorContent = 'deploy: {}'
+    expect(text).toContain('在左侧选择集群与节点')
+    expect(text).toContain('读取节点配置')
+    expect(text).toContain('在常用配置或 YAML 原文中修改')
+    const VALID = 'deploy:\n  http:\n    edge:\n      listen:\n        - addr: 0.0.0.0:16610\n    admin:\n      listen:\n        - addr: 0.0.0.0:16620\n'
+    vm.editorContent = VALID
     await wrapper.vm.$nextTick()
+    expect(wrapper.find('.ee-structured').exists()).toBe(true)
+    expect(wrapper.find('.mock-editor').exists()).toBe(false)
+    const yamlTab = wrapper.findAll('button').find((b) => b.text().includes('YAML 原文'))!
+    expect(yamlTab).toBeDefined()
+    await yamlTab.trigger('click')
     expect(wrapper.find('.mock-editor').exists()).toBe(true)
+    expect(wrapper.find('.ee-structured').exists()).toBe(false)
     wrapper.unmount()
   })
 
@@ -1223,5 +1247,924 @@ describe('EdgeEnv 集群下拉占位（bug fix 2026-11-12）', () => {
     expect(innerSelect.props('value'), 'value 必须是 undefined（占位语义），而非空串透传').toBeUndefined()
     expect(innerSelect.props('placeholder')).toBe('请选择集群')
     wrapper.unmount()
+  })
+})
+
+// ── edge-env-workbench-redesign：A+B 工作台（选项 1 节点栏） ──
+
+describe('EdgeEnv.vue A+B 工作台', () => {
+  const SAMPLE = `# 顶部注释
+deploy:
+  prefix: edge
+  path: /work/a
+  http:
+    edge:
+      listen:
+        - addr: 0.0.0.0:16610
+        - addr: 0.0.0.0:50000
+          ssl: true   # HTTPS 端口
+    admin:
+      listen:
+        - addr: 0.0.0.0:16620
+      client_max_body_size: 16m   # 管理面上限
+  stream:
+    edge:
+      listen:
+        - addr: 0.0.0.0:53
+          udp: true
+        - addr: 0.0.0.0:8880
+ex_plugins:
+  plugin_demo: false
+  gmssl: true  # 国密
+ex_stream_plugins:
+  plugin_demo: false
+  dns_upstream: true
+  dns_upstream-ww: true
+unknown_section:
+  keep: me
+# 尾部注释
+`
+
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.clearAllMocks()
+    installState.value = false
+    const features = useFeaturesStore()
+    features.limits = { static_zip_max_mb: 132 }
+    features.loaded = true
+    mockApiGet.mockImplementation((url: string) => {
+      if (url === '/clusters') return Promise.resolve({ data: MOCK_CLUSTERS })
+      if (url.startsWith('/clusters/1/nodes')) {
+        return Promise.resolve({
+          data: {
+            items: [
+              { id: 10, ip: '10.0.0.1', management_port: 9180, status: 1, edge_path: '/work/a' },
+              { id: 11, ip: '10.0.0.2', management_port: 9180, status: 1, edge_path: '/work/b' },
+              { id: 12, ip: '10.0.0.3', management_port: 9180, status: 0, edge_path: '/work/c' },
+            ],
+          },
+        })
+      }
+      return Promise.reject(new Error('unknown url: ' + url))
+    })
+  })
+
+  async function mountWithNodes() {
+    const EdgeEnv = (await import('../EdgeEnv.vue')).default
+    const wrapper = mount(EdgeEnv, mountGlobal)
+    await flushPromises()
+    const vm = wrapper.vm as any
+    vm.activeClusterId = 1
+    await vm.onClusterChange()
+    await flushPromises()
+    return { wrapper, vm }
+  }
+
+  it('左侧节点栏：节点卡片显示 IP:端口、在线/离线与路径；无版本/同步徽标', async () => {
+    const { wrapper } = await mountWithNodes()
+    const cards = wrapper.findAll('.ee-node-card')
+    expect(cards.length).toBe(3)
+    expect(cards[0].text()).toContain('10.0.0.1:9180')
+    expect(cards[0].text()).toContain('在线')
+    expect(cards[0].text()).toContain('/work/a')
+    expect(cards[2].classes()).toContain('offline')
+    expect(cards[2].text()).toContain('离线')
+    expect(cards[2].text()).toContain('/work/c')
+    const text = wrapper.text()
+    expect(text).not.toContain('已同步')
+    expect(text).not.toContain('配置落后')
+    expect(text).not.toContain('本会话读取')
+    // 点击节点卡片切换选中态
+    await cards[1].trigger('click')
+    await flushPromises()
+    expect((wrapper.vm as any).selectedNodeId).toBe(11)
+    expect(wrapper.findAll('.ee-node-card')[1].classes()).toContain('active')
+    wrapper.unmount()
+  })
+
+  it('离线节点点击读取：提示且不发起读取 SSE', async () => {
+    const { wrapper, vm } = await mountWithNodes()
+    await wrapper.findAll('.ee-node-card')[2].trigger('click')
+    await flushPromises()
+    expect(vm.selectedNodeId).toBe(12)
+    const readBtn = wrapper.findAll('button').find((b) => b.text() === '读取节点配置')!
+    expect(readBtn).toBeDefined()
+    await readBtn.trigger('click')
+    await flushPromises()
+    expect(mockReadStream).not.toHaveBeenCalled()
+    expect(mockMessage.warning).toHaveBeenCalledWith(expect.stringContaining('离线'))
+    wrapper.unmount()
+  })
+
+  it('读取成功后节点卡片显示本会话读取时间（HH:mm:ss），来源状态条同步；切集群清空记录', async () => {
+    const { wrapper, vm } = await mountWithNodes()
+    void vm.startReadTemplate()
+    await flushPromises()
+    const onEvent = mockReadStream.mock.calls.at(-1)![2]
+    onEvent({ type: 'content', content: SAMPLE })
+    await flushPromises()
+    const cards = wrapper.findAll('.ee-node-card')
+    expect(cards[0].text()).toMatch(/本会话读取 \d{2}:\d{2}:\d{2}/)
+    expect(cards[1].text()).not.toContain('本会话读取')
+    expect(cards[2].text()).not.toContain('本会话读取')
+    expect(wrapper.text()).toContain('内容来自 10.0.0.1')
+    // 再读取第二个节点，两个节点各自保留时间
+    await cards[1].trigger('click')
+    await flushPromises()
+    void vm.startReadTemplate()
+    await flushPromises()
+    const onEvent2 = mockReadStream.mock.calls.at(-1)![2]
+    onEvent2({ type: 'content', content: SAMPLE })
+    await flushPromises()
+    const cards2 = wrapper.findAll('.ee-node-card')
+    expect(cards2[0].text()).toMatch(/本会话读取 \d{2}:\d{2}:\d{2}/)
+    expect(cards2[1].text()).toMatch(/本会话读取 \d{2}:\d{2}:\d{2}/)
+    // 切集群清空本会话记录
+    vm.activeClusterId = 2
+    mockApiGet.mockImplementation((url: string) => {
+      if (url === '/clusters') return Promise.resolve({ data: MOCK_CLUSTERS })
+      if (url.startsWith('/clusters/2/nodes')) return Promise.resolve({ data: { items: [] } })
+      return Promise.reject(new Error('unknown url: ' + url))
+    })
+    await vm.onClusterChange()
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('本会话读取')
+    wrapper.unmount()
+  })
+
+  it('有内容默认结构化页签：展示监听/上限/插件并支持增删、切换 SSL/UDP、插件开关', async () => {
+    const { wrapper, vm } = await mountWithNodes()
+    vm.editorContent = SAMPLE
+    vm.savedContent = SAMPLE
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('.ee-structured').exists()).toBe(true)
+    expect(wrapper.find('.mock-editor').exists()).toBe(false)
+    expect(wrapper.findAll('.ee-listen-row').length).toBe(5)
+    const firstInput = wrapper.find('input[data-target="httpEdge"][data-index="0"]').element as HTMLInputElement
+    expect(firstInput.value).toBe('0.0.0.0:16610')
+    expect(wrapper.text()).toContain('HTTPS')
+    expect(wrapper.text()).toContain('UDP')
+    // 添加与删除监听
+    await wrapper.find('[data-add-listen="httpEdge"]').trigger('click')
+    expect(vm.editorContent).toContain('- addr: 0.0.0.0:8080')
+    expect(wrapper.findAll('.ee-listen-row').length).toBe(6)
+    const removeNew = wrapper.findAll('button.ee-remove-listen').find(
+      (b) => (b.element as HTMLElement).dataset.target === 'httpEdge' && (b.element as HTMLElement).dataset.index === '2',
+    )!
+    expect(removeNew).toBeDefined()
+    await removeNew.trigger('click')
+    expect(vm.editorContent).not.toContain('0.0.0.0:8080')
+    expect(wrapper.findAll('.ee-listen-row').length).toBe(5)
+    // 切换 SSL 开关
+    const sslInput = wrapper.find('input.ee-flag-input[data-target="httpEdge"][data-index="1"]')
+    await sslInput.setValue(false)
+    await wrapper.vm.$nextTick()
+    expect(vm.editorContent).toContain('ssl: false   # HTTPS 端口')
+    // 切换插件开关
+    const gmsslSwitch = wrapper.find('.ee-plugin-switch[data-plugin-group="ex_plugins"][data-plugin-name="gmssl"]')
+    expect(gmsslSwitch.exists()).toBe(true)
+    await gmsslSwitch.setValue(false)
+    await wrapper.vm.$nextTick()
+    expect(vm.editorContent).toContain('gmssl: false  # 国密')
+    wrapper.unmount()
+  })
+
+  it('上传上限就地提示与按平台对齐：警示条/检查项/上限胶囊联动', async () => {
+    const { wrapper, vm } = await mountWithNodes()
+    vm.editorContent = SAMPLE
+    vm.savedContent = SAMPLE
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[data-test="edge-limit-hint"]').exists()).toBe(true)
+    expect(wrapper.find('[data-check="limit"]').classes()).toContain('warn')
+    expect(wrapper.find('[data-check="yaml"]').classes()).toContain('ok')
+    expect(wrapper.find('[data-check="required"]').classes()).toContain('ok')
+    expect(wrapper.find('[data-check="ports"]').classes()).toContain('ok')
+    const alignBtn = wrapper.find('.ee-align-limit')
+    expect(alignBtn.exists()).toBe(true)
+    expect(alignBtn.text()).toContain('132m')
+    await alignBtn.trigger('click')
+    await wrapper.vm.$nextTick()
+    expect(vm.editorContent).toContain('client_max_body_size: 132m   # 管理面上限')
+    expect(wrapper.find('[data-test="edge-limit-hint"]').exists()).toBe(false)
+    expect(wrapper.find('.ee-align-limit').exists()).toBe(false)
+    expect(wrapper.find('[data-check="limit"]').classes()).toContain('ok')
+    const chip = wrapper.find('[data-test="edge-limit-chip"]')
+    expect(chip.exists()).toBe(true)
+    expect(chip.classes()).toContain('ok')
+    expect(chip.text()).toBe('上限 132MB / 平台 132MB')
+    // 手动修改上限同步
+    const limitInput = wrapper.find('.ee-limit-input')
+    await limitInput.setValue('12m').catch(() => {})
+    await limitInput.trigger('change')
+    await wrapper.vm.$nextTick()
+    expect(vm.editorContent).toContain('client_max_body_size: 12m')
+    expect(wrapper.find('[data-test="edge-limit-hint"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('结构化解析失败回落：保留原文并引导前往 YAML 原文', async () => {
+    const { wrapper, vm } = await mountWithNodes()
+    vm.editorContent = 'deploy: {}'
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('.ee-struct-fallback').exists()).toBe(true)
+    expect(wrapper.find('.ee-structured').exists()).toBe(false)
+    await wrapper.find('.ee-goto-yaml').trigger('click')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('.mock-editor').exists()).toBe(true)
+    expect(vm.editorContent).toBe('deploy: {}')
+    wrapper.unmount()
+  })
+
+  it('右侧检查器：配置摘要、变更摘要、快速定位高亮与文件信息', async () => {
+    const { wrapper, vm } = await mountWithNodes()
+    vm.editorContent = SAMPLE
+    vm.savedContent = SAMPLE
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('.ee-inspector').exists()).toBe(true)
+    expect(wrapper.find('.ee-sum-item[data-section="http"]').text()).toContain('2 项')
+    expect(wrapper.find('.ee-sum-item[data-section="stream"]').text()).toContain('2 项')
+    expect(wrapper.find('.ee-sum-item[data-section="plugins"]').text()).toContain('3 / 5')
+    expect(wrapper.find('[data-test="edge-change-summary"]').text()).toContain('+0')
+    expect(wrapper.find('.ee-file-info').text()).toContain('/work/a/edge.env')
+    expect(wrapper.find('.ee-file-info').text()).toContain('10.0.0.1')
+    // 变更摘要随编辑更新
+    vm.editorContent = SAMPLE.replace('0.0.0.0:16610', '0.0.0.0:16611')
+    await wrapper.vm.$nextTick()
+    const summary = wrapper.find('[data-test="edge-change-summary"]').text()
+    expect(summary).toContain('+1')
+    expect(summary).toContain('−1')
+    // 点击摘要条目切到结构化并高亮对应区块
+    await wrapper.find('.ee-sum-item[data-section="stream"]').trigger('click')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('.ee-section[data-section="stream"]').classes()).toContain('ee-section-flash')
+    wrapper.unmount()
+  })
+})
+
+describe('EdgeEnv.vue 日志轮转与受信地址设置', () => {
+  const EXTRA_SAMPLE = `deploy:
+  prefix: edge
+  http:
+    edge:
+      listen:
+        - addr: 0.0.0.0:16610
+    admin:
+      listen:
+        - addr: 0.0.0.0:16620
+  stream:
+    edge:
+      listen:
+        - addr: 0.0.0.0:8880
+ex_plugins:
+  gmssl: true
+ex_stream_plugins:
+  dns_upstream: true
+plugin_attr:
+  log_rotate:
+    interval: 1h
+    rotate: 6
+    compress: true
+    compress_delay: true
+    logs:
+      logs/process.log:
+        interval: 1d
+        rotate: 30
+  other_plugin:
+    keep: me
+edge:
+  trusted:
+    addrs:
+      - 0.0.0.0/0
+      - 10.0.0.0/8
+`
+
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.clearAllMocks()
+    installState.value = false
+    mockApiGet.mockImplementation((url: string) => {
+      if (url === '/clusters') return Promise.resolve({ data: MOCK_CLUSTERS })
+      if (url.startsWith('/clusters/1/nodes'))
+        return Promise.resolve({
+          data: { items: [{ id: 10, ip: '10.0.0.1', management_port: 9180, status: 1, edge_path: '/work/a' }] },
+        })
+      return Promise.reject(new Error('unknown url: ' + url))
+    })
+  })
+
+  async function mountWith(content: string) {
+    const EdgeEnv = (await import('../EdgeEnv.vue')).default
+    const wrapper = mount(EdgeEnv, mountGlobal)
+    await flushPromises()
+    const vm = wrapper.vm as any
+    vm.activeClusterId = 1
+    await vm.onClusterChange()
+    await flushPromises()
+    vm.editorContent = content
+    vm.savedContent = content
+    await wrapper.vm.$nextTick()
+    return { wrapper, vm }
+  }
+
+  it('展示并编辑 log_rotate 全局字段、开关与按日志覆盖', async () => {
+    const { wrapper, vm } = await mountWith(EXTRA_SAMPLE)
+    expect(wrapper.find('.ee-section[data-section="logrotate"]').exists()).toBe(true)
+    expect(wrapper.find('.ee-section[data-section="trusted"]').exists()).toBe(true)
+    const intervalInput = wrapper.find('.ee-logrotate-interval')
+    expect((intervalInput.element as HTMLInputElement).value).toBe('1h')
+    await intervalInput.setValue('6h')
+    await intervalInput.trigger('change')
+    expect(vm.editorContent).toContain('    interval: 6h\n')
+    await wrapper.find('.ee-logrotate-rotate').setValue('12')
+    await wrapper.find('.ee-logrotate-rotate').trigger('change')
+    expect(vm.editorContent).toContain('    rotate: 12\n')
+    await wrapper.find('.ee-logrotate-compress').setValue(false)
+    await wrapper.vm.$nextTick()
+    expect(vm.editorContent).toContain('    compress: false\n')
+    await wrapper.find('.ee-logrotate-compress-delay').setValue(false)
+    await wrapper.vm.$nextTick()
+    expect(vm.editorContent).toContain('    compress_delay: false\n')
+    // 按日志覆盖
+    expect(wrapper.findAll('.ee-log-path-input').length).toBe(1)
+    await wrapper.find('.ee-log-interval-input').setValue('2h')
+    await wrapper.find('.ee-log-interval-input').trigger('change')
+    expect(vm.editorContent).toContain('      logs/process.log:\n        interval: 2h')
+    await wrapper.find('.ee-log-rotate-input').setValue('7')
+    await wrapper.find('.ee-log-rotate-input').trigger('change')
+    expect(vm.editorContent).toContain('        rotate: 7\n')
+    await wrapper.find('.ee-add-logrotate-log').trigger('click')
+    await wrapper.vm.$nextTick()
+    expect(vm.editorContent).toContain('logs/app.log')
+    expect(wrapper.findAll('.ee-log-path-input').length).toBe(2)
+    // 改名路径
+    const pathInputs = wrapper.findAll('.ee-log-path-input')
+    await pathInputs[1].setValue('logs/error.log')
+    await pathInputs[1].trigger('change')
+    expect(vm.editorContent).toContain('logs/error.log')
+    expect(vm.editorContent).not.toContain('logs/app.log')
+    // 删除覆盖项
+    const removeBtn = wrapper.findAll('.ee-remove-logrotate-log')[1]
+    await removeBtn.trigger('click')
+    await wrapper.vm.$nextTick()
+    expect(vm.editorContent).not.toContain('logs/error.log')
+    expect(wrapper.findAll('.ee-log-path-input').length).toBe(1)
+    // 其他配置保留
+    expect(vm.editorContent).toContain('other_plugin:\n    keep: me')
+  })
+
+  it('受信地址展示、修改、添加、删除', async () => {
+    const { wrapper, vm } = await mountWith(EXTRA_SAMPLE)
+    const inputs = wrapper.findAll('.ee-trusted-input')
+    expect(inputs.length).toBe(2)
+    expect((inputs[0].element as HTMLInputElement).value).toBe('0.0.0.0/0')
+    await inputs[1].setValue('192.168.0.0/16')
+    await inputs[1].trigger('change')
+    expect(vm.editorContent).toContain('      - 192.168.0.0/16')
+    await wrapper.find('.ee-add-trusted').trigger('click')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.findAll('.ee-trusted-input').length).toBe(3)
+    expect(vm.editorContent).toContain('      - 127.0.0.1/32')
+    await wrapper.findAll('.ee-remove-trusted')[2].trigger('click')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.findAll('.ee-trusted-input').length).toBe(2)
+    expect(vm.editorContent).not.toContain('127.0.0.1/32')
+  })
+
+  it('HTTP 自定义 include 展示、修改、添加、删除并保留注释/其他字段', async () => {
+    const content = `deploy:
+  prefix: edge
+  http:
+    edge:
+      listen:
+        - addr: 0.0.0.0:16610
+    admin:
+      listen:
+        - addr: 0.0.0.0:16620
+    custom:  # 自定义配置
+      include:
+        - site/nginx_server_81XX.conf
+        - site/nginx_server_81XX.conf-2  # 第二份
+      other_custom: keep
+unknown_top: keep
+`
+    const { wrapper, vm } = await mountWith(content)
+    const inputs = wrapper.findAll('.ee-custom-include-input')
+    expect(inputs.length).toBe(2)
+    expect((inputs[1].element as HTMLInputElement).value).toBe('site/nginx_server_81XX.conf-2')
+    await inputs[0].setValue('site/a.conf')
+    await inputs[0].trigger('change')
+    expect(vm.editorContent).toContain('        - site/a.conf')
+    expect(vm.editorContent).toContain('site/nginx_server_81XX.conf-2  # 第二份')
+    expect(vm.editorContent).toContain('other_custom: keep')
+    expect(vm.editorContent).toContain('  custom:  # 自定义配置')
+    await wrapper.find('.ee-add-custom-include').trigger('click')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.findAll('.ee-custom-include-input').length).toBe(3)
+    expect(vm.editorContent).toContain('site/custom.conf')
+    await wrapper.findAll('.ee-remove-custom-include')[2].trigger('click')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.findAll('.ee-custom-include-input').length).toBe(2)
+    expect(vm.editorContent).not.toContain('site/custom.conf')
+  })
+
+  it('插件开关：改名、删除、新增插件（含缺失分组创建、校验与取消）', async () => {
+    const PLUGIN_SAMPLE = `deploy:
+  prefix: edge
+  http:
+    edge:
+      listen:
+        - addr: 0.0.0.0:16610
+    admin:
+      listen:
+        - addr: 0.0.0.0:16620
+ex_plugins:
+  plugin_demo: false  # 骨架插件
+  custom_obj:
+    enable: true
+    priority: 2000
+  custom_num: 1999   # 数字优先级
+ex_stream_plugins:
+  log_process: true
+`
+    const { wrapper, vm } = await mountWith(PLUGIN_SAMPLE)
+    // 改名：保留值与注释
+    const nameInputs = wrapper.findAll('.ee-plugin-name-input')
+    expect(nameInputs.length).toBe(4)
+    await nameInputs[0].setValue('plugin_demo-test1')
+    await nameInputs[0].trigger('change')
+    expect(vm.editorContent).toContain('  plugin_demo-test1: false  # 骨架插件')
+    expect(vm.editorContent).not.toMatch(/^ {2}plugin_demo:/m)
+    // 重名/非法改名被拒绝并恢复
+    const firstAgain = wrapper.find('.ee-plugin-name-input[data-plugin-old-name="plugin_demo-test1"]')
+    await firstAgain.setValue('custom_num')
+    await firstAgain.trigger('change')
+    expect(vm.editorContent).toContain('  plugin_demo-test1: false  # 骨架插件')
+    expect((wrapper.find('.ee-plugin-name-input[data-plugin-old-name="plugin_demo-test1"]').element as HTMLInputElement).value).toBe('plugin_demo-test1')
+    // 删除数字优先级项
+    await wrapper.find('.ee-remove-plugin[data-plugin-group="ex_plugins"][data-plugin-name="custom_num"]').trigger('click')
+    expect(vm.editorContent).not.toContain('custom_num')
+    expect(vm.editorContent).toContain('  custom_obj:\n    enable: true\n    priority: 2000')
+    // 新增：输入插件名并按 Enter
+    await wrapper.find('.ee-add-plugin[data-plugin-group="ex_plugins"]').trigger('click')
+    await wrapper.vm.$nextTick()
+    const pending = wrapper.find('.ee-plugin-pending-input')
+    expect(pending.exists()).toBe(true)
+    await pending.setValue('gmssl')
+    await pending.trigger('keydown', { key: 'Enter' })
+    await wrapper.vm.$nextTick()
+    expect(vm.editorContent).toContain('  gmssl: true')
+    expect(wrapper.find('.ee-plugin-pending-input').exists()).toBe(false)
+    // 新增：缺失 ex_stream_plugins? 已有；改用删除最后一项后分组消失再加回
+    await wrapper.find('.ee-remove-plugin[data-plugin-group="ex_stream_plugins"][data-plugin-name="log_process"]').trigger('click')
+    expect(vm.editorContent).not.toContain('ex_stream_plugins:')
+    await wrapper.find('.ee-add-plugin[data-plugin-group="ex_stream_plugins"]').trigger('click')
+    await wrapper.vm.$nextTick()
+    const pending2 = wrapper.find('.ee-plugin-pending-input')
+    await pending2.setValue('dns_upstream')
+    await pending2.trigger('keydown', { key: 'Enter' })
+    await wrapper.vm.$nextTick()
+    expect(vm.editorContent).toContain('ex_stream_plugins:')
+    expect(vm.editorContent).toContain('  dns_upstream: true')
+    // 非法名不写入并保持待确认；Esc 取消
+    await wrapper.find('.ee-add-plugin[data-plugin-group="ex_plugins"]').trigger('click')
+    await wrapper.vm.$nextTick()
+    const bad = wrapper.find('.ee-plugin-pending-input')
+    await bad.setValue('bad name!')
+    await bad.trigger('keydown', { key: 'Enter' })
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('.ee-plugin-pending-error').text().length).toBeGreaterThan(0)
+    expect(vm.editorContent).not.toContain('bad name')
+    await wrapper.find('.ee-plugin-pending-input').trigger('keydown', { key: 'Escape' })
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('.ee-plugin-pending-input').exists()).toBe(false)
+  })
+
+  it('未配置 log_rotate / trusted / custom include 时提供启用与添加入口', async () => {
+    const base = 'deploy:\n  http:\n    edge:\n      listen:\n        - addr: 0.0.0.0:16610\n    admin:\n      listen:\n        - addr: 0.0.0.0:16620\n'
+    const { wrapper, vm } = await mountWith(base)
+    const enableBtn = wrapper.find('.ee-enable-logrotate')
+    expect(enableBtn.exists()).toBe(true)
+    await enableBtn.trigger('click')
+    await wrapper.vm.$nextTick()
+    expect(vm.editorContent).toContain('plugin_attr:\n  log_rotate:\n    enable: true\n    interval: 1h')
+    expect(wrapper.find('.ee-logrotate-interval').exists()).toBe(true)
+    expect(wrapper.findAll('.ee-trusted-input').length).toBe(0)
+    await wrapper.find('.ee-add-trusted').trigger('click')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.findAll('.ee-trusted-input').length).toBe(1)
+    expect(vm.editorContent).toContain('edge:\n  trusted:\n    addrs:\n      - 127.0.0.1/32')
+    expect(wrapper.findAll('.ee-custom-include-input').length).toBe(0)
+    await wrapper.find('.ee-add-custom-include').trigger('click')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.findAll('.ee-custom-include-input').length).toBe(1)
+    expect(vm.editorContent).toContain('site/custom.conf')
+    expect(vm.editorContent).toContain('custom:')
+  })
+})
+
+describe('EdgeEnv.vue 专家页（独立页面）与普通页补全', () => {
+  const EXPERT_SAMPLE = `# 顶部注释
+deploy:
+  prefix: edge
+  worksite: edge_app
+  http:
+    edge:
+      listen:
+        - addr: 0.0.0.0:16610
+        - addr: 0.0.0.0:50000
+          ssl: true
+    admin:
+      listen:
+        - addr: 0.0.0.0:16620
+      client_max_body_size: 16m
+  stream:
+    edge:
+      listen:
+        - addr: 0.0.0.0:8880
+ex_plugins:
+  gmssl: true
+  plugin_demo: 1234
+ex_stream_plugins:
+  dns_upstream: true
+plugin_attr:
+  log_rotate:
+    enable: true
+    interval: 1h
+    rotate: 6
+    compress: true
+    compress_delay: true
+    logs:
+      logs/process.log:
+        interval: 1d
+        rotate: 30
+  monitor:
+    metric_prefix: edge_
+  unknown_plugin:
+    foo: bar
+edge:
+  trusted:
+    addrs:
+      - 0.0.0.0/0
+  admin_key:
+    - role: admin
+      name: admin
+      key: f9357106bff442f89d4de7169c37c61e
+  admin_encrypt_salt: a16bc20453da220f
+  admin_decrypt_salt: a16bc20453da220f
+unknown_section:
+  keep: me
+`
+
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.clearAllMocks()
+    installState.value = false
+    const features = useFeaturesStore()
+    features.limits = { static_zip_max_mb: 132 }
+    features.loaded = true
+    mockApiGet.mockImplementation((url: string) => {
+      if (url === '/clusters') return Promise.resolve({ data: MOCK_CLUSTERS })
+      if (url.startsWith('/clusters/1/nodes')) {
+        return Promise.resolve({
+          data: { items: [{ id: 10, ip: '10.0.0.1', management_port: 9180, status: 1, edge_path: '/work/a' }] },
+        })
+      }
+      return Promise.reject(new Error('unknown url: ' + url))
+    })
+  })
+
+  async function mountExpert(content = EXPERT_SAMPLE) {
+    const EdgeEnv = (await import('../EdgeEnv.vue')).default
+    const PageHeaderStub = {
+      props: ['title', 'description'],
+      template: '<div class="page-header"><h1>{{ title }}</h1><slot name="stats" /><slot name="actions" /></div>',
+    }
+    const wrapper = mount(EdgeEnv, {
+      props: { expert: true },
+      global: {
+        stubs: { ...mountGlobal.global.stubs, PageHeader: PageHeaderStub },
+        components: mountGlobal.global.components,
+      },
+    })
+    await flushPromises()
+    const vm = wrapper.vm as any
+    vm.activeClusterId = 1
+    await vm.onClusterChange()
+    await flushPromises()
+    vm.editorContent = content
+    vm.savedContent = content
+    await wrapper.vm.$nextTick()
+    return { wrapper, vm }
+  }
+
+  it('专家页标题/专家模式徽标/全部参数页签与 10 个分组渲染', async () => {
+    const { wrapper } = await mountExpert()
+    expect(wrapper.find('.page-header h1').text()).toBe('edge.env 高级配置')
+    expect(wrapper.find('.page-header').text()).toContain('专家模式')
+    expect(wrapper.findAll('.ee-tab').map((t) => t.text())).toEqual(
+      expect.arrayContaining([expect.stringContaining('全部参数'), expect.stringContaining('YAML 原文')]),
+    )
+    expect(wrapper.find('.ee-expert').exists()).toBe(true)
+    expect(wrapper.findAll('.expert-group').length).toBe(10)
+    expect(wrapper.find('select[data-field-path="deploy.http.edge.http2"]').exists()).toBe(true)
+    expect(wrapper.find('input[data-field-path="deploy.dns.resolver_timeout"]').exists()).toBe(true)
+    // 未配置字段显示默认占位，不写入 YAML
+    expect((wrapper.find('input[data-field-path="deploy.worker_rlimit_nofile"]').element as HTMLInputElement).value).toBe('')
+    expect(wrapper.find('input[data-field-path="deploy.worker_rlimit_nofile"]').attributes('placeholder')).toContain(
+      '默认：65535',
+    )
+    expect(wrapper.find('input[data-field-path="edge.admin_decrypt_salt"]').exists()).toBe(true)
+  })
+
+  it('专家页配置摘要展示高级配置分组（模块开关 + 10 组）并支持定位', async () => {
+    const { wrapper } = await mountExpert()
+    expect(wrapper.find('.ee-sum-item[data-section="expert-modules"]').exists()).toBe(true)
+    expect(wrapper.find('.ee-sum-item[data-expert-group="deploy-base"]').text()).toContain('部署基础')
+    expect(wrapper.find('.ee-sum-item[data-expert-group="http-edge"]').text()).toContain('HTTP 对外')
+    expect(wrapper.find('.ee-sum-item[data-expert-group="edge-top"]').text()).toContain('顶层 edge')
+    // 不应再出现普通页摘要项（HTTP 对外监听 / 自定义 include 等）
+    expect(wrapper.find('.ee-sum-item[data-section="http"]').exists()).toBe(false)
+    expect(wrapper.findAll('.ee-sum-item').length).toBe(11)
+    // 点击分组项：展开并高亮
+    await wrapper.find('.ee-sum-item[data-expert-group="deploy-base"]').trigger('click')
+    await wrapper.vm.$nextTick()
+    const group = wrapper.find('.expert-group[data-group="deploy-base"]')
+    expect(group.classes()).not.toContain('collapsed')
+    expect(group.classes()).toContain('expert-group-flash')
+    // 模块开关项存在并可点击（不报错）
+    await wrapper.find('.ee-sum-item[data-section="expert-modules"]').trigger('click')
+  })
+
+  it('专家页字段修改文本级写回并保留注释/未知项；非法值行内校验并拦截发布', async () => {
+    const { wrapper, vm } = await mountExpert()
+    const http2 = wrapper.find('select[data-field-path="deploy.http.edge.http2"]')
+    await http2.setValue('on')
+    await http2.trigger('change')
+    expect(vm.editorContent).toContain('      http2: on\n')
+    expect(vm.editorContent).toContain('# 顶部注释')
+    expect(vm.editorContent).toContain('unknown_section:\n  keep: me')
+    // 非法数值
+    const workerInput = wrapper.find('input[data-field-path="deploy.worker_rlimit_nofile"]')
+    await workerInput.setValue('-1')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[data-field-error="deploy.worker_rlimit_nofile"]').text()).toContain('非负整数')
+    vm.onPublishClick()
+    await wrapper.vm.$nextTick()
+    expect(vm.alertVisible).toBe(true)
+    expect(vm.alertContent).toContain('deploy.worker_rlimit_nofile')
+  })
+
+  it('专家页搜索过滤、自动展开与展开全部/收起全部', async () => {
+    const { wrapper } = await mountExpert()
+    const search = wrapper.find('input[aria-label="搜索配置项"]')
+    await search.setValue('http2')
+    await wrapper.vm.$nextTick()
+    const visible = wrapper.findAll('.expert-group').filter((g) => (g.element as HTMLElement).style.display !== 'none')
+    expect(visible.length).toBe(1)
+    expect(visible[0].attributes('data-group')).toBe('http-edge')
+    expect(wrapper.findAll('.expert-field').length).toBe(1)
+    await search.setValue('')
+    await wrapper.vm.$nextTick()
+    await wrapper.find('[data-test="expert-collapse-all"]').trigger('click')
+    expect(wrapper.findAll('.expert-group').every((g) => g.classes().includes('collapsed'))).toBe(true)
+    await wrapper.find('[data-test="expert-expand-all"]').trigger('click')
+    expect(wrapper.findAll('.expert-group').some((g) => g.classes().includes('collapsed'))).toBe(false)
+  })
+
+  it('专家页模块开关：关闭写 NO 前缀并保留块内容、对应字段被阻止编辑，恢复后还原', async () => {
+    const { wrapper, vm } = await mountExpert()
+    expect(wrapper.findAll('.expert-module-switch').length).toBe(7)
+    const streamSwitch = wrapper.find('.expert-module-switch[data-module="stream"]')
+    expect((streamSwitch.element as HTMLInputElement).checked).toBe(true)
+    await streamSwitch.setValue(false)
+    await wrapper.vm.$nextTick()
+    expect(vm.editorContent).toContain('  NOstream:')
+    expect(vm.editorContent).toContain('        - addr: 0.0.0.0:8880')
+    expect(wrapper.find('.expert-field[data-path="deploy.stream.edge.listen"] .ee-field-blocked').text()).toContain(
+      'NOstream',
+    )
+    // 重新启用
+    const streamSwitch2 = wrapper.find('.expert-module-switch[data-module="stream"]')
+    expect((streamSwitch2.element as HTMLInputElement).checked).toBe(false)
+    await streamSwitch2.setValue(true)
+    await wrapper.vm.$nextTick()
+    expect(vm.editorContent).toContain('  stream:')
+    expect(vm.editorContent).not.toContain('NOstream')
+    expect(wrapper.find('.expert-field[data-path="deploy.stream.edge.listen"] .ee-field-blocked').exists()).toBe(
+      false,
+    )
+    // 子模块 static 禁用
+    const staticSwitch = wrapper.find('.expert-module-switch[data-module="httpStatic"]')
+    expect((staticSwitch.element as HTMLInputElement).checked).toBe(false)
+    await staticSwitch.setValue(true)
+    await wrapper.vm.$nextTick()
+    expect(vm.editorContent).toContain('      static:')
+    // 关闭 HTTP 模块：结构仍可解析、模块开关可再次开启
+    const httpSwitch = wrapper.find('.expert-module-switch[data-module="http"]')
+    await httpSwitch.setValue(false)
+    await wrapper.vm.$nextTick()
+    expect(vm.editorContent).toContain('  NOhttp:')
+    expect(wrapper.find('.expert-field[data-path="deploy.http.edge.http2"] .ee-field-blocked').text()).toContain(
+      'NOhttp',
+    )
+    expect((wrapper.find('.expert-module-switch[data-module="httpEdge"]').element as HTMLInputElement).disabled).toBe(true)
+    const httpSwitch2 = wrapper.find('.expert-module-switch[data-module="http"]')
+    await httpSwitch2.setValue(true)
+    await wrapper.vm.$nextTick()
+    expect(vm.editorContent).toContain('  http:')
+    expect(vm.editorContent).not.toContain('NOhttp')
+  })
+
+  it('专家页敏感项风险提示/脱敏/修改确认取消与确认', async () => {
+    const { wrapper, vm } = await mountExpert()
+    expect(wrapper.find('[data-test="expert-risk-banner"]').exists()).toBe(true)
+    expect(wrapper.findAll('.expert-risk-badge').length).toBe(3)
+    const salt = wrapper.find('input[data-field-path="edge.admin_decrypt_salt"]')
+    expect(salt.attributes('type')).toBe('password')
+    expect((salt.element as HTMLInputElement).value).toBe('a16bc20453da220f')
+    // 取消恢复
+    await salt.setValue('new-secret')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('.modal-overlay').text()).toContain('确认修改高风险安全配置？')
+    await wrapper.find('.ee-risk-cancel').trigger('click')
+    await wrapper.vm.$nextTick()
+    expect((wrapper.find('input[data-field-path="edge.admin_decrypt_salt"]').element as HTMLInputElement).value).toBe(
+      'a16bc20453da220f',
+    )
+    expect(vm.editorContent).not.toContain('new-secret')
+    // 确认写回
+    const salt2 = wrapper.find('input[data-field-path="edge.admin_decrypt_salt"]')
+    await salt2.setValue('new-secret')
+    await wrapper.vm.$nextTick()
+    await wrapper.find('.ee-risk-confirm').trigger('click')
+    await wrapper.vm.$nextTick()
+    expect(vm.editorContent).toContain('admin_decrypt_salt: new-secret')
+    // 显示/隐藏切换
+    const revealBtn = wrapper.find(
+      '.expert-field[data-path="edge.admin_decrypt_salt"] .ee-reveal-btn',
+    )
+    expect(revealBtn.attributes('aria-label')).toBe('显示值')
+    await revealBtn.trigger('click')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('input[data-field-path="edge.admin_decrypt_salt"]').attributes('type')).toBe('text')
+  })
+
+  it('专家页密码字段未配置时显示默认密钥，点击显示可见默认值；admin_key 行支持显示切换', async () => {
+    const content = EXPERT_SAMPLE.replace(
+      '  admin_encrypt_salt: a16bc20453da220f\n  admin_decrypt_salt: a16bc20453da220f\n',
+      '',
+    )
+    const { wrapper } = await mountExpert(content)
+    const salt = wrapper.find('input[data-field-path="edge.admin_encrypt_salt"]')
+    expect(salt.attributes('type')).toBe('password')
+    expect((salt.element as HTMLInputElement).value).toBe('a16bc20453da220f')
+    const reveal = wrapper.find('.expert-field[data-path="edge.admin_encrypt_salt"] .ee-reveal-btn')
+    await reveal.trigger('click')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('input[data-field-path="edge.admin_encrypt_salt"]').attributes('type')).toBe('text')
+    expect((wrapper.find('input[data-field-path="edge.admin_encrypt_salt"]').element as HTMLInputElement).value).toBe(
+      'a16bc20453da220f',
+    )
+    // admin_key key 行：密码态 → 点击显示
+    const akey = wrapper.find('input.expert-akey-key')
+    expect(akey.attributes('type')).toBe('password')
+    await wrapper.find('.expert-akey-reveal').trigger('click')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('input.expert-akey-key').attributes('type')).toBe('text')
+    expect((wrapper.find('input.expert-akey-key').element as HTMLInputElement).value).toBe(
+      'f9357106bff442f89d4de7169c37c61e',
+    )
+  })
+
+  it('专家页未识别配置卡片列出路径并可前往 YAML 原文', async () => {
+    const { wrapper } = await mountExpert()
+    const card = wrapper.find('[data-test="expert-unknown-card"]')
+    expect(card.exists()).toBe(true)
+    expect(card.text()).toContain('unknown_section.keep')
+    expect(card.text()).toContain('plugin_attr.unknown_plugin.foo')
+    await card.find('button').trigger('click')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('.mock-editor').exists()).toBe(true)
+  })
+
+  it('专家页 admin_key 行修改/新增需确认，取消不写入、确认写入', async () => {
+    const { wrapper, vm } = await mountExpert()
+    const keyInput = wrapper.find('input.expert-akey-key')
+    expect((keyInput.element as HTMLInputElement).value).toBe('f9357106bff442f89d4de7169c37c61e')
+    await keyInput.setValue('new-admin-key')
+    await wrapper.vm.$nextTick()
+    await wrapper.find('.ee-risk-cancel').trigger('click')
+    await wrapper.vm.$nextTick()
+    expect(vm.editorContent).not.toContain('new-admin-key')
+    const keyInput2 = wrapper.find('input.expert-akey-key')
+    await keyInput2.setValue('new-admin-key')
+    await wrapper.vm.$nextTick()
+    await wrapper.find('.ee-risk-confirm').trigger('click')
+    await wrapper.vm.$nextTick()
+    expect(vm.editorContent).toContain('key: new-admin-key')
+    // 新增行：确认后追加
+    await wrapper.find('.ee-admin-key-add').trigger('click')
+    await wrapper.vm.$nextTick()
+    await wrapper.find('.ee-risk-confirm').trigger('click')
+    await wrapper.vm.$nextTick()
+    expect(vm.editorContent).toContain('name: user1')
+  })
+
+  it('专家页插件高级写法：数字优先级可编辑、对象保留原文提示', async () => {
+    const content = EXPERT_SAMPLE.replace(
+      '  plugin_demo: 1234',
+      '  plugin_demo: 1234\n  obj_plugin:\n    enable: true\n    priority: 2000',
+    )
+    const { wrapper, vm } = await mountExpert(content)
+    const priorityInput = wrapper.find('input.expert-plugin-priority')
+    expect(priorityInput.exists()).toBe(true)
+    expect((priorityInput.element as HTMLInputElement).value).toBe('1234')
+    await priorityInput.setValue('1500')
+    await priorityInput.trigger('change')
+    expect(vm.editorContent).toContain('  plugin_demo: 1500')
+    expect(wrapper.text()).toContain('对象形态请在 YAML 原文编辑')
+    expect(vm.editorContent).toContain('priority: 2000')
+  })
+
+  it('专家页插件：改名/删除/新增与校验（保留优先级与注释）', async () => {
+    const content = EXPERT_SAMPLE.replace('  gmssl: true\n', '  gmssl: true  # 国密\n')
+    const { wrapper, vm } = await mountExpert(content)
+    const nameInputs = wrapper.findAll('.expert-plugin-row .expert-plugin-name-input')
+    expect(nameInputs.length).toBe(3)
+    // 改名 gmssl→gmssl2，保留行内注释
+    const gmsslInput = wrapper.find('.expert-plugin-name-input[data-plugin-old-name="gmssl"]')
+    await gmsslInput.setValue('gmssl2')
+    await gmsslInput.trigger('change')
+    expect(vm.editorContent).toContain('  gmssl2: true  # 国密')
+    expect(vm.editorContent).not.toMatch(/^ {2}gmssl:/m)
+    // 重名改名被拒绝并恢复
+    const gmssl2Input = wrapper.find('.expert-plugin-name-input[data-plugin-old-name="gmssl2"]')
+    await gmssl2Input.setValue('plugin_demo')
+    await gmssl2Input.trigger('change')
+    expect((wrapper.find('.expert-plugin-name-input[data-plugin-old-name="gmssl2"]').element as HTMLInputElement).value).toBe('gmssl2')
+    // 删除数字优先级插件
+    await wrapper.find('.expert-plugin-remove[data-plugin-group="ex_plugins"][data-plugin-name="plugin_demo"]').trigger('click')
+    expect(vm.editorContent).not.toContain('plugin_demo: 1234')
+    expect(vm.editorContent).toContain('  gmssl2: true  # 国密')
+    // 新增四层插件
+    await wrapper.find('.ee-add-plugin[data-plugin-group="ex_stream_plugins"]').trigger('click')
+    await wrapper.vm.$nextTick()
+    const pending = wrapper.find('.ee-plugin-pending-input')
+    expect(pending.exists()).toBe(true)
+    await pending.setValue('log_process')
+    await pending.trigger('keydown', { key: 'Enter' })
+    await wrapper.vm.$nextTick()
+    expect(vm.editorContent).toContain('  log_process: true')
+    expect(wrapper.find('.ee-plugin-pending-input').exists()).toBe(false)
+    // 非法名保留待确认行显示错误，Esc 取消
+    await wrapper.find('.ee-add-plugin[data-plugin-group="ex_plugins"]').trigger('click')
+    await wrapper.vm.$nextTick()
+    const bad = wrapper.find('.ee-plugin-pending-input')
+    await bad.setValue('bad name!')
+    await bad.trigger('keydown', { key: 'Enter' })
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('.expert-plugin-pending-error').text().length).toBeGreaterThan(0)
+    expect(vm.editorContent).not.toContain('bad name')
+    await wrapper.find('.ee-plugin-pending-input').trigger('keydown', { key: 'Escape' })
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('.ee-plugin-pending-input').exists()).toBe(false)
+  })
+
+  it('普通页：高级插件写法显示提示而非关闭开关；日志轮转 enable 与按日志开关可编辑', async () => {
+    const EdgeEnv = (await import('../EdgeEnv.vue')).default
+    const wrapper = mount(EdgeEnv, mountGlobal)
+    await flushPromises()
+    const vm = wrapper.vm as any
+    // 普通页无专家入口/模式切换
+    expect(wrapper.text()).not.toContain('专家模式')
+    expect(wrapper.text()).not.toContain('edge.env 高级配置')
+    vm.activeClusterId = 1
+    await vm.onClusterChange()
+    await flushPromises()
+    vm.editorContent = EXPERT_SAMPLE
+    vm.savedContent = EXPERT_SAMPLE
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('.ee-tab').text()).toBe('常用配置')
+    // 高级插件写法提示，gear plugin switch count 只包含 boolean 键
+    expect(wrapper.find('.ee-plugin-advanced').text()).toContain('1234')
+    expect(wrapper.text()).toContain('请在 YAML 原文中编辑')
+    expect(wrapper.findAll('.ee-plugin-switch').length).toBe(2)
+    // 日志轮转全局 enable 与按日志开关
+    const enableSwitch = wrapper.find('.ee-logrotate-enable')
+    await enableSwitch.setValue(false)
+    await wrapper.vm.$nextTick()
+    expect(vm.editorContent).toContain('    enable: false\n')
+    const logEnable = wrapper.find('.ee-log-enable')
+    await logEnable.setValue(false)
+    await wrapper.vm.$nextTick()
+    expect(vm.editorContent).toContain('        enable: false')
+    const logCompress = wrapper.find('.ee-log-compress')
+    await logCompress.setValue(false)
+    await wrapper.vm.$nextTick()
+    expect(vm.editorContent).toContain('        compress: false')
+    const logCompressDelay = wrapper.find('.ee-log-compress-delay')
+    await logCompressDelay.setValue(false)
+    await wrapper.vm.$nextTick()
+    expect(vm.editorContent).toContain('        compress_delay: false')
   })
 })

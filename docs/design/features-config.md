@@ -31,6 +31,7 @@ features:
   plugin_switches: true    # 插件启用/禁用管理页面
    task_center: true        # 节点任务中心（/node-tasks）
    edge_autostart: true     # Edge 节点自启动管理（systemd）
+  edge_env_expert_mode: true   # edge.env 高级配置独立页（默认开启，显式 false 关闭）
 
 enabled_plugins: []        # 插件白名单（空 = 不限制）
 
@@ -38,6 +39,18 @@ concurrency:
   max_playbooks: 5         # 后端全局 ansible 并发上限（1-50）
   batch_action: 5          # 前端批量节点操作并发数（1-50）
 ```
+
+## edge.env 高级配置专家页（edge_env_expert_mode）
+
+| 项目 | 说明 |
+|---|---|
+| 默认值 | `true`（未列出/缺省默认开启，仅显式 `false` 关闭） |
+| 控制范围 | 前端 `/edge-env/advanced` 路由（`featureRouteMap`）与侧边栏「边缘网络 → edge.env 高级配置」菜单项 |
+| 权限 | 沿用 `edge_env`（不新增权限键） |
+| 生效方式 | 修改 `features.yaml` 后 mtime 热加载，刷新页面生效（无需重启） |
+
+**开启时（默认）**：`edge_env` 权限用户可见独立专家页（`edge.env 高级配置`），以字段目录驱动展示全部已知 edge.env 字段并支持结构化编辑、搜索/折叠、敏感项风险提示与确认、未识别配置展示；复用现有 edge-env 后端 API（无新增端点/后端门控）。
+**显式关闭时（`false`）**：菜单项与路由均不注册，直接访问不可用；普通 `/edge-env` 页不受影响。
 
 ## 节点任务中心（task_center）
 

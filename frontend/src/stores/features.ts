@@ -137,6 +137,7 @@ export const useFeaturesStore = defineStore('features', () => {
 
   function has(feature: string): boolean {
     if (!loaded.value) return false
+    // opt-out 模型：未列出/缺省默认开启，仅显式 false 关闭（edge_env_expert_mode 默认开启）
     return features.value[feature] !== false
   }
 

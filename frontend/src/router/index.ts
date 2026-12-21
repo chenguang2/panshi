@@ -103,6 +103,14 @@ export const featureRouteMap: Record<string, RouteRecordRaw | RouteRecordRaw[]> 
     component: () => import('@/views/EdgeEnv.vue'),
     meta: { permission: 'edge_env' },
   },
+  // 专家页（edge-env-expert-mode）：独立页面 + 默认开启；复用既有 edge-env API，无新增端点；
+  // 路由级 feature 门控（features.yaml edge_env_expert_mode 显式 false 时关闭），权限沿用 edge_env
+  edge_env_expert_mode: {
+    path: 'edge-env/advanced',
+    name: 'EdgeEnvAdvanced',
+    component: () => import('@/views/EdgeEnvAdvanced.vue'),
+    meta: { permission: 'edge_env' },
+  },
   metrics: [
     {
       path: 'metrics',

@@ -346,6 +346,14 @@ const navSections = computed<NavSection[]>(() => {
           feature: 'edge_env',
         },
         {
+          // edge-env-expert-mode：独立专家页（默认开启，feature 显式 false 时隐藏；权限沿用 edge_env）
+          label: 'edge.env 高级配置',
+          route: '/edge-env/advanced',
+          permission: 'edge_env',
+          icon: '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2l1.8 4.2L15 8l-4.2 1.8L9 14l-1.8-4.2L3 8l4.2-1.8L9 2z"/><path d="M14 13l.8 1.7L16.5 15.5l-1.7.8L14 18l-.8-1.7L11.5 15.5l1.7-.8L14 13z"/></svg>',
+          feature: 'edge_env_expert_mode',
+        },
+        {
           label: '四层代理',
           route: '/stream-proxies',
           permission: 'stream_proxy',

@@ -18,17 +18,28 @@ export function validateEdgeEnvConfig(content: string): string | null {
     const parsed = parse(content) as Record<string, any> | null
     if (!parsed || typeof parsed !== 'object') return '配置内容格式错误'
     if (!parsed.deploy) return '缺少必填字段: deploy'
-    if (!parsed.deploy.http) return '缺少必填字段: deploy → http'
-    const edgeListen = parsed.deploy.http.edge?.listen
-    if (!Array.isArray(edgeListen) || edgeListen.length === 0)
+    const deploy = parsed.deploy as Record<string, any>
+    const http = deploy.http
+    if (!http) {
+      // 模块级禁用（NOhttp）：HTTP 模块整体关闭时无需 edge/admin 监听
+      if (Object.prototype.hasOwnProperty.call(deploy, 'NOhttp')) return null
+      return '缺少必填字段: deploy → http'
+    }
+    const httpObj = http as Record<string, any>
+    const edgeDisabled = !httpObj.edge && Object.prototype.hasOwnProperty.call(httpObj, 'NOedge')
+    const adminDisabled = !httpObj.admin && Object.prototype.hasOwnProperty.call(httpObj, 'NOadmin')
+    const edgeListen = httpObj.edge?.listen
+    if (!edgeDisabled && (!Array.isArray(edgeListen) || edgeListen.length === 0))
       return '缺少必填字段或为空: deploy → http → edge → listen'
-    const adminListen = parsed.deploy.http.admin?.listen
-    if (!Array.isArray(adminListen) || adminListen.length === 0)
+    const adminListen = httpObj.admin?.listen
+    if (!adminDisabled && (!Array.isArray(adminListen) || adminListen.length === 0))
       return '缺少必填字段或为空: deploy → http → admin → listen'
-    for (const [side, list] of [
-      ['edge', edgeListen],
-      ['admin', adminListen],
-    ] as const) {
+    const checks: Array<['edge' | 'admin', unknown]> = []
+    if (!edgeDisabled) checks.push(['edge', edgeListen])
+    if (!adminDisabled) checks.push(['admin', adminListen])
+    for (const [side, listValue] of checks) {
+      if (!Array.isArray(listValue)) continue
+      const list = listValue
       for (let i = 0; i < list.length; i++) {
         const entry = list[i] as { addr?: unknown } | string
         const addr = typeof entry === 'string' ? entry : entry?.addr

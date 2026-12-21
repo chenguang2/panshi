@@ -311,3 +311,26 @@ class TestListenPortValidation:
         """护栏：实机真实结构（ssl 条目/注释条目/unix 块）不得误伤。"""
         ok, err = validate_edge_env(REALISTIC_V32_SAMPLE)
         assert ok is True, err
+
+
+def test_validate_edge_env_nohttp_disables_http_module():
+    from app.utils.yaml_validator import validate_edge_env
+
+    content = "deploy:\n  prefix: edge\n  NOhttp:\n    edge:\n      listen:\n        - addr: 0.0.0.0:16610\n"
+    ok, err = validate_edge_env(content)
+    assert ok is True, err
+
+
+def test_validate_edge_env_noedge_noadmin_skip_required_listen():
+    from app.utils.yaml_validator import validate_edge_env
+
+    noedge = "deploy:\n  http:\n    NOedge:\n      listen:\n        - addr: 0.0.0.0:16610\n    admin:\n      listen:\n        - addr: 0.0.0.0:16620\n"
+    ok, err = validate_edge_env(noedge)
+    assert ok is True, err
+    noadmin = "deploy:\n  http:\n    edge:\n      listen:\n        - addr: 0.0.0.0:16610\n    NOadmin:\n      listen:\n        - addr: 0.0.0.0:16620\n"
+    ok, err = validate_edge_env(noadmin)
+    assert ok is True, err
+    missing = "deploy:\n  http:\n    admin:\n      listen:\n        - addr: 0.0.0.0:16620\n"
+    ok, err = validate_edge_env(missing)
+    assert ok is False
+    assert "deploy → http → edge → listen" in (err or "")

@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>edge.env 配置页 · 三套重设计方案（Demo 导航）</title>
+<link rel="stylesheet" href="../Live-Artifact-5/proposal-c/theme.css">
+<link rel="stylesheet" href="edge-env-redesign-common.css">
+<style>
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-size: 13px;
+    overflow-y: auto;
+    height: auto;
+  }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 26px 28px 70px; }
+  .top h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+  .top .sub { margin-top: 4px; color: var(--muted); font-size: 12.5px; }
+  .top .meta { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .section-title { font-size: 14px; font-weight: 600; margin: 24px 0 10px; }
+  .pain-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .pain { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px 12px; }
+  .pain .n { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: oklch(55% 0.18 28 / 10%); color: var(--danger); font-size: 10.5px; font-weight: 700; margin-right: 5px; vertical-align: 1px; }
+  .pain b { font-size: 12px; font-weight: 600; }
+  .pain p { margin-top: 5px; font-size: 11.5px; color: var(--muted); line-height: 1.55; }
+
+  .plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+  .plan { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; }
+  .plan.recommended { border-color: oklch(56% 0.16 210 / 55%); box-shadow: 0 0 0 2px var(--accent-bg), var(--shadow-sm); }
+  .plan-head { padding: 12px 14px 8px; }
+  .plan-eyebrow { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); margin-bottom: 5px; }
+  .plan-eyebrow .tag { display: inline-flex; align-items: center; height: 19px; padding: 0 7px; border-radius: 999px; background: var(--accent-bg); color: var(--accent); font-weight: 600; font-size: 10.5px; }
+  .plan.recommended .plan-eyebrow .tag { background: var(--accent); color: #fff; }
+  .plan-head h2 { font-size: 15px; font-weight: 600; line-height: 1.35; }
+  .plan-head .desc { margin-top: 4px; font-size: 11.5px; color: var(--muted); line-height: 1.55; min-height: 53px; }
+  .thumb-link { display: block; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); background: var(--bg); overflow: hidden; position: relative; }
+  .thumb-link img { display: block; width: 100%; height: 250px; object-fit: cover; object-position: top center; transition: transform 0.25s; }
+  .thumb-link:hover img { transform: scale(1.015); }
+  .thumb-link .open-hint { position: absolute; right: 8px; bottom: 8px; padding: 3px 8px; border-radius: 4px; background: oklch(22% 0.02 250 / 82%); color: #fff; font-size: 10.5px; opacity: 0; transition: opacity 0.15s; }
+  .thumb-link:hover .open-hint { opacity: 1; }
+  .plan-body { padding: 11px 14px 14px; display: flex; flex-direction: column; gap: 9px; flex: 1; }
+  .plan-body ul { list-style: none; display: flex; flex-direction: column; gap: 5px; }
+  .plan-body li { position: relative; padding-left: 14px; font-size: 11.5px; line-height: 1.55; color: var(--fg); }
+  .plan-body li::before { content: '·'; position: absolute; left: 4px; top: -1px; color: var(--accent); font-weight: 700; font-size: 14px; }
+  .plan-body li b { font-weight: 600; }
+  .tradeoff { margin-top: auto; padding: 8px 10px; border-radius: var(--radius-md); background: var(--bg); border: 1px dashed var(--border); font-size: 11px; color: var(--muted); line-height: 1.55; }
+  .tradeoff b { color: var(--fg); font-weight: 600; }
+  .plan-actions { display: flex; align-items: center; gap: 8px; padding-top: 3px; }
+  .plan-actions .btn { font-size: 12px; padding: 5px 11px; }
+  .plan-actions .sub-link { font-size: 11px; color: var(--muted); text-decoration: none; }
+  .plan-actions .sub-link:hover { color: var(--accent); text-decoration: underline; }
+
+  .compare { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+  .compare th, .compare td { padding: 9px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; font-size: 11.5px; line-height: 1.55; }
+  .compare thead th { background: var(--bg); font-size: 11px; color: var(--muted); font-weight: 500; white-space: nowrap; }
+  .compare tbody tr:last-child td { border-bottom: none; }
+  .compare td:first-child { color: var(--muted); white-space: nowrap; width: 112px; }
+  .compare .rec { color: var(--accent); font-weight: 600; }
+
+  .recommend { margin-top: 16px; padding: 12px 14px; border: 1px solid oklch(56% 0.16 210 / 32%); background: var(--accent-bg); border-radius: var(--radius-md); font-size: 12px; line-height: 1.7; }
+  .recommend b { color: var(--fg); }
+  .recommend .lead { font-weight: 600; color: var(--accent); margin-bottom: 3px; }
+  .footnote { margin-top: 14px; font-size: 11px; color: var(--muted); line-height: 1.7; }
+  .footnote code { font-family: var(--font-mono); font-size: 10.5px; background: var(--surface); border: 1px solid var(--border); border-radius: 3px; padding: 1px 4px; }
+
+  @media (max-width: 1180px) {
+    .plans { grid-template-columns: 1fr; }
+    .pain-grid { grid-template-columns: repeat(2, 1fr); }
+    .thumb-link img { height: 320px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>edge.env 配置页 · 三套重设计方案</h1>
+    <div class="sub">设计提案（2026-12-21）· 对照当前实现 <code>frontend/src/views/EdgeEnv.vue</code>，聚焦“读配置 → 改端口/插件 → 看差异 → 选节点发布”这条主线。</div>
+    <div class="meta">
+      <span class="er-pill accent">3 个方案 demo 可交互</span>
+      <span class="er-pill muted">示例数据：上海局 · 3 节点（其中 2 台为演示节点）</span>
+      <span class="er-pill muted">桌面 1600×1000 视口验证</span>
+    </div>
+    <div class="recommend" style="margin-top:12px;padding:9px 12px">
+      <b>已按选择收敛为 A+B 混合方案：</b><a href="edge-env-redesign-ab-hybrid.html" style="color:var(--accent);font-weight:600">打开 A+B 混合设计页（含可交互示例）→</a>
+    </div>
+  </div>
+
+  <div class="section-title">现状里值得改的四个点</div>
+  <div class="pain-grid">
+    <div class="pain"><span class="n">1</span><b>只有整份 YAML 编辑器</b><p>加一个 50000 HTTPS 监听、开一个 gmssl 开关也要手写缩进和列表结构；写错要到点发布才被字段校验拦下。</p></div>
+    <div class="pain"><span class="n">2</span><b>节点状态不可见</b><p>页面上只有“集群 + 节点”两个下拉和一个 Edge 路径；多节点谁在线、谁配置落后、谁离线，必须逐台切换去猜。</p></div>
+    <div class="pain"><span class="n">3</span><b>信息散落在弹窗</b><p>读取来源/版本/时间在底部状态条，上限提示在顶部警示条 + 底部 chip + 发布日志三处；发布差异与选节点是两个连续弹窗。</p></div>
+    <div class="pain"><span class="n">4</span><b>上限 ≠ 生效值没有就地出口</b><p>管理面 16MB 低于平台 32MB 时，提示给了原因，但要把 16m 改成 32m 仍需回 YAML 里改一行；普通用户容易只改 http 级而无效。</p></div>
+  </div>
+
+  <div class="section-title">三套方案（点击截图或按钮进入可交互 demo）</div>
+  <div class="plans">
+    <!-- A -->
+    <article class="plan recommended">
+      <div class="plan-head">
+        <div class="plan-eyebrow"><span class="tag">方案 A · 推荐</span><span>结构化配置优先</span></div>
+        <h2>表单 + YAML 原文双模</h2>
+        <p class="desc">默认进入“结构化配置”：端口、SSL/UDP、插件开关、管理面上限用表单增删改；YAML 原文作为高级页签，完整保留注释与未知字段。</p>
+      </div>
+      <a class="thumb-link" href="edge-env-redesign-a-structured.html">
+        <img src="edge-env-redesign-shots/a-full.png" alt="方案 A 缩略图">
+        <span class="open-hint">点击打开 demo →</span>
+      </a>
+      <div class="plan-body">
+        <ul>
+          <li><b>常改项变成 3 次点击</b>：对外/管理面/四层监听列表行内增删；SSL、UDP 用开关切换并即时回显 HTTPS/UDP 徽标。</li>
+          <li><b>上限提示就地可修</b>：16m 输入框旁直接标“低于平台 32MB”，提供“按平台对齐”一键改 32m。</li>
+          <li><b>右侧配置摘要 / 检查结果</b>：端口、插件计数与文件来源、版本、读取时间同屏；发布前即可看到校验结论。</li>
+          <li><b>YAML 原文是安全网</b>：表单识别不了的复杂字段只在原文里看/改；实现按原文行内替换/插入，避免 YAML round-trip 丢注释。</li>
+        </ul>
+        <div class="tradeoff"><b>取舍：</b>需要一层文本级读写（识别各 YAML 块、按块改键值行并保留注释/顺序），无法识别的结构自动回落到原文；比 B 多约一周前端工作量，但日常高频操作收益最大。</div>
+        <div class="plan-actions">
+          <a class="btn btn-primary" href="edge-env-redesign-a-structured.html">打开方案 A demo</a>
+          <a class="sub-link" href="edge-env-redesign-shots/a-full.png" target="_blank">查看长图</a>
+        </div>
+      </div>
+    </article>
+
+    <!-- B -->
+    <article class="plan">
+      <div class="plan-head">
+        <div class="plan-eyebrow"><span class="tag">方案 B</span><span>节点工作台</span></div>
+        <h2>YAML 主编辑 + 节点栏 + 检查器</h2>
+        <p class="desc">保留当前 Monaco/直接写 YAML 的手感，把节点状态、读取来源、上限警示、结构检查搬到同一屏的三栏工作台。</p>
+      </div>
+      <a class="thumb-link" href="edge-env-redesign-b-workbench.html">
+        <img src="edge-env-redesign-shots/b.png" alt="方案 B 缩略图">
+        <span class="open-hint">点击打开 demo →</span>
+      </a>
+      <div class="plan-body">
+        <ul>
+          <li><b>左侧节点栏</b>：3 台节点一行显示 IP、在线/离线、版本与“已同步 / 配置落后”徽标，点击切换。</li>
+          <li><b>中间仍是 YAML 编辑器</b>：带行号、语法高亮、可编辑；顶部文件条固定显示来源节点与版本，底部状态条保留读取时间/上限。</li>
+          <li><b>右侧检查器</b>：发布前检查清单（语法/必填/端口/上限）、配置结构快速定位、与 v3 的变更摘要。</li>
+          <li><b>低风险改造</b>：直接基于现有页面与 Monaco 逻辑重排，不改变编辑模型。</li>
+        </ul>
+        <div class="tradeoff"><b>取舍：</b>缩进/结构错误仍要靠用户自己写对 YAML；只解决“看见状态与检查结果”，不解决“写端口容易错”。实现成本最低，适合作为过渡或首选保守方案。</div>
+        <div class="plan-actions">
+          <a class="btn btn-secondary" href="edge-env-redesign-b-workbench.html">打开方案 B demo</a>
+          <a class="sub-link" href="edge-env-redesign-shots/b-full.png" target="_blank">查看截图</a>
+        </div>
+      </div>
+    </article>
+
+    <!-- C -->
+    <article class="plan">
+      <div class="plan-head">
+        <div class="plan-eyebrow"><span class="tag">方案 C</span><span>集群配置矩阵</span></div>
+        <h2>节点矩阵 + 基线与批量发布</h2>
+        <p class="desc">把 edge.env 当作集群级基线配置管理：先看 3 台节点谁一致/落后/离线，再多选在线节点批量发布。</p>
+      </div>
+      <a class="thumb-link" href="edge-env-redesign-c-matrix.html">
+        <img src="edge-env-redesign-shots/c.png" alt="方案 C 缩略图">
+        <span class="open-hint">点击打开 demo →</span>
+      </a>
+      <div class="plan-body">
+        <ul>
+          <li><b>集群基线摘要</b>：v3 基线的端口/插件/上限一目了然，同时显示节点总数、已同步、配置落后、离线。</li>
+          <li><b>节点矩阵</b>：每行节点给出连接状态、同步状态、版本、配置摘要（例如 214 缺 50000 HTTPS）和最近读取时间。</li>
+          <li><b>批量发布区 + 版本时间线</b>：勾选在线节点即可发布，离线节点禁用；版本 v3/v2 时间线常驻。</li>
+          <li><b>面向多节点运维</b>：适合节点数增加的集群，把“逐台下拉选择”的隐藏成本摊开。</li>
+        </ul>
+        <div class="tradeoff"><b>取舍：</b>需要后端补充“节点当前配置摘要 / 版本 / 最近读取”的聚合与差异数据（当前接口只有逐节点读取与集群级版本）；工作量最大，建议作为后续演进，或先落地 A/B 后再叠加节点矩阵。</div>
+        <div class="plan-actions">
+          <a class="btn btn-secondary" href="edge-env-redesign-c-matrix.html">打开方案 C demo</a>
+          <a class="sub-link" href="edge-env-redesign-shots/c-full.png" target="_blank">查看截图</a>
+        </div>
+      </div>
+    </article>
+  </div>
+
+  <div class="section-title">方案对比</div>
+  <table class="compare">
+    <thead>
+      <tr><th></th><th>方案 A · 结构化配置优先（推荐）</th><th>方案 B · 节点工作台</th><th>方案 C · 集群配置矩阵</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>默认操作方式</td><td class="rec">表单（端口/开关/上限）+ YAML 原文页签</td><td>直接编辑 YAML</td><td>编辑基线配置 + 选择发布节点</td></tr>
+      <tr><td>最省心的操作</td><td class="rec">加端口、改 SSL/UDP、开插件、对齐上传上限</td><td>手改复杂 YAML、看校验与差异</td><td>看多节点同步状态、批量发布</td></tr>
+      <tr><td>多节点可见性</td><td>单节点（顶部节点下拉）</td><td>左栏可见 3 台节点状态</td><td>表格矩阵全量可见 + 筛选</td></tr>
+      <tr><td>是否需后端改动</td><td>否（复用现有读取/发布/版本接口）</td><td>否</td><td>是（节点配置摘要/版本/最近读取聚合）</td></tr>
+      <tr><td>实现成本</td><td>中</td><td class="rec">低</td><td>高</td></tr>
+      <tr><td>适合阶段</td><td class="rec">现在做</td><td>立刻可做 / 过渡</td><td>节点增多后的下一阶段</td></tr>
+    </tbody>
+  </table>
+
+  <div class="recommend">
+    <div class="lead">我的建议</div>
+    <b>先做方案 A</b>：当前 edge.env 的高频操作就是“加监听端口、开 SSL/UDP、切插件开关、对齐上传上限”，这些在方案 A 里都能不碰缩进地完成，而且保留 YAML 原文作为兜底，不会丢复杂配置和注释。同时可以把 <b>方案 B 的左侧节点栏 / 右侧检查器</b>吸收为 A 的外围布局；方案 C 需要后端补节点级快照与差异数据，建议作为多节点规模上来后的第二阶段，不阻塞本次改版。<br>
+    如果你更希望这次只做低风险重排，则选 <b>方案 B</b>；如果你确认要直接往“集群配置驾驶舱”方向走，再选 <b>方案 C</b>（并准备后端接口配合）。
+  </div>
+
+  <div class="footnote">
+    说明：三页 demo 复用了 <code>proposal-c/theme.css</code> 的同一套设计 token 与平台外壳（侧栏/顶栏/PageHeader/按钮/卡片），页面数据为演示数据（上海局 + 3 个演示节点，含 214 落后、215 离线状态）；节点列表与“节点配置摘要”中的聚合状态为方案 C 的演示态，实际落地需对接真实接口。<br>
+    文件：<code>docs/ui/tmp/edge-env-redesign-proposals.html</code>（本页）· <code>edge-env-redesign-a-structured.html</code> · <code>edge-env-redesign-b-workbench.html</code> · <code>edge-env-redesign-c-matrix.html</code> · 截图目录 <code>edge-env-redesign-shots/</code>。
+  </div>
+</div>
+</body>
+</html>

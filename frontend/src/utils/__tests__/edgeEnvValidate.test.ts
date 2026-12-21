@@ -83,3 +83,26 @@ describe('validateEdgeEnvConfig（edge.env 发布前校验 · 行为锁）', () 
     expect(validateEdgeEnvConfig('a: 1\n---\nb: 2')).toBe('YAML 格式解析失败')
   })
 })
+
+describe('validateEdgeEnvConfig 模块级禁用（NO 前缀）', () => {
+  it('NOhttp：HTTP 模块禁用时视为合法', () => {
+    const c = 'deploy:\n  prefix: edge\n  NOhttp:\n    edge:\n      listen:\n        - addr: 0.0.0.0:16610\n'
+    expect(validateEdgeEnvConfig(c)).toBeNull()
+  })
+  it('NOedge / NOadmin：对应子模块禁用时跳过其监听必填', () => {
+    const base =
+      'deploy:\n  http:\n    edge:\n      listen:\n        - addr: 0.0.0.0:16610\n    admin:\n      listen:\n        - addr: 0.0.0.0:16620\n'
+    const noEdge =
+      'deploy:\n  http:\n    NOedge:\n      listen:\n        - addr: 0.0.0.0:16610\n    admin:\n      listen:\n        - addr: 0.0.0.0:16620\n'
+    expect(validateEdgeEnvConfig(noEdge)).toBeNull()
+    const noAdmin =
+      'deploy:\n  http:\n    edge:\n      listen:\n        - addr: 0.0.0.0:16610\n    NOadmin:\n      listen:\n        - addr: 0.0.0.0:16620\n'
+    expect(validateEdgeEnvConfig(noAdmin)).toBeNull()
+    expect(validateEdgeEnvConfig(base)).toBeNull()
+  })
+  it('无 NO 标记时缺 edge/admin 仍然报错（不误放行）', () => {
+    expect(validateEdgeEnvConfig('deploy:\n  http:\n    admin:\n      listen:\n        - addr: 0.0.0.0:16620\n')).toBe(
+      '缺少必填字段或为空: deploy → http → edge → listen',
+    )
+  })
+})

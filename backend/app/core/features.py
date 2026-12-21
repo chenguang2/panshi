@@ -30,6 +30,7 @@ KNOWN_FEATURES: frozenset[str] = frozenset({
     "plugin_switches",
     "metrics",
     "edge_env",
+    "edge_env_expert_mode",
     "stream_proxy",
     "ssl_cert",
     "dns_proxy_udp",

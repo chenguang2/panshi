@@ -328,3 +328,21 @@ it('has /pending-changes in feature route map with pending_changes key (pending-
   expect(route.name).toBe('PendingChanges')
   expect(route.meta?.permission).toBe('clusters')
 })
+
+describe('edge_env_expert_mode feature route gate', () => {
+  it('注册 /edge-env/advanced 路由，权限沿用 edge_env，且不在静态路由表', async () => {
+    const mod = await import('../index')
+    const route = mod.featureRouteMap.edge_env_expert_mode as {
+      path?: string
+      name?: string
+      meta?: { permission?: string }
+    }
+    expect(route).toBeDefined()
+    expect(route.path).toBe('edge-env/advanced')
+    expect(route.name).toBe('EdgeEnvAdvanced')
+    expect(route.meta?.permission).toBe('edge_env')
+    const { sectionMap, pageNameMap } = await import('../navMeta')
+    expect(sectionMap.EdgeEnvAdvanced).toBe('边缘网络')
+    expect(pageNameMap.EdgeEnvAdvanced).toBe('edge.env 高级配置')
+  })
+})
