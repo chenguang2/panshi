@@ -29,7 +29,8 @@
 ## 目录（与左侧菜单一一对应）
 
 > 篇 = 侧边栏分组，章序 = 菜单项顺序；🔒 = 受功能开关控制（见第 1 章 1.3）。  
-> 第一次从零搭建请先看第 1 章末尾的「快速上手路线图」（主线顺序 ≠ 目录顺序）。
+> 第一次从零搭建请先看第 1 章末尾的「快速上手路线图」（主线顺序 ≠ 目录顺序）。  
+> 新增页面的章节号用 `3A` / `15A` 表示（置于对应菜单项之后），以免改动既有章节号与正文交叉引用。
 
 ### 开始之前
 
@@ -43,6 +44,7 @@
 | --- | --- | --- |
 | 2 | 概览 | [02-overview.md](02-overview.md) |
 | 3 | 统一管理 | [03-central-management.md](03-central-management.md) |
+| 3A | 待发布聚合 🔒 | [03a-pending-changes.md](03a-pending-changes.md) |
 | 4 | 集群管理 | [04-cluster.md](04-cluster.md) |
 | 5 | 节点管理 | [05-nodes.md](05-nodes.md) |
 | 6 | 上游管理 | [06-upstreams.md](06-upstreams.md) |
@@ -65,6 +67,7 @@
 | 章 | 标题（菜单项） | 文件 |
 | --- | --- | --- |
 | 15 | edge.env 配置 🔒 | [15-edge-env.md](15-edge-env.md) |
+| 15A | edge.env 高级配置 🔒 | [15a-edge-env-advanced.md](15a-edge-env-advanced.md) |
 | 16 | 四层代理 🔒 | [16-stream-proxy.md](16-stream-proxy.md) |
 | 17 | DNS代理[UDP] 🔒 | [17-dns-proxy.md](17-dns-proxy.md) |
 | 18 | DNS代理[HTTP] 🔒 | [18-dns-http.md](18-dns-http.md) |
