@@ -74,8 +74,9 @@ uv.lock
 .sisyphus/
 session-*.md
 *.png
-# 白名单：这些 png 是构建产物/文档资产，必须入库（*.png 仅用于挡随手截图/临时图）
-!docs/user-manual/images/**
+docs/user-manual/images/
+# 白名单：这些 png 是构建产物，必须入库（*.png 仅用于挡随手截图/临时图）
+# 手册截图 docs/user-manual/images/ 为本机资产，已 gitignore，不入库
 !frontend/public/**
 !frontend/src/assets/**
 *.bak

@@ -184,6 +184,8 @@ timeout 3 bash -c 'cat < /dev/null > /dev/tcp/192.168.0.13/8880' && echo "TCP 88
 1. 第一条返回 HTTP 响应头（证书未配置前 curl 加 `-k` 忽略告警，属正常）；返回中有 "HTTP/1.1 " 即为正常。
 2. 第二条输出 `TCP 8880 通`。
 
+![连通测试](images/03-10-conn-test.png)
+
 点击页头【版本管理】查看本次发布生成的版本记录：
 
 ![版本记录](images/03-11-version-show.png)

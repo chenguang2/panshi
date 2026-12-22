@@ -34,6 +34,8 @@ ping -c 1 test.com        # Windows 用: ping -n 1 test.com
 
 预期输出中 `test.com` 解析到 `192.168.0.13`。
 
+![ping 结果](images/12-01-ping-result.png)
+
 > 💡 生产环境中需要设置本机网络的首选 DNS 地址为网关 VIP 地址。
 
 ## D.2 为 HTTPS 调整路由匹配端口
@@ -42,11 +44,17 @@ ping -c 1 test.com        # Windows 用: ping -n 1 test.com
 
 1. 点击左侧侧边栏：【核心功能】→【路由管理】，新增一条路由。
 
+   ![新增50000-api路由](images/12-02-new-50000-route.png)
+
 2. 在【高级匹配】标签页，把匹配值设为 `50000`：
+
+   ![高级匹配](images/12-03-50000-route-advance.png)
 
 3. 点击【保存】，回到列表点击【发布】并勾选全部节点 （流程与 16.4.3 相同；若失败，回到[16.4.4 发布失败排查](16-edge-env.md)处理）。
 
 4. 发布成功后，路由版本号变为 **v1**。
+
+   ![路由列表 API路由](images/12-04-50000-route-list.png)
 
    > 💡 「编辑资源 → 重新发布 → 版本递增」是所有资源的通用变更流程。旧版本可在版本管理中回滚。
 
@@ -70,6 +78,8 @@ curl -vk https://test.com:50000/index.html
 
 > 💡 `-k` 表示跳过证书链校验——因为 test.com 由我们自建的根证书签发，系统信任库里没有它。要完整校验，可把第 14 章的根证书导入系统信任库（或浏览器），之后去掉 `-k` 也能通过校验。生产环境应使用公信 CA 签发的证书，无需此步骤。
 
+![https 访问](images/12-05-test-1.png)
+
 或者通过 chrome 浏览器访问：<https://test.com:50000/index.html> , 可以看到返回结果。
 
 ### D.3.2 TCP 四层链路（端口 8880）
@@ -78,6 +88,8 @@ curl -vk https://test.com:50000/index.html
 curl http://192.168.0.13:8880/index.html
 ```
 
+![tcp 8880 端口访问](images/12-05-test-2.png)
+
 ### D.3.3 UDP/DNS 链路（端口 53）
 
 ```bash
@@ -85,6 +97,8 @@ dig @192.168.0.13 -p 53 test.com +short
 ```
 
 预期返回节点 IP（第 19 章 DNS 代理的一致性哈希结果，同一客户端多次查询稳定）。
+
+![dns 53 端口访问](images/12-05-test-3.png)
 
 ### D.3.4 验证结果汇总
 

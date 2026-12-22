@@ -1,12 +1,15 @@
-"""操作手册图片资产三向守卫（manual-image-asset-guard）。
+"""操作手册图片资产守卫（manual-image-asset-guard）。
 
-背景（2026-11-24 实测）：`.gitignore` 的 `!docs/user-manual/images/**` 白名单解除
-`*.png` 全局忽略后，暴露出 **8 张被正文引用却从未入库**的截图——本机磁盘齐全、
-`git status` 看不见，只有新 clone / 构建手册时才整体破图，潜伏期极长且无人察觉。
-历史上还出现过 12 张零引用孤儿图（人工清理过一轮）。
+策略（2026-12-22 起）：`docs/user-manual/images/` 为本机生成的手册截图资产，
+已由 `.gitignore` 忽略，**不再纳入 git**（截图由 `frontend/scripts/manual-screenshots.mjs`
+/ 手册维护时本机重拍生成）。历史教训（2026-11-24）：早期白名单入库时曾出现正文引用
+却从未入库的截图、以及 12 张零引用孤儿图，clone 后整体破图。
 
-本守卫只读，做三向对账：正文引用 ↔ 磁盘文件 ↔ git 索引。
-性能约定：git 索引**一次批量**取（`git ls-files`），禁止逐文件起子进程。
+本守卫在图片目录存在的本机工作区执行守恒检查：
+- 正文引用 ↔ 磁盘文件（无破图）
+- 磁盘文件 ↔ 正文引用（无孤儿）
+- 并强制图片目录不得被 git 跟踪（防止误 `git add -f`）
+无图片目录的浅 clone/CI 跳过磁盘检查（该目录本就不入库）。
 """
 
 import re
@@ -36,7 +39,7 @@ def _require_git_worktree() -> None:
     """非 git 工作区（源码 tarball 等）显式跳过——不许静默通过（『没跑』≠『通过』）。"""
     probe = _git("rev-parse", "--is-inside-work-tree")
     if probe.returncode != 0 or probe.stdout.strip() != "true":
-        pytest.skip("非 git 工作区，无法校验手册图片入库状态（请在仓库内运行本用例）")
+        pytest.skip("非 git 工作区，无法校验手册图片不被 git 跟踪（请在仓库内运行本用例）")
 
 
 def _md_files() -> list[Path]:
@@ -53,6 +56,8 @@ def _refs_by_file() -> dict[str, set[str]]:
 
 
 def _images_on_disk() -> set[str]:
+    if not IMAGES_DIR.is_dir():
+        return set()
     return {p.name for p in IMAGES_DIR.glob("*.png")}
 
 
@@ -66,10 +71,11 @@ def test_scan_is_not_vacuous():
     """防空守卫：扫描面为空时（路径改了/正则失效）立即失败，不允许「全绿但什么都没查」。"""
     assert _md_files(), f"未找到任何章节 Markdown：{MANUAL_DIR}"
     assert _refs_by_file(), "章节内未解析到任何 images/*.png 引用（正则或路径失效）"
-    assert _images_on_disk(), f"图片目录为空：{IMAGES_DIR}"
 
 
 def test_referenced_images_exist_on_disk():
+    if not IMAGES_DIR.is_dir():
+        pytest.skip("手册截图目录是本机资产（已 gitignore），当前工作区无图片目录")
     refs = _refs_by_file()
     missing = sorted(name for name in refs if name not in _images_on_disk())
     if missing:
@@ -77,20 +83,20 @@ def test_referenced_images_exist_on_disk():
         pytest.fail(f"以下被引用的图在磁盘上不存在（破图）：{detail}")
 
 
-def test_referenced_images_are_tracked_by_git():
+def test_images_not_tracked_by_git():
     _require_git_worktree()
-    refs = _refs_by_file()
     tracked = _images_tracked()
-    untracked = sorted(name for name in refs if name not in tracked)
-    if untracked:
-        detail = "; ".join(f"{name}（引用自 {', '.join(sorted(refs[name]))}）" for name in untracked)
+    if tracked:
+        detail = ", ".join(sorted(tracked))
         pytest.fail(
-            "以下图被正文引用但未入库（本机正常、clone 后破图）——请执行 "
-            f"`git add docs/user-manual/images/<文件名>`：{detail}"
+            "手册截图目录已改为本机资产（.gitignore 忽略），不应再被 git 跟踪；"
+            f"请执行 `git rm --cached docs/user-manual/images/*.png` 移出索引：{detail}"
         )
 
 
 def test_no_orphan_images():
+    if not IMAGES_DIR.is_dir():
+        pytest.skip("手册截图目录是本机资产（已 gitignore），当前工作区无图片目录")
     refs = _refs_by_file()
     orphans = sorted(name for name in _images_on_disk() if name not in refs)
     if orphans:

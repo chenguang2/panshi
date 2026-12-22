@@ -24,6 +24,8 @@
 
 点击左侧侧边栏：【边缘网络】→【DNS代理[HTTP]】。
 
+![DNS 查询列表](images/15-01-dnsq-list.png)
+
 > 若菜单不可见：回[第 1 章 功能开关前置检查](01-login.md)核对 `dns_proxy_http` 开关。
 
 ## 20.4 新建 DNS 查询
@@ -38,6 +40,12 @@
 | 描述 | （可选） | 备注信息 |
 
 保存后按提示**发布**到节点（流程同前；失败排查见[16.4.4 发布失败排查](16-edge-env.md)）。发布成功后详情中显示版本号与发布时间。
+
+![新建 DNS 代理路由表单](images/15-02-create-form.png)
+
+![填写基础配置](images/15-03.png)
+
+![填写域名配置](images/15-04.png)
 
 ## 20.5 验证
 
@@ -55,6 +63,8 @@ dig @192.168.0.13 -p 50000 +https=/dns-query test.com
 ;; ANSWER SECTION:
 test.com.               5       IN      A       192.168.0.15
 ```
+
+![dig查询](images/15-05.png)
 
 ## 20.6 本章小结
 
