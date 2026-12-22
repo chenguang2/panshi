@@ -10,13 +10,6 @@
         <span v-if="isExpert" class="ee-pill accent">专家模式</span>
       </template>
       <template #actions>
-        <button
-          class="btn btn-secondary"
-          @click="startReadTemplate"
-          :disabled="!activeClusterId || !selectedNodeId || readStreaming"
-        >
-          <StrokeIcon name="rotate" :size="13" />{{ readStreaming ? '读取中...' : '读取节点配置' }}
-        </button>
         <button class="btn btn-secondary" @click="showVersionManagement" :disabled="!activeClusterId">版本管理</button>
         <button class="btn btn-primary" @click="onPublishClick" :disabled="!activeClusterId || !allNodes.length">
           <StrokeIcon name="upload" :size="13" />发布
@@ -41,41 +34,48 @@
             <span class="ee-pill muted">{{ nodes.length }} 台</span>
           </div>
           <div v-if="nodes.length" class="ee-node-list">
-            <button
+            <div
               v-for="n in nodes"
               :key="n.id"
-              type="button"
               class="ee-node-card"
               :class="{ active: String(selectedNodeId) === String(n.id), offline: n.status !== 1 }"
-              @click="onNodeCardClick(n)"
             >
-              <span class="ee-node-top">
-                <span class="ee-node-ip">{{ n.ip }}:{{ n.management_port }}</span>
-                <span class="ee-pill" :class="n.status === 1 ? 'ok' : 'muted'">{{
-                  n.status === 1 ? '在线' : '离线'
-                }}</span>
-              </span>
-              <span class="ee-node-sub">
-                <span class="ee-dot" :class="n.status === 1 ? 'ok' : 'idle'"></span>
-                <template v-if="n.status !== 1">离线</template>
-                <template v-else>
-                  在线 ·
-                  <template v-if="nodeReadTimes[String(n.id)]">本会话读取 {{ nodeReadTimes[String(n.id)] }}</template>
-                  <template v-else>未读取</template>
-                </template>
-              </span>
-              <span class="ee-node-path" :title="n.edge_path || ''">{{ n.edge_path || '未记录 Edge 路径' }}</span>
-            </button>
+              <button
+                type="button"
+                class="ee-node-select"
+                :aria-pressed="String(selectedNodeId) === String(n.id)"
+                @click="onNodeCardClick(n)"
+              >
+                <span class="ee-node-top">
+                  <span class="ee-node-ip">{{ n.ip }}:{{ n.management_port }}</span>
+                  <span class="ee-pill" :class="n.status === 1 ? 'ok' : 'muted'">{{
+                    n.status === 1 ? '在线' : '离线'
+                  }}</span>
+                </span>
+                <span class="ee-node-sub">
+                  <span class="ee-dot" :class="n.status === 1 ? 'ok' : 'idle'"></span>
+                  <template v-if="n.status !== 1">离线</template>
+                  <template v-else>
+                    在线 ·
+                    <template v-if="nodeReadTimes[String(n.id)]">本会话读取 {{ nodeReadTimes[String(n.id)] }}</template>
+                    <template v-else>未读取</template>
+                  </template>
+                </span>
+                <span class="ee-node-path" :title="n.edge_path || ''">{{ n.edge_path || '未记录 Edge 路径' }}</span>
+              </button>
+              <button
+                v-if="String(selectedNodeId) === String(n.id)"
+                type="button"
+                class="btn btn-secondary btn-sm ee-node-read"
+                :disabled="readStreaming"
+                :title="n.status === 1 ? `读取选中节点 ${n.ip} 的 edge.env` : `${n.ip} 离线，无法读取`"
+                @click.stop="startReadTemplate"
+              >
+                <StrokeIcon name="rotate" :size="12" />{{ readStreaming ? '读取中...' : '读取配置' }}
+              </button>
+            </div>
           </div>
           <div v-else class="ee-rail-empty">{{ activeClusterId ? '暂无节点' : '请先选择集群' }}</div>
-          <button
-            type="button"
-            class="btn btn-secondary btn-sm ee-rail-read"
-            :disabled="!activeClusterId || !selectedNodeId || readStreaming"
-            @click="startReadTemplate"
-          >
-            {{ readStreaming ? '读取中...' : '读取选中节点配置' }}
-          </button>
         </div>
         <div class="ee-rail-foot">
           读取 / 发布仍走 SSH；节点状态与其读取时间仅用于当前页面<br />
@@ -118,7 +118,7 @@
             <div v-if="!editorContent && !readStreaming" class="ee-empty-card">
               <div class="ee-empty-card-title">开始使用</div>
               <div class="ee-guide-line">① 在左侧选择集群与节点</div>
-              <div class="ee-guide-line">② 点击「读取节点配置」载入当前配置</div>
+              <div class="ee-guide-line">② 在左侧选中节点后点击「读取配置」载入当前配置</div>
               <div class="ee-guide-line">
                 ③ 在{{ isExpert ? '全部参数' : '常用配置' }}或 YAML 原文中修改后点击「发布」
               </div>
@@ -2528,12 +2528,36 @@ useModalA11y(() => publishProgressVisible.value, closePublishProgress, pubProgre
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  cursor: pointer;
   color: var(--fg);
   font: inherit;
   transition:
     border-color 0.15s,
     box-shadow 0.15s;
+}
+.ee-node-select {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ee-node-select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.ee-node-read {
+  width: 100%;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 7px;
+  height: 26px;
+  padding: 0 8px;
+  font-size: 11px;
 }
 .ee-rail .ee-node-card:hover {
   border-color: oklch(56% 0.16 210 / 45%);
@@ -2592,12 +2616,6 @@ useModalA11y(() => publishProgressVisible.value, closePublishProgress, pubProgre
   font-size: 11.5px;
   color: var(--muted);
   padding: 8px 0;
-}
-.ee-rail-read {
-  width: 100%;
-  justify-content: center;
-  margin-top: 10px;
-  font-size: 12px;
 }
 .ee-rail-foot {
   padding: 9px 12px;
@@ -2670,6 +2688,13 @@ useModalA11y(() => publishProgressVisible.value, closePublishProgress, pubProgre
   display: flex;
   flex-direction: column;
   background: var(--surface);
+}
+/* 桌面三栏：中间栏不参与网格行高 intrinsic 计算，高度由节点栏/检查器决定，
+   内容超过可用高度时才在栏内滚动（避免写死 max-height 留空白/假滚动条） */
+@media (min-width: 1121px) {
+  .ee-center {
+    contain: size;
+  }
 }
 .ee-tabs {
   display: flex;
@@ -2817,9 +2842,9 @@ useModalA11y(() => publishProgressVisible.value, closePublishProgress, pubProgre
 /* 结构化配置表单 */
 .ee-form {
   flex: 1 1 auto;
+  min-height: 0;
   padding: 0 14px 8px;
   overflow-y: auto;
-  max-height: 640px;
 }
 .ee-section {
   padding: 8px 0 1px;

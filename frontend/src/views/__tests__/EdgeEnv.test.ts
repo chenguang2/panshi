@@ -95,7 +95,11 @@ describe('EdgeEnv.vue', () => {
       if (url === '/clusters') return Promise.resolve({ data: MOCK_CLUSTERS })
       if (url.startsWith('/clusters/1/nodes')) {
         return Promise.resolve({
-          data: { items: [{ id: 10, ip: '192.168.0.13', management_port: 16621, status: 1, edge_path: '/work/uapm/uap-edge' }] },
+          data: {
+            items: [
+              { id: 10, ip: '192.168.0.13', management_port: 16621, status: 1, edge_path: '/work/uapm/uap-edge' },
+            ],
+          },
         })
       }
       return Promise.reject(new Error('unknown url: ' + url))
@@ -958,18 +962,16 @@ describe('EdgeEnv.vue 工具栏收纳与空态指引', () => {
     })
   })
 
-  it('按钮层级：发布=唯一主色，读取=次级（文案「读取节点配置」），版本管理=ghost', async () => {
+  it('按钮层级：发布=唯一主色，版本管理=次级，读取入口位于选中节点卡内（页头无读取按钮）', async () => {
     const EdgeEnv = (await import('../EdgeEnv.vue')).default
     const wrapper = mount(EdgeEnv, mountGlobal)
     await flushPromises()
-    const readBtn = wrapper.findAll('button').find((b) => b.text() === '读取节点配置')
-    expect(readBtn).toBeDefined()
-    expect(readBtn!.classes()).toContain('btn-secondary')
-    expect(readBtn!.classes()).not.toContain('btn-primary')
-    const publishBtn = wrapper.findAll('button').find((b) => b.text() === '发布')
+    const headerButtons = wrapper.findAll('.page-header button')
+    expect(headerButtons.find((b) => b.text().includes('读取节点配置'))).toBeUndefined()
+    const publishBtn = headerButtons.find((b) => b.text() === '发布')
     expect(publishBtn).toBeDefined()
     expect(publishBtn!.classes()).toContain('btn-primary')
-    const versionBtn = wrapper.findAll('button').find((b) => b.text() === '版本管理')
+    const versionBtn = headerButtons.find((b) => b.text() === '版本管理')
     expect(versionBtn).toBeDefined()
     // 页头非主操作一律 secondary（#90）：ghost 无边框，用户实测读成「按钮缺边框」
     expect(versionBtn!.classes()).toContain('btn-secondary')
@@ -989,9 +991,10 @@ describe('EdgeEnv.vue 工具栏收纳与空态指引', () => {
     expect(wrapper.find('.mock-editor').exists()).toBe(false)
     const text = wrapper.text()
     expect(text).toContain('在左侧选择集群与节点')
-    expect(text).toContain('读取节点配置')
+    expect(text).toContain('在左侧选中节点后点击「读取配置」载入当前配置')
     expect(text).toContain('在常用配置或 YAML 原文中修改')
-    const VALID = 'deploy:\n  http:\n    edge:\n      listen:\n        - addr: 0.0.0.0:16610\n    admin:\n      listen:\n        - addr: 0.0.0.0:16620\n'
+    const VALID =
+      'deploy:\n  http:\n    edge:\n      listen:\n        - addr: 0.0.0.0:16610\n    admin:\n      listen:\n        - addr: 0.0.0.0:16620\n'
     vm.editorContent = VALID
     await wrapper.vm.$nextTick()
     expect(wrapper.find('.ee-structured').exists()).toBe(true)
@@ -1334,21 +1337,27 @@ unknown_section:
     expect(text).not.toContain('已同步')
     expect(text).not.toContain('配置落后')
     expect(text).not.toContain('本会话读取')
-    // 点击节点卡片切换选中态
-    await cards[1].trigger('click')
+    // 选中节点卡内显示显式读取按钮，仅选中项有
+    expect(wrapper.findAll('.ee-node-read').length).toBe(1)
+    expect(cards[0].find('.ee-node-read').exists()).toBe(true)
+    // 点击节点卡内的选择按钮切换选中态
+    await cards[1].find('.ee-node-select').trigger('click')
     await flushPromises()
     expect((wrapper.vm as any).selectedNodeId).toBe(11)
     expect(wrapper.findAll('.ee-node-card')[1].classes()).toContain('active')
+    expect(wrapper.findAll('.ee-node-read').length).toBe(1)
+    expect(wrapper.findAll('.ee-node-card')[1].find('.ee-node-read').exists()).toBe(true)
     wrapper.unmount()
   })
 
   it('离线节点点击读取：提示且不发起读取 SSE', async () => {
     const { wrapper, vm } = await mountWithNodes()
-    await wrapper.findAll('.ee-node-card')[2].trigger('click')
+    await wrapper.findAll('.ee-node-select')[2].trigger('click')
     await flushPromises()
     expect(vm.selectedNodeId).toBe(12)
-    const readBtn = wrapper.findAll('button').find((b) => b.text() === '读取节点配置')!
-    expect(readBtn).toBeDefined()
+    const readBtn = wrapper.find('.ee-node-card.active .ee-node-read')
+    expect(readBtn.exists()).toBe(true)
+    expect(readBtn.text()).toContain('读取配置')
     await readBtn.trigger('click')
     await flushPromises()
     expect(mockReadStream).not.toHaveBeenCalled()
@@ -1369,7 +1378,7 @@ unknown_section:
     expect(cards[2].text()).not.toContain('本会话读取')
     expect(wrapper.text()).toContain('内容来自 10.0.0.1')
     // 再读取第二个节点，两个节点各自保留时间
-    await cards[1].trigger('click')
+    await cards[1].find('.ee-node-select').trigger('click')
     await flushPromises()
     void vm.startReadTemplate()
     await flushPromises()
@@ -1408,9 +1417,12 @@ unknown_section:
     await wrapper.find('[data-add-listen="httpEdge"]').trigger('click')
     expect(vm.editorContent).toContain('- addr: 0.0.0.0:8080')
     expect(wrapper.findAll('.ee-listen-row').length).toBe(6)
-    const removeNew = wrapper.findAll('button.ee-remove-listen').find(
-      (b) => (b.element as HTMLElement).dataset.target === 'httpEdge' && (b.element as HTMLElement).dataset.index === '2',
-    )!
+    const removeNew = wrapper
+      .findAll('button.ee-remove-listen')
+      .find(
+        (b) =>
+          (b.element as HTMLElement).dataset.target === 'httpEdge' && (b.element as HTMLElement).dataset.index === '2',
+      )!
     expect(removeNew).toBeDefined()
     await removeNew.trigger('click')
     expect(vm.editorContent).not.toContain('0.0.0.0:8080')
@@ -1699,9 +1711,14 @@ ex_stream_plugins:
     await firstAgain.setValue('custom_num')
     await firstAgain.trigger('change')
     expect(vm.editorContent).toContain('  plugin_demo-test1: false  # 骨架插件')
-    expect((wrapper.find('.ee-plugin-name-input[data-plugin-old-name="plugin_demo-test1"]').element as HTMLInputElement).value).toBe('plugin_demo-test1')
+    expect(
+      (wrapper.find('.ee-plugin-name-input[data-plugin-old-name="plugin_demo-test1"]').element as HTMLInputElement)
+        .value,
+    ).toBe('plugin_demo-test1')
     // 删除数字优先级项
-    await wrapper.find('.ee-remove-plugin[data-plugin-group="ex_plugins"][data-plugin-name="custom_num"]').trigger('click')
+    await wrapper
+      .find('.ee-remove-plugin[data-plugin-group="ex_plugins"][data-plugin-name="custom_num"]')
+      .trigger('click')
     expect(vm.editorContent).not.toContain('custom_num')
     expect(vm.editorContent).toContain('  custom_obj:\n    enable: true\n    priority: 2000')
     // 新增：输入插件名并按 Enter
@@ -1715,7 +1732,9 @@ ex_stream_plugins:
     expect(vm.editorContent).toContain('  gmssl: true')
     expect(wrapper.find('.ee-plugin-pending-input').exists()).toBe(false)
     // 新增：缺失 ex_stream_plugins? 已有；改用删除最后一项后分组消失再加回
-    await wrapper.find('.ee-remove-plugin[data-plugin-group="ex_stream_plugins"][data-plugin-name="log_process"]').trigger('click')
+    await wrapper
+      .find('.ee-remove-plugin[data-plugin-group="ex_stream_plugins"][data-plugin-name="log_process"]')
+      .trigger('click')
     expect(vm.editorContent).not.toContain('ex_stream_plugins:')
     await wrapper.find('.ee-add-plugin[data-plugin-group="ex_stream_plugins"]').trigger('click')
     await wrapper.vm.$nextTick()
@@ -1740,7 +1759,8 @@ ex_stream_plugins:
   })
 
   it('未配置 log_rotate / trusted / custom include 时提供启用与添加入口', async () => {
-    const base = 'deploy:\n  http:\n    edge:\n      listen:\n        - addr: 0.0.0.0:16610\n    admin:\n      listen:\n        - addr: 0.0.0.0:16620\n'
+    const base =
+      'deploy:\n  http:\n    edge:\n      listen:\n        - addr: 0.0.0.0:16610\n    admin:\n      listen:\n        - addr: 0.0.0.0:16620\n'
     const { wrapper, vm } = await mountWith(base)
     const enableBtn = wrapper.find('.ee-enable-logrotate')
     expect(enableBtn.exists()).toBe(true)
@@ -1866,10 +1886,13 @@ unknown_section:
     )
     expect(wrapper.find('.ee-expert').exists()).toBe(true)
     expect(wrapper.findAll('.expert-group').length).toBe(10)
+    expect(wrapper.findAll('.expert-fields-card').length).toBe(10)
     expect(wrapper.find('select[data-field-path="deploy.http.edge.http2"]').exists()).toBe(true)
     expect(wrapper.find('input[data-field-path="deploy.dns.resolver_timeout"]').exists()).toBe(true)
     // 未配置字段显示默认占位，不写入 YAML
-    expect((wrapper.find('input[data-field-path="deploy.worker_rlimit_nofile"]').element as HTMLInputElement).value).toBe('')
+    expect(
+      (wrapper.find('input[data-field-path="deploy.worker_rlimit_nofile"]').element as HTMLInputElement).value,
+    ).toBe('')
     expect(wrapper.find('input[data-field-path="deploy.worker_rlimit_nofile"]').attributes('placeholder')).toContain(
       '默认：65535',
     )
@@ -1950,9 +1973,7 @@ unknown_section:
     await wrapper.vm.$nextTick()
     expect(vm.editorContent).toContain('  stream:')
     expect(vm.editorContent).not.toContain('NOstream')
-    expect(wrapper.find('.expert-field[data-path="deploy.stream.edge.listen"] .ee-field-blocked').exists()).toBe(
-      false,
-    )
+    expect(wrapper.find('.expert-field[data-path="deploy.stream.edge.listen"] .ee-field-blocked').exists()).toBe(false)
     // 子模块 static 禁用
     const staticSwitch = wrapper.find('.expert-module-switch[data-module="httpStatic"]')
     expect((staticSwitch.element as HTMLInputElement).checked).toBe(false)
@@ -1967,7 +1988,9 @@ unknown_section:
     expect(wrapper.find('.expert-field[data-path="deploy.http.edge.http2"] .ee-field-blocked').text()).toContain(
       'NOhttp',
     )
-    expect((wrapper.find('.expert-module-switch[data-module="httpEdge"]').element as HTMLInputElement).disabled).toBe(true)
+    expect((wrapper.find('.expert-module-switch[data-module="httpEdge"]').element as HTMLInputElement).disabled).toBe(
+      true,
+    )
     const httpSwitch2 = wrapper.find('.expert-module-switch[data-module="http"]')
     await httpSwitch2.setValue(true)
     await wrapper.vm.$nextTick()
@@ -2000,9 +2023,7 @@ unknown_section:
     await wrapper.vm.$nextTick()
     expect(vm.editorContent).toContain('admin_decrypt_salt: new-secret')
     // 显示/隐藏切换
-    const revealBtn = wrapper.find(
-      '.expert-field[data-path="edge.admin_decrypt_salt"] .ee-reveal-btn',
-    )
+    const revealBtn = wrapper.find('.expert-field[data-path="edge.admin_decrypt_salt"] .ee-reveal-btn')
     expect(revealBtn.attributes('aria-label')).toBe('显示值')
     await revealBtn.trigger('click')
     await wrapper.vm.$nextTick()
@@ -2101,9 +2122,13 @@ unknown_section:
     const gmssl2Input = wrapper.find('.expert-plugin-name-input[data-plugin-old-name="gmssl2"]')
     await gmssl2Input.setValue('plugin_demo')
     await gmssl2Input.trigger('change')
-    expect((wrapper.find('.expert-plugin-name-input[data-plugin-old-name="gmssl2"]').element as HTMLInputElement).value).toBe('gmssl2')
+    expect(
+      (wrapper.find('.expert-plugin-name-input[data-plugin-old-name="gmssl2"]').element as HTMLInputElement).value,
+    ).toBe('gmssl2')
     // 删除数字优先级插件
-    await wrapper.find('.expert-plugin-remove[data-plugin-group="ex_plugins"][data-plugin-name="plugin_demo"]').trigger('click')
+    await wrapper
+      .find('.expert-plugin-remove[data-plugin-group="ex_plugins"][data-plugin-name="plugin_demo"]')
+      .trigger('click')
     expect(vm.editorContent).not.toContain('plugin_demo: 1234')
     expect(vm.editorContent).toContain('  gmssl2: true  # 国密')
     // 新增四层插件
