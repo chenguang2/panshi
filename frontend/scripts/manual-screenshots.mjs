@@ -50,7 +50,7 @@ const SHOTS = [
 
   { name: '00-02-dashboard-empty', path: '/' },
   { name: '00-03-db-management', path: '/database-management' },
-  // ── 第 24 章 指标总览（metrics-dashboard-ux-optimization 四分区版式，等数据上屏再截） ──
+  // ── 第 21 章 指标总览（metrics-dashboard-ux-optimization 四分区版式，等数据上屏再截） ──
   { name: '16-01-dashboard', path: '/metrics/dashboard', steps: [{ waitMs: 9000 }] },
   // 指标查询页（metrics-query-ux-optimization：默认指标+分组下拉+筛选+刷新编排，等数据上屏再截）
   { name: '16-02-query', path: '/metrics', steps: [{ waitMs: 6000 }] },
@@ -70,14 +70,14 @@ const SHOTS = [
       { waitMs: 7000 },
     ],
   },
-  // ── 第 10 章 证书管理（ssl-cert-management：证书管理分组两页） ──
+  // ── 第 14~15 章 证书管理（ssl-cert-management：证书管理分组两页） ──
   { name: '09-01-ssl-ca-tab-empty', path: '/ssl/ca' },
   { name: '09-10-server-page-warn', path: '/ssl/server' },
-  // ── 第 18 章 数据库管理（含顶部迁移/备份摘要入口卡） ──
+  // ── 第 31 章 数据库管理（含顶部迁移/备份摘要入口卡） ──
   { name: '18-new-01', path: '/database-management' },
-  // ── 第 19 章 数据迁移（独立页） ──
+  // ── 第 32 章 数据迁移（独立页） ──
   { name: '19-migration-01', path: '/db-migration' },
-  // ── 第 20 章 备份与容灾（独立页，三个 Tab + 抽屉 + 恢复向导） ──
+  // ── 第 33 章 备份与容灾（独立页，三个 Tab + 抽屉 + 恢复向导） ──
   { name: '20-backup-01', path: '/backup-management' },
   {
     name: '20-backup-02',
@@ -101,9 +101,9 @@ const SHOTS = [
     viewportShot: true,
     actions: [{ click: 'button:has-text("恢复数据")' }],
   },
-  // ── 第 3A 章 待发布聚合（pending-changes） ──
-  { name: '03A-01-pending-changes', path: '/pending-changes', actions: [{ waitMs: 2500 }] },
-  // ── 第 15 / 15A 章 edge.env 工作台与高级配置（三栏 workbench：选中节点卡片内【读取配置】） ──
+  // ── 第 4 章 待发布聚合（pending-changes） ──
+  { name: '04-01-pending-changes', path: '/pending-changes', actions: [{ waitMs: 2500 }] },
+  // ── 第 16 / 17 章 edge.env 工作台与高级配置（三栏 workbench：选中节点卡片内【读取配置】） ──
   { name: '03-01-edgeenv-initial', path: '/edge-env' },
   {
     name: '03-02-edgeenv-selected',
@@ -182,7 +182,7 @@ const SHOTS = [
     viewportShot: true,
   },
   {
-    name: '15A-01-edge-env-advanced',
+    name: '17-01-edge-env-advanced',
     path: '/edge-env/advanced?cluster_id=4',
     actions: [
       { click: '.ee-node-card:has-text("192.168.0.14") .ee-node-select' },
@@ -192,7 +192,7 @@ const SHOTS = [
     ],
   },
   {
-    name: '15A-02-expert-search',
+    name: '17-02-expert-search',
     path: '/edge-env/advanced?cluster_id=4',
     actions: [
       { click: '.ee-node-card:has-text("192.168.0.14") .ee-node-select' },
@@ -204,7 +204,7 @@ const SHOTS = [
     ],
   },
 
-// ── 第 30 章 节点任务（2026-11 信息架构改版：6 列表格/详情独立页/表单必填） ──
+// ── 第 29 章 节点任务（2026-11 信息架构改版：6 列表格/详情独立页/表单必填） ──
   { name: '30-01-task-list', path: '/node-tasks' },
   {
     name: '30-02-create-empty',
@@ -268,7 +268,7 @@ const SHOTS = [
     viewportShot: true,
     actions: [{ click: '[data-test="task-files-entry"]' }, { waitMs: 500 }],
   },
-  // ── 第 32 章 中继区域管理（relay-region-ux-optimization：体检/健康列/操作收纳；含空名单危险确认） ──
+  // ── 第 30 章 中继区域管理（relay-region-ux-optimization：体检/健康列/操作收纳；含空名单危险确认） ──
   { name: '32-01-relay-list', path: '/relay-gateways' },
   {
     name: '32-02-relay-more-menu',

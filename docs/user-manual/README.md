@@ -22,15 +22,14 @@
 | 管理平台地址 | <http://localhost:12345/> |
 | 管理员账号 | admin / panshi123 |
 | 数据库 | 本地 SQLite 空库（第 1 章准备） |
-| 网关节点 ×3 | 192.168.0.13 / 14 / 15（机器上已预装 OpenResty 与 Edge 软件；空库中平台无记录，需按第 5 章重新录入） |
+| 网关节点 ×3 | 192.168.0.13 / 14 / 15（机器上已预装 OpenResty 与 Edge 软件；空库中平台无记录，需按第 6 章重新录入） |
 | OpenResty 路径 | /work/jboss/uapm/openresty |
 | Edge 路径 | /work/jboss/uapm/uap-edge |
 
 ## 目录（与左侧菜单一一对应）
 
 > 篇 = 侧边栏分组，章序 = 菜单项顺序；🔒 = 受功能开关控制（见第 1 章 1.3）。  
-> 第一次从零搭建请先看第 1 章末尾的「快速上手路线图」（主线顺序 ≠ 目录顺序）。  
-> 新增页面的章节号用 `3A` / `15A` 表示（置于对应菜单项之后），以免改动既有章节号与正文交叉引用。
+> 第一次从零搭建请先看第 1 章末尾的「快速上手路线图」（主线顺序 ≠ 目录顺序）。
 
 ### 开始之前
 
@@ -44,63 +43,63 @@
 | --- | --- | --- |
 | 2 | 概览 | [02-overview.md](02-overview.md) |
 | 3 | 统一管理 | [03-central-management.md](03-central-management.md) |
-| 3A | 待发布聚合 🔒 | [03a-pending-changes.md](03a-pending-changes.md) |
-| 4 | 集群管理 | [04-cluster.md](04-cluster.md) |
-| 5 | 节点管理 | [05-nodes.md](05-nodes.md) |
-| 6 | 上游管理 | [06-upstreams.md](06-upstreams.md) |
-| 7 | 路由管理 | [07-routes.md](07-routes.md) |
-| 8 | 插件组 | [08-plugin-configs.md](08-plugin-configs.md) |
-| 9 | 插件元数据 | [09-plugin-metadata.md](09-plugin-metadata.md) |
-| 10 | 全局规则 | [10-global-rules.md](10-global-rules.md) |
-| 11 | 静态资源 | [11-static-resources.md](11-static-resources.md) |
-| 12 | 插件开关 🔒 | [12-plugin-switches.md](12-plugin-switches.md) |
+| 4 | 待发布聚合 🔒 | [04-pending-changes.md](04-pending-changes.md) |
+| 5 | 集群管理 | [05-cluster.md](05-cluster.md) |
+| 6 | 节点管理 | [06-nodes.md](06-nodes.md) |
+| 7 | 上游管理 | [07-upstreams.md](07-upstreams.md) |
+| 8 | 路由管理 | [08-routes.md](08-routes.md) |
+| 9 | 插件组 | [09-plugin-configs.md](09-plugin-configs.md) |
+| 10 | 插件元数据 | [10-plugin-metadata.md](10-plugin-metadata.md) |
+| 11 | 全局规则 | [11-global-rules.md](11-global-rules.md) |
+| 12 | 静态资源 | [12-static-resources.md](12-static-resources.md) |
+| 13 | 插件开关 🔒 | [13-plugin-switches.md](13-plugin-switches.md) |
 
 ### 第二篇 · 证书管理
 
 | 章 | 标题（菜单项） | 文件 |
 | --- | --- | --- |
-| 13 | CA 根证书 🔒 | [13-ssl-ca.md](13-ssl-ca.md) |
-| 14 | 服务器证书与发布 🔒 | [14-ssl-server.md](14-ssl-server.md) |
+| 14 | CA 根证书 🔒 | [14-ssl-ca.md](14-ssl-ca.md) |
+| 15 | 服务器证书与发布 🔒 | [15-ssl-server.md](15-ssl-server.md) |
 
 ### 第三篇 · 边缘网络
 
 | 章 | 标题（菜单项） | 文件 |
 | --- | --- | --- |
-| 15 | edge.env 配置 🔒 | [15-edge-env.md](15-edge-env.md) |
-| 15A | edge.env 高级配置 🔒 | [15a-edge-env-advanced.md](15a-edge-env-advanced.md) |
-| 16 | 四层代理 🔒 | [16-stream-proxy.md](16-stream-proxy.md) |
-| 17 | DNS代理[UDP] 🔒 | [17-dns-proxy.md](17-dns-proxy.md) |
-| 18 | DNS代理[HTTP] 🔒 | [18-dns-http.md](18-dns-http.md) |
+| 16 | edge.env 配置 🔒 | [16-edge-env.md](16-edge-env.md) |
+| 17 | edge.env 高级配置 🔒 | [17-edge-env-advanced.md](17-edge-env-advanced.md) |
+| 18 | 四层代理 🔒 | [18-stream-proxy.md](18-stream-proxy.md) |
+| 19 | DNS代理[UDP] 🔒 | [19-dns-proxy.md](19-dns-proxy.md) |
+| 20 | DNS代理[HTTP] 🔒 | [20-dns-http.md](20-dns-http.md) |
 
 ### 第四篇 · 监控
 
 | 章 | 标题（菜单项） | 文件 |
 | --- | --- | --- |
-| 19 | 指标总览 🔒 | [19-metrics-dashboard.md](19-metrics-dashboard.md) |
-| 20 | 指标查询 🔒 | [20-metrics-query.md](20-metrics-query.md) |
-| 21 | ClickHouse 配置 🔒 | [21-clickhouse-config.md](21-clickhouse-config.md) |
+| 21 | 指标总览 🔒 | [21-metrics-dashboard.md](21-metrics-dashboard.md) |
+| 22 | 指标查询 🔒 | [22-metrics-query.md](22-metrics-query.md) |
+| 23 | ClickHouse 配置 🔒 | [23-clickhouse-config.md](23-clickhouse-config.md) |
 
 ### 第五篇 · 运维管理
 
 | 章 | 标题（菜单项） | 文件 |
 | --- | --- | --- |
-| 22 | Edge直连 🔒 | [22-edge-client.md](22-edge-client.md) |
-| 23 | 数据导入 🔒 | [23-data-import.md](23-data-import.md) |
-| 24 | 工具箱 🔒 | [24-tools.md](24-tools.md) |
-| 25 | 自启动管理 🔒 | [25-autostart.md](25-autostart.md) |
-| 26 | Ansible 主机清单 🔒 | [26-ansible-inventory.md](26-ansible-inventory.md) |
-| 27 | 节点任务 🔒 | [27-node-tasks.md](27-node-tasks.md) |
-| 28 | 中继区域管理 🔒 | [28-relay-gateways.md](28-relay-gateways.md) |
+| 24 | Edge直连 🔒 | [24-edge-client.md](24-edge-client.md) |
+| 25 | 数据导入 🔒 | [25-data-import.md](25-data-import.md) |
+| 26 | 工具箱 🔒 | [26-tools.md](26-tools.md) |
+| 27 | 自启动管理 🔒 | [27-autostart.md](27-autostart.md) |
+| 28 | Ansible 主机清单 🔒 | [28-ansible-inventory.md](28-ansible-inventory.md) |
+| 29 | 节点任务 🔒 | [29-node-tasks.md](29-node-tasks.md) |
+| 30 | 中继区域管理 🔒 | [30-relay-gateways.md](30-relay-gateways.md) |
 
 ### 第六篇 · 系统管理
 
 | 章 | 标题（菜单项） | 文件 |
 | --- | --- | --- |
-| 29 | 数据库管理 🔒 | [29-database-management.md](29-database-management.md) |
-| 30 | 数据迁移 🔒 | [30-db-migration.md](30-db-migration.md) |
-| 31 | 备份与容灾 🔒 | [31-backup-management.md](31-backup-management.md) |
-| 32 | 审计日志 🔒 | [32-audit-log.md](32-audit-log.md) |
-| 33 | 用户管理 | [33-users.md](33-users.md) |
+| 31 | 数据库管理 🔒 | [31-database-management.md](31-database-management.md) |
+| 32 | 数据迁移 🔒 | [32-db-migration.md](32-db-migration.md) |
+| 33 | 备份与容灾 🔒 | [33-backup-management.md](33-backup-management.md) |
+| 34 | 审计日志 🔒 | [34-audit-log.md](34-audit-log.md) |
+| 35 | 用户管理 | [35-users.md](35-users.md) |
 
 ### 附录（客户端环境配置与专题）
 
