@@ -21,8 +21,6 @@ cd /tmp/upstream8112 && nohup python3 -m http.server 8112 --bind 0.0.0.0 &
 
 1. 点击右上角【新建四层代理】，弹出两步向导。
 
-   ![四层代理列表](images/10-01-stream-empty.png)
-
 ### 18.1 第一步：端口选择
 
 | 配置项 | 本例填写 | 说明 |
@@ -33,11 +31,7 @@ cd /tmp/upstream8112 && nohup python3 -m http.server 8112 --bind 0.0.0.0 &
 
 1. 点击【检测可用端口】，系统连接参考节点并解析其 stream 配置，列出可用的监听端口。
 
-   ![检测可用端口](images/10-02-get-port.png)
-
 2. 若节点不可达或需要指定其他端口，勾选【手动输入端口】，输入 `8880`。
-
-   ![手动输入端口](images/10-03b-wizard-manual-port.png)
 
 3. 点击【下一步】。
 
@@ -60,22 +54,14 @@ cd /tmp/upstream8112 && nohup python3 -m http.server 8112 --bind 0.0.0.0 &
 
       > 💡 点击【+ 添加目标】追加第二行。权重相同时轮询均分流量。「生成日志（四层代理请求日志）」默认不勾选，需要排查请求时再开启（日志写入节点 `logs/process.stream.log`）；"高级配置"（WAN 过滤等）本例保持默认。
 
-   ![第二步填写完成](images/10-04-wizard-step2-filled.png)
-
 2. 点击【创建】。列表出现"本地服务转发"卡片，状态为"未发布"，卡片上显示协议 TCP、端口 8880 和目标标签。
-
-   ![创建成功](images/10-05-stream-created.png)
 
 ## 18.4 发布
 
 1. 在卡片上点击【发布】，弹出节点选择窗口。
 2. 点击【全选】选中全部 3 个节点。
 
-   ![选择发布节点](images/10-06-stream-publish-nodes.png)
-
 3. 点击【确认发布】，等待发布结果。
-
-   ![发布结果](images/10-07-stream-publish-result.png)
 
    > ⚠️ 如果出现「部分成功」，说明某台节点管理端口可能不通，需要修复该节点后重新发布。其余节点不受影响。
 
