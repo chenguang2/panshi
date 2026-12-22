@@ -246,6 +246,8 @@ BUILTIN_PLUGINS = [
                         "${status}",
                         "${upstream_addr}",
                         "${route_id}",
+                        "${plugin_riskinfos}",
+                        "${plugin_riskid#fixdefault,,0}",
                     ]},
                     "logs/process.dns.log": {"formats": [
                         "${req_start_time#time_format,%Y%m%d%H%M%S}",
@@ -262,6 +264,8 @@ BUILTIN_PLUGINS = [
                         "${upstream_status}",
                         "${status}",
                         "${route_id}",
+                        "${plugin_riskinfos}",
+                        "${plugin_riskid#fixdefault,,0}",
                     ]},
                     "logs/process.stream.log": {"formats": [
                         "${req_start_time#time_format,%Y%m%d%H%M%S}",
@@ -275,6 +279,8 @@ BUILTIN_PLUGINS = [
                         "${upstream_status}",
                         "${status}",
                         "${route_id}",
+                        "${plugin_riskinfos}",
+                        "${plugin_riskid#fixdefault,,0}",
                     ]},
                 }],
                 "hints": "键为日志文件名，值为包含 formats（格式串或数组）和 formats_sep（分隔符）的对象。"
