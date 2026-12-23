@@ -1511,6 +1511,100 @@ unknown_section:
     expect(wrapper.find('.ee-section[data-section="stream"]').classes()).toContain('ee-section-flash')
     wrapper.unmount()
   })
+
+  // ── 大类卡与节折叠（edge-env-section-collapse：方案1 折叠按钮 + 大类卡定稿）──
+  it('大类卡解剖：节内容全部包在卡体内、节头带折叠箭头，进页默认全展开', async () => {
+    const { wrapper, vm } = await mountWithNodes()
+    vm.editorContent = SAMPLE
+    vm.savedContent = SAMPLE
+    await wrapper.vm.$nextTick()
+    const sec = wrapper.find('.ee-section[data-section="http"]')
+    expect(sec.find('.ee-section-body').exists()).toBe(true)
+    // 卡体包住全部小节（管理面监听、上传上限、include 都在卡内，不再漂浮在节外）
+    expect(
+      sec
+        .findAll('.ee-section-body .ee-subhead')
+        .map((s) => s.text())
+        .join(' '),
+    ).toContain('管理面监听')
+    expect(sec.find('.ee-section-body .ee-limit-row').exists()).toBe(true)
+    expect(sec.find('.ee-section-body [data-add-listen="httpAdmin"]').exists()).toBe(true)
+    // 折叠箭头在卡片头标题上；默认未折叠
+    expect(sec.find('.ee-section-head .ee-chev').exists()).toBe(true)
+    expect(sec.classes()).not.toContain('collapsed')
+    expect(wrapper.findAll('.ee-section.collapsed').length).toBe(0)
+    wrapper.unmount()
+  })
+
+  it('节头点击折叠/再展开；折叠是纯呈现层——不写 editorContent、不产生未发布修改', async () => {
+    const { wrapper, vm } = await mountWithNodes()
+    vm.editorContent = SAMPLE
+    vm.savedContent = SAMPLE
+    await wrapper.vm.$nextTick()
+    const sec = wrapper.find('.ee-section[data-section="http"]')
+    await sec.find('.ee-section-head').trigger('click')
+    expect(sec.classes()).toContain('collapsed')
+    await sec.find('.ee-section-head').trigger('click')
+    expect(sec.classes()).not.toContain('collapsed')
+    expect(vm.editorContent).toBe(SAMPLE)
+    expect(wrapper.find('[data-test="edge-change-summary"]').text()).toContain('+0')
+    wrapper.unmount()
+  })
+
+  it('全部收起/展开：单颗上下文按钮，文案随状态切换，五个大类同步', async () => {
+    const { wrapper, vm } = await mountWithNodes()
+    vm.editorContent = SAMPLE
+    vm.savedContent = SAMPLE
+    await wrapper.vm.$nextTick()
+    const btn = wrapper.find('[data-test="edge-collapse-all"]')
+    expect(btn.exists()).toBe(true)
+    expect(btn.text()).toBe('全部收起')
+    await btn.trigger('click')
+    expect(wrapper.findAll('.ee-section.collapsed').length).toBe(5)
+    expect(wrapper.find('[data-test="edge-collapse-all"]').text()).toBe('全部展开')
+    await wrapper.find('[data-test="edge-collapse-all"]').trigger('click')
+    expect(wrapper.findAll('.ee-section.collapsed').length).toBe(0)
+    expect(wrapper.find('[data-test="edge-collapse-all"]').text()).toBe('全部收起')
+    wrapper.unmount()
+  })
+
+  it('右侧摘要定位联动：已折叠的目标节自动展开并闪烁高亮', async () => {
+    const { wrapper, vm } = await mountWithNodes()
+    vm.editorContent = SAMPLE
+    vm.savedContent = SAMPLE
+    await wrapper.vm.$nextTick()
+    const sec = wrapper.find('.ee-section[data-section="stream"]')
+    await sec.find('.ee-section-head').trigger('click')
+    expect(sec.classes()).toContain('collapsed')
+    await wrapper.find('.ee-sum-item[data-section="stream"]').trigger('click')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('.ee-section[data-section="stream"]').classes()).not.toContain('collapsed')
+    expect(wrapper.find('.ee-section[data-section="stream"]').classes()).toContain('ee-section-flash')
+    wrapper.unmount()
+  })
+
+  it('未加载内容 / YAML 页签 / 专家模式不显示「全部收起」按钮', async () => {
+    const { wrapper, vm } = await mountWithNodes()
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[data-test="edge-collapse-all"]').exists()).toBe(false)
+    vm.editorContent = SAMPLE
+    vm.savedContent = SAMPLE
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[data-test="edge-collapse-all"]').exists()).toBe(true)
+    vm.activeTab = 'yaml'
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[data-test="edge-collapse-all"]').exists()).toBe(false)
+    wrapper.unmount()
+    // 专家模式（expert 页复用同组件）：折叠按钮不出现，由专家页自带工具条承担
+    const EdgeEnv = (await import('../EdgeEnv.vue')).default
+    const expertWrapper = mount(EdgeEnv, { ...mountGlobal, props: { expert: true } })
+    await flushPromises()
+    const evm = expertWrapper.vm as any
+    evm.editorContent = SAMPLE
+    await expertWrapper.vm.$nextTick()
+    expect(expertWrapper.find('[data-test="edge-collapse-all"]').exists()).toBe(false)
+    expertWrapper.unmount()
+  })
 })
 
 describe('EdgeEnv.vue 日志轮转与受信地址设置', () => {

@@ -94,6 +94,15 @@
           <span class="ee-tabs-meta">
             来源 <b>{{ contentSource?.label || '—' }}</b> · 读取于 {{ statusReadAtText || '—' }}
           </span>
+          <button
+            v-if="!isExpert && structure && activeTab === 'form'"
+            type="button"
+            class="btn btn-secondary btn-sm ee-sections-toggle"
+            data-test="edge-collapse-all"
+            @click="onToggleAllSections"
+          >
+            {{ anySectionExpanded ? '全部收起' : '全部展开' }}
+          </button>
         </div>
 
         <div v-if="limitWarning" class="ee-warn-bar" data-test="edge-limit-hint">
@@ -145,11 +154,19 @@
                   <section
                     class="ee-section"
                     data-section="http"
-                    :class="{ 'ee-section-flash': highlightSection === 'http' }"
+                    :class="{ 'ee-section-flash': highlightSection === 'http', collapsed: isSectionCollapsed('http') }"
                   >
-                    <div class="ee-section-head">
+                    <div
+                      class="ee-section-head"
+                      role="button"
+                      tabindex="0"
+                      :aria-expanded="!isSectionCollapsed('http')"
+                      @click="toggleSection('http')"
+                      @keydown.enter.prevent="toggleSection('http')"
+                      @keydown.space.prevent="toggleSection('http')"
+                    >
                       <div>
-                        <h3>HTTP 层 <code>deploy.http</code></h3>
+                        <h3><span class="ee-chev" aria-hidden="true">▾</span>HTTP 层 <code>deploy.http</code></h3>
                         <p>对外服务（edge）与管理面 API（admin）的监听端口</p>
                       </div>
                       <span class="ee-section-meta"
@@ -157,338 +174,368 @@
                         {{ summaryCounts.customInclude }}</span
                       >
                     </div>
-                    <div class="ee-subhead">对外监听 <code>edge.listen</code></div>
-                    <div class="ee-listen-list">
-                      <div v-for="(item, i) in structure.httpEdge" :key="'http-edge-' + i" class="ee-listen-row">
-                        <span class="ee-row-no">{{ i + 1 }}</span>
-                        <input
-                          class="ee-input ee-addr-input"
-                          data-target="httpEdge"
-                          :data-index="i"
-                          :value="item.addr"
-                          placeholder="0.0.0.0:16610"
-                          aria-label="HTTP 对外监听地址"
-                          @change="onListenAddrChange"
-                        />
-                        <span class="ee-proto-badge" :class="{ https: item.ssl }">{{
-                          item.ssl ? 'HTTPS' : 'HTTP'
-                        }}</span>
-                        <span class="ee-row-spacer"></span>
-                        <label class="ee-toggle" :class="{ on: item.ssl }">
-                          <span>SSL</span>
+                    <div class="ee-section-body">
+                      <div class="ee-subhead">对外监听 <code>edge.listen</code></div>
+                      <div class="ee-listen-list">
+                        <div v-for="(item, i) in structure.httpEdge" :key="'http-edge-' + i" class="ee-listen-row">
+                          <span class="ee-row-no">{{ i + 1 }}</span>
                           <input
-                            type="checkbox"
-                            class="ee-switch ee-flag-input"
+                            class="ee-input ee-addr-input"
                             data-target="httpEdge"
-                            data-flag="ssl"
                             :data-index="i"
-                            :checked="item.ssl"
-                            aria-label="SSL"
-                            @change="onListenFlagChange"
+                            :value="item.addr"
+                            placeholder="0.0.0.0:16610"
+                            aria-label="HTTP 对外监听地址"
+                            @change="onListenAddrChange"
                           />
-                        </label>
-                        <button
-                          type="button"
-                          class="ee-icon-btn danger ee-remove-listen"
-                          data-target="httpEdge"
-                          :data-index="i"
-                          :disabled="structure.httpEdge.length <= 1"
-                          title="移除"
-                          aria-label="移除监听"
-                          @click="onRemoveListen('httpEdge', i)"
-                        >
-                          <StrokeIcon name="trash" :size="12" />
-                        </button>
+                          <span class="ee-proto-badge" :class="{ https: item.ssl }">{{
+                            item.ssl ? 'HTTPS' : 'HTTP'
+                          }}</span>
+                          <span class="ee-row-spacer"></span>
+                          <label class="ee-toggle" :class="{ on: item.ssl }">
+                            <span>SSL</span>
+                            <input
+                              type="checkbox"
+                              class="ee-switch ee-flag-input"
+                              data-target="httpEdge"
+                              data-flag="ssl"
+                              :data-index="i"
+                              :checked="item.ssl"
+                              aria-label="SSL"
+                              @change="onListenFlagChange"
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            class="ee-icon-btn danger ee-remove-listen"
+                            data-target="httpEdge"
+                            :data-index="i"
+                            :disabled="structure.httpEdge.length <= 1"
+                            title="移除"
+                            aria-label="移除监听"
+                            @click="onRemoveListen('httpEdge', i)"
+                          >
+                            <StrokeIcon name="trash" :size="12" />
+                          </button>
+                        </div>
+                        <div v-if="!structure.httpEdge.length" class="ee-field-hint ee-listen-empty">未配置监听</div>
                       </div>
-                      <div v-if="!structure.httpEdge.length" class="ee-field-hint ee-listen-empty">未配置监听</div>
-                    </div>
-                    <button
-                      type="button"
-                      class="ee-add-btn"
-                      data-add-listen="httpEdge"
-                      @click="onAddListen('httpEdge')"
-                    >
-                      ＋ 添加对外监听
-                    </button>
-
-                    <div class="ee-subhead ee-subhead-spaced">管理面监听 <code>admin.listen</code></div>
-                    <div class="ee-listen-list">
-                      <div v-for="(item, i) in structure.httpAdmin" :key="'http-admin-' + i" class="ee-listen-row">
-                        <span class="ee-row-no">{{ i + 1 }}</span>
-                        <input
-                          class="ee-input ee-addr-input"
-                          data-target="httpAdmin"
-                          :data-index="i"
-                          :value="item.addr"
-                          placeholder="0.0.0.0:16620"
-                          aria-label="管理面监听地址"
-                          @change="onListenAddrChange"
-                        />
-                        <span class="ee-proto-badge">HTTP</span>
-                        <span class="ee-row-spacer"></span>
-                        <button
-                          type="button"
-                          class="ee-icon-btn danger ee-remove-listen"
-                          data-target="httpAdmin"
-                          :data-index="i"
-                          :disabled="structure.httpAdmin.length <= 1"
-                          title="移除"
-                          aria-label="移除监听"
-                          @click="onRemoveListen('httpAdmin', i)"
-                        >
-                          <StrokeIcon name="trash" :size="12" />
-                        </button>
-                      </div>
-                      <div v-if="!structure.httpAdmin.length" class="ee-field-hint ee-listen-empty">未配置监听</div>
-                    </div>
-                    <button
-                      type="button"
-                      class="ee-add-btn"
-                      data-add-listen="httpAdmin"
-                      @click="onAddListen('httpAdmin')"
-                    >
-                      ＋ 添加管理面监听
-                    </button>
-
-                    <div class="ee-limit-row">
-                      <div>
-                        <label for="ee-admin-limit">管理面上传上限 <code>client_max_body_size</code></label>
-                        <div class="hint">Edge 上传 zip 走管理面，仅 <code>deploy.http.admin</code> 下的值生效</div>
-                      </div>
-                      <div class="ee-limit-control">
-                        <input
-                          id="ee-admin-limit"
-                          class="ee-input ee-limit-input"
-                          :value="structure.adminLimit ?? ''"
-                          placeholder="未配置"
-                          aria-label="管理面上传上限"
-                          @change="onLimitChange"
-                        />
-                        <span v-if="limitHint" class="ee-pill" :class="limitHint.sufficient ? 'ok' : 'warn'">
-                          {{ limitHint.sufficient ? '已满足平台' : `低于平台 ${platformLimitMb}MB` }}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div class="ee-subhead ee-subhead-spaced">
-                      自定义 include <code>deploy.http.custom.include</code>
-                    </div>
-                    <div v-if="structure.httpCustomInclude.length" class="ee-listen-list">
-                      <div
-                        v-for="(file, i) in structure.httpCustomInclude"
-                        :key="'http-custom-' + i"
-                        class="ee-listen-row"
+                      <button
+                        type="button"
+                        class="ee-add-btn"
+                        data-add-listen="httpEdge"
+                        @click="onAddListen('httpEdge')"
                       >
-                        <span class="ee-row-no">{{ i + 1 }}</span>
-                        <input
-                          class="ee-input ee-custom-include-input"
-                          data-target="httpCustomInclude"
-                          :data-index="i"
-                          :value="file"
-                          placeholder="site/nginx_server.conf"
-                          aria-label="自定义 include 文件"
-                          @change="onCustomIncludeChange"
-                        />
-                        <span class="ee-proto-badge">CONF</span>
-                        <span class="ee-row-spacer"></span>
-                        <button
-                          type="button"
-                          class="ee-icon-btn danger ee-remove-custom-include"
-                          :data-index="i"
-                          title="移除"
-                          aria-label="移除自定义 include"
-                          @click="onRemoveCustomInclude(i)"
-                        >
-                          <StrokeIcon name="trash" :size="12" />
-                        </button>
+                        ＋ 添加对外监听
+                      </button>
+
+                      <div class="ee-subhead ee-subhead-spaced">管理面监听 <code>admin.listen</code></div>
+                      <div class="ee-listen-list">
+                        <div v-for="(item, i) in structure.httpAdmin" :key="'http-admin-' + i" class="ee-listen-row">
+                          <span class="ee-row-no">{{ i + 1 }}</span>
+                          <input
+                            class="ee-input ee-addr-input"
+                            data-target="httpAdmin"
+                            :data-index="i"
+                            :value="item.addr"
+                            placeholder="0.0.0.0:16620"
+                            aria-label="管理面监听地址"
+                            @change="onListenAddrChange"
+                          />
+                          <span class="ee-proto-badge">HTTP</span>
+                          <span class="ee-row-spacer"></span>
+                          <button
+                            type="button"
+                            class="ee-icon-btn danger ee-remove-listen"
+                            data-target="httpAdmin"
+                            :data-index="i"
+                            :disabled="structure.httpAdmin.length <= 1"
+                            title="移除"
+                            aria-label="移除监听"
+                            @click="onRemoveListen('httpAdmin', i)"
+                          >
+                            <StrokeIcon name="trash" :size="12" />
+                          </button>
+                        </div>
+                        <div v-if="!structure.httpAdmin.length" class="ee-field-hint ee-listen-empty">未配置监听</div>
                       </div>
+                      <button
+                        type="button"
+                        class="ee-add-btn"
+                        data-add-listen="httpAdmin"
+                        @click="onAddListen('httpAdmin')"
+                      >
+                        ＋ 添加管理面监听
+                      </button>
+
+                      <div class="ee-limit-row">
+                        <div>
+                          <label for="ee-admin-limit">管理面上传上限 <code>client_max_body_size</code></label>
+                          <div class="hint">Edge 上传 zip 走管理面，仅 <code>deploy.http.admin</code> 下的值生效</div>
+                        </div>
+                        <div class="ee-limit-control">
+                          <input
+                            id="ee-admin-limit"
+                            class="ee-input ee-limit-input"
+                            :value="structure.adminLimit ?? ''"
+                            placeholder="未配置"
+                            aria-label="管理面上传上限"
+                            @change="onLimitChange"
+                          />
+                          <span v-if="limitHint" class="ee-pill" :class="limitHint.sufficient ? 'ok' : 'warn'">
+                            {{ limitHint.sufficient ? '已满足平台' : `低于平台 ${platformLimitMb}MB` }}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div class="ee-subhead ee-subhead-spaced">
+                        自定义 include <code>deploy.http.custom.include</code>
+                      </div>
+                      <div v-if="structure.httpCustomInclude.length" class="ee-listen-list">
+                        <div
+                          v-for="(file, i) in structure.httpCustomInclude"
+                          :key="'http-custom-' + i"
+                          class="ee-listen-row"
+                        >
+                          <span class="ee-row-no">{{ i + 1 }}</span>
+                          <input
+                            class="ee-input ee-custom-include-input"
+                            data-target="httpCustomInclude"
+                            :data-index="i"
+                            :value="file"
+                            placeholder="site/nginx_server.conf"
+                            aria-label="自定义 include 文件"
+                            @change="onCustomIncludeChange"
+                          />
+                          <span class="ee-proto-badge">CONF</span>
+                          <span class="ee-row-spacer"></span>
+                          <button
+                            type="button"
+                            class="ee-icon-btn danger ee-remove-custom-include"
+                            :data-index="i"
+                            title="移除"
+                            aria-label="移除自定义 include"
+                            @click="onRemoveCustomInclude(i)"
+                          >
+                            <StrokeIcon name="trash" :size="12" />
+                          </button>
+                        </div>
+                      </div>
+                      <div v-else class="ee-field-hint ee-listen-empty">未配置自定义 include</div>
+                      <button type="button" class="ee-add-btn ee-add-custom-include" @click="onAddCustomInclude">
+                        ＋ 添加 include 文件
+                      </button>
                     </div>
-                    <div v-else class="ee-field-hint ee-listen-empty">未配置自定义 include</div>
-                    <button type="button" class="ee-add-btn ee-add-custom-include" @click="onAddCustomInclude">
-                      ＋ 添加 include 文件
-                    </button>
                   </section>
 
                   <section
                     class="ee-section"
                     data-section="stream"
-                    :class="{ 'ee-section-flash': highlightSection === 'stream' }"
+                    :class="{
+                      'ee-section-flash': highlightSection === 'stream',
+                      collapsed: isSectionCollapsed('stream'),
+                    }"
                   >
-                    <div class="ee-section-head">
+                    <div
+                      class="ee-section-head"
+                      role="button"
+                      tabindex="0"
+                      :aria-expanded="!isSectionCollapsed('stream')"
+                      @click="toggleSection('stream')"
+                      @keydown.enter.prevent="toggleSection('stream')"
+                      @keydown.space.prevent="toggleSection('stream')"
+                    >
                       <div>
-                        <h3>四层代理 <code>deploy.stream</code></h3>
+                        <h3><span class="ee-chev" aria-hidden="true">▾</span>四层代理 <code>deploy.stream</code></h3>
                         <p>TCP / UDP 监听端口</p>
                       </div>
                       <span class="ee-section-meta">{{ summaryCounts.streamEdge }} 条监听</span>
                     </div>
-                    <div class="ee-listen-list">
-                      <div v-for="(item, i) in structure.streamEdge" :key="'stream-edge-' + i" class="ee-listen-row">
-                        <span class="ee-row-no">{{ i + 1 }}</span>
-                        <input
-                          class="ee-input ee-addr-input"
-                          data-target="streamEdge"
-                          :data-index="i"
-                          :value="item.addr"
-                          placeholder="0.0.0.0:53"
-                          aria-label="四层监听地址"
-                          @change="onListenAddrChange"
-                        />
-                        <span class="ee-proto-badge" :class="{ udp: item.udp }">{{ item.udp ? 'UDP' : 'TCP' }}</span>
-                        <span class="ee-row-spacer"></span>
-                        <label class="ee-toggle" :class="{ on: item.udp }">
-                          <span>UDP</span>
+                    <div class="ee-section-body">
+                      <div class="ee-listen-list">
+                        <div v-for="(item, i) in structure.streamEdge" :key="'stream-edge-' + i" class="ee-listen-row">
+                          <span class="ee-row-no">{{ i + 1 }}</span>
                           <input
-                            type="checkbox"
-                            class="ee-switch ee-flag-input"
+                            class="ee-input ee-addr-input"
                             data-target="streamEdge"
-                            data-flag="udp"
                             :data-index="i"
-                            :checked="item.udp"
-                            aria-label="UDP"
-                            @change="onListenFlagChange"
+                            :value="item.addr"
+                            placeholder="0.0.0.0:53"
+                            aria-label="四层监听地址"
+                            @change="onListenAddrChange"
                           />
-                        </label>
-                        <button
-                          type="button"
-                          class="ee-icon-btn danger ee-remove-listen"
-                          data-target="streamEdge"
-                          :data-index="i"
-                          :disabled="structure.streamEdge.length <= 1"
-                          title="移除"
-                          aria-label="移除监听"
-                          @click="onRemoveListen('streamEdge', i)"
-                        >
-                          <StrokeIcon name="trash" :size="12" />
-                        </button>
+                          <span class="ee-proto-badge" :class="{ udp: item.udp }">{{ item.udp ? 'UDP' : 'TCP' }}</span>
+                          <span class="ee-row-spacer"></span>
+                          <label class="ee-toggle" :class="{ on: item.udp }">
+                            <span>UDP</span>
+                            <input
+                              type="checkbox"
+                              class="ee-switch ee-flag-input"
+                              data-target="streamEdge"
+                              data-flag="udp"
+                              :data-index="i"
+                              :checked="item.udp"
+                              aria-label="UDP"
+                              @change="onListenFlagChange"
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            class="ee-icon-btn danger ee-remove-listen"
+                            data-target="streamEdge"
+                            :data-index="i"
+                            :disabled="structure.streamEdge.length <= 1"
+                            title="移除"
+                            aria-label="移除监听"
+                            @click="onRemoveListen('streamEdge', i)"
+                          >
+                            <StrokeIcon name="trash" :size="12" />
+                          </button>
+                        </div>
+                        <div v-if="!structure.streamEdge.length" class="ee-field-hint ee-listen-empty">
+                          未配置四层监听
+                        </div>
                       </div>
-                      <div v-if="!structure.streamEdge.length" class="ee-field-hint ee-listen-empty">
-                        未配置四层监听
-                      </div>
+                      <button
+                        type="button"
+                        class="ee-add-btn"
+                        data-add-listen="streamEdge"
+                        @click="onAddListen('streamEdge')"
+                      >
+                        ＋ 添加四层监听
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      class="ee-add-btn"
-                      data-add-listen="streamEdge"
-                      @click="onAddListen('streamEdge')"
-                    >
-                      ＋ 添加四层监听
-                    </button>
                   </section>
 
                   <section
                     class="ee-section"
                     data-section="plugins"
-                    :class="{ 'ee-section-flash': highlightSection === 'plugins' }"
+                    :class="{
+                      'ee-section-flash': highlightSection === 'plugins',
+                      collapsed: isSectionCollapsed('plugins'),
+                    }"
                   >
-                    <div class="ee-section-head">
+                    <div
+                      class="ee-section-head"
+                      role="button"
+                      tabindex="0"
+                      :aria-expanded="!isSectionCollapsed('plugins')"
+                      @click="toggleSection('plugins')"
+                      @keydown.enter.prevent="toggleSection('plugins')"
+                      @keydown.space.prevent="toggleSection('plugins')"
+                    >
                       <div>
-                        <h3>插件开关</h3>
+                        <h3><span class="ee-chev" aria-hidden="true">▾</span>插件开关</h3>
                         <p>按模块分组控制 Edge 进程内的插件启用状态</p>
                       </div>
                       <span class="ee-section-meta">{{ pluginCounts.enabled }} 项启用</span>
                     </div>
-                    <div class="ee-plugin-grid">
-                      <div v-for="grp in pluginGroups" :key="grp.key" class="ee-plugin-group">
-                        <div class="ee-plugin-title">
-                          {{ grp.label }} · <code>{{ grp.key }}</code>
-                        </div>
-                        <div
-                          v-if="!grp.items.length && pendingPluginGroup !== grp.key"
-                          class="ee-field-hint ee-plugin-empty"
-                        >
-                          未配置
-                        </div>
-                        <div
-                          v-for="(p, i) in grp.items"
-                          :key="grp.key + '-' + p.name"
-                          class="ee-plugin-row"
-                          :class="{ 'ee-plugin-row-advanced': p.rawKind !== 'boolean' }"
-                        >
-                          <span class="ee-row-no">{{ i + 1 }}</span>
-                          <input
-                            class="ee-input ee-plugin-name-input"
-                            :data-plugin-group="grp.key"
-                            :data-plugin-old-name="p.name"
-                            :value="p.name"
-                            :aria-label="`${grp.label}插件名`"
-                            @change="onPluginRename(grp.key, p.name, $event)"
-                          />
-                          <template v-if="p.rawKind === 'boolean'">
-                            <span class="ee-plugin-desc">{{ p.enabled ? '启用' : '停用' }}</span>
+                    <div class="ee-section-body">
+                      <div class="ee-plugin-grid">
+                        <div v-for="grp in pluginGroups" :key="grp.key" class="ee-plugin-group">
+                          <div class="ee-plugin-title">
+                            {{ grp.label }} · <code>{{ grp.key }}</code>
+                          </div>
+                          <div
+                            v-if="!grp.items.length && pendingPluginGroup !== grp.key"
+                            class="ee-field-hint ee-plugin-empty"
+                          >
+                            未配置
+                          </div>
+                          <div
+                            v-for="(p, i) in grp.items"
+                            :key="grp.key + '-' + p.name"
+                            class="ee-plugin-row"
+                            :class="{ 'ee-plugin-row-advanced': p.rawKind !== 'boolean' }"
+                          >
+                            <span class="ee-row-no">{{ i + 1 }}</span>
                             <input
-                              type="checkbox"
-                              class="ee-switch ee-plugin-switch"
+                              class="ee-input ee-plugin-name-input"
+                              :data-plugin-group="grp.key"
+                              :data-plugin-old-name="p.name"
+                              :value="p.name"
+                              :aria-label="`${grp.label}插件名`"
+                              @change="onPluginRename(grp.key, p.name, $event)"
+                            />
+                            <template v-if="p.rawKind === 'boolean'">
+                              <span class="ee-plugin-desc">{{ p.enabled ? '启用' : '停用' }}</span>
+                              <input
+                                type="checkbox"
+                                class="ee-switch ee-plugin-switch"
+                                :data-plugin-group="grp.key"
+                                :data-plugin-name="p.name"
+                                :checked="p.enabled"
+                                :aria-label="p.name"
+                                @change="onPluginSwitchChange"
+                              />
+                            </template>
+                            <template v-else>
+                              <div class="ee-plugin-advanced-meta">
+                                <span class="ee-pill warn ee-plugin-advanced" :title="String(p.rawDisplay || '')"
+                                  >高级写法：{{ p.rawDisplay }}</span
+                                >
+                                <span class="ee-plugin-desc">请在 YAML 原文中编辑</span>
+                              </div>
+                            </template>
+                            <button
+                              type="button"
+                              class="ee-icon-btn danger ee-remove-plugin"
                               :data-plugin-group="grp.key"
                               :data-plugin-name="p.name"
-                              :checked="p.enabled"
-                              :aria-label="p.name"
-                              @change="onPluginSwitchChange"
+                              title="移除"
+                              :aria-label="`移除插件 ${p.name}`"
+                              @click="onRemovePlugin(grp.key, p.name)"
+                            >
+                              <StrokeIcon name="trash" :size="12" />
+                            </button>
+                          </div>
+                          <div v-if="pendingPluginGroup === grp.key" class="ee-plugin-row ee-plugin-pending-row">
+                            <span class="ee-row-no">{{ grp.items.length + 1 }}</span>
+                            <input
+                              :ref="setPendingPluginInputRef"
+                              v-model="pendingPluginName"
+                              class="ee-input ee-plugin-name-input ee-plugin-pending-input"
+                              :data-plugin-group="grp.key"
+                              placeholder="插件名，如 log_process"
+                              aria-label="新插件名"
+                              @keydown.enter.prevent="onConfirmPendingPlugin"
+                              @keydown.esc.prevent="onCancelPendingPlugin"
+                              @blur="onPendingPluginBlur"
                             />
-                          </template>
-                          <template v-else>
-                            <div class="ee-plugin-advanced-meta">
-                              <span class="ee-pill warn ee-plugin-advanced" :title="String(p.rawDisplay || '')"
-                                >高级写法：{{ p.rawDisplay }}</span
-                              >
-                              <span class="ee-plugin-desc">请在 YAML 原文中编辑</span>
+                            <span class="ee-plugin-desc">启用</span>
+                            <button
+                              type="button"
+                              class="ee-icon-btn ee-plugin-confirm"
+                              title="确认"
+                              aria-label="确认添加插件"
+                              @mousedown.prevent
+                              @click="onConfirmPendingPlugin"
+                            >
+                              <StrokeIcon name="check" :size="12" />
+                            </button>
+                            <button
+                              type="button"
+                              class="ee-icon-btn danger ee-plugin-cancel"
+                              title="取消"
+                              aria-label="取消添加插件"
+                              @mousedown.prevent
+                              @click="onCancelPendingPlugin"
+                            >
+                              ×
+                            </button>
+                            <div v-if="pendingPluginError" class="ee-plugin-pending-error">
+                              {{ pendingPluginError }}
                             </div>
-                          </template>
+                          </div>
                           <button
                             type="button"
-                            class="ee-icon-btn danger ee-remove-plugin"
+                            class="ee-add-btn ee-add-plugin"
                             :data-plugin-group="grp.key"
-                            :data-plugin-name="p.name"
-                            title="移除"
-                            :aria-label="`移除插件 ${p.name}`"
-                            @click="onRemovePlugin(grp.key, p.name)"
+                            @click="onBeginAddPlugin(grp.key)"
                           >
-                            <StrokeIcon name="trash" :size="12" />
+                            ＋ 添加{{ grp.label }}
                           </button>
                         </div>
-                        <div v-if="pendingPluginGroup === grp.key" class="ee-plugin-row ee-plugin-pending-row">
-                          <span class="ee-row-no">{{ grp.items.length + 1 }}</span>
-                          <input
-                            :ref="setPendingPluginInputRef"
-                            v-model="pendingPluginName"
-                            class="ee-input ee-plugin-name-input ee-plugin-pending-input"
-                            :data-plugin-group="grp.key"
-                            placeholder="插件名，如 log_process"
-                            aria-label="新插件名"
-                            @keydown.enter.prevent="onConfirmPendingPlugin"
-                            @keydown.esc.prevent="onCancelPendingPlugin"
-                            @blur="onPendingPluginBlur"
-                          />
-                          <span class="ee-plugin-desc">启用</span>
-                          <button
-                            type="button"
-                            class="ee-icon-btn ee-plugin-confirm"
-                            title="确认"
-                            aria-label="确认添加插件"
-                            @mousedown.prevent
-                            @click="onConfirmPendingPlugin"
-                          >
-                            <StrokeIcon name="check" :size="12" />
-                          </button>
-                          <button
-                            type="button"
-                            class="ee-icon-btn danger ee-plugin-cancel"
-                            title="取消"
-                            aria-label="取消添加插件"
-                            @mousedown.prevent
-                            @click="onCancelPendingPlugin"
-                          >
-                            ×
-                          </button>
-                          <div v-if="pendingPluginError" class="ee-plugin-pending-error">{{ pendingPluginError }}</div>
-                        </div>
-                        <button
-                          type="button"
-                          class="ee-add-btn ee-add-plugin"
-                          :data-plugin-group="grp.key"
-                          @click="onBeginAddPlugin(grp.key)"
-                        >
-                          ＋ 添加{{ grp.label }}
-                        </button>
                       </div>
                     </div>
                   </section>
@@ -496,215 +543,248 @@
                   <section
                     class="ee-section"
                     data-section="logrotate"
-                    :class="{ 'ee-section-flash': highlightSection === 'logrotate' }"
+                    :class="{
+                      'ee-section-flash': highlightSection === 'logrotate',
+                      collapsed: isSectionCollapsed('logrotate'),
+                    }"
                   >
-                    <div class="ee-section-head">
+                    <div
+                      class="ee-section-head"
+                      role="button"
+                      tabindex="0"
+                      :aria-expanded="!isSectionCollapsed('logrotate')"
+                      @click="toggleSection('logrotate')"
+                      @keydown.enter.prevent="toggleSection('logrotate')"
+                      @keydown.space.prevent="toggleSection('logrotate')"
+                    >
                       <div>
-                        <h3>日志轮转 <code>plugin_attr.log_rotate</code></h3>
+                        <h3>
+                          <span class="ee-chev" aria-hidden="true">▾</span>日志轮转 <code>plugin_attr.log_rotate</code>
+                        </h3>
                         <p>插件日志的轮转周期、保留份数与压缩策略</p>
                       </div>
                       <span class="ee-section-meta">
                         {{ structure.logRotate ? `${structure.logRotate.logs.length} 条按日志覆盖` : '未配置' }}
                       </span>
                     </div>
-                    <div v-if="!structure.logRotate" class="ee-inline-empty">
-                      <span class="ee-field-hint">当前配置未包含日志轮转策略（plugin_attr.log_rotate）</span>
-                      <button type="button" class="ee-add-btn ee-enable-logrotate" @click="onEnableLogRotate">
-                        ＋ 启用日志轮转配置
-                      </button>
-                    </div>
-                    <template v-else>
-                      <div class="ee-kv-grid">
-                        <label class="ee-toggle ee-logrotate-enable-toggle" :class="{ on: structure.logRotate.enable }">
-                          <span>启用日志轮转 <code>enable</code></span>
-                          <input
-                            type="checkbox"
-                            class="ee-switch ee-logrotate-enable"
-                            data-logrotate-bool="enable"
-                            :checked="structure.logRotate.enable"
-                            aria-label="启用日志轮转"
-                            @change="onLogRotateFieldChange"
-                          />
-                        </label>
-                        <label class="ee-kv-field">
-                          轮转周期 <code>interval</code>
-                          <input
-                            class="ee-input ee-logrotate-interval"
-                            data-logrotate-field="interval"
-                            :value="structure.logRotate.interval"
-                            placeholder="1h"
-                            aria-label="轮转周期"
-                            @change="onLogRotateFieldChange"
-                          />
-                        </label>
-                        <label class="ee-kv-field">
-                          保留份数 <code>rotate</code>
-                          <input
-                            class="ee-input ee-brief-input ee-logrotate-rotate"
-                            data-logrotate-field="rotate"
-                            :value="structure.logRotate.rotate"
-                            placeholder="6"
-                            aria-label="保留份数"
-                            @change="onLogRotateFieldChange"
-                          />
-                        </label>
-                        <label class="ee-toggle" :class="{ on: structure.logRotate.compress }">
-                          <span>压缩 compress</span>
-                          <input
-                            type="checkbox"
-                            class="ee-switch ee-logrotate-compress"
-                            data-logrotate-bool="compress"
-                            :checked="structure.logRotate.compress"
-                            aria-label="压缩"
-                            @change="onLogRotateFieldChange"
-                          />
-                        </label>
-                        <label class="ee-toggle" :class="{ on: structure.logRotate.compressDelay }">
-                          <span>延迟压缩 compress_delay</span>
-                          <input
-                            type="checkbox"
-                            class="ee-switch ee-logrotate-compress-delay"
-                            data-logrotate-bool="compressDelay"
-                            :checked="structure.logRotate.compressDelay"
-                            aria-label="延迟压缩"
-                            @change="onLogRotateFieldChange"
-                          />
-                        </label>
+                    <div class="ee-section-body">
+                      <div v-if="!structure.logRotate" class="ee-inline-empty">
+                        <span class="ee-field-hint">当前配置未包含日志轮转策略（plugin_attr.log_rotate）</span>
+                        <button type="button" class="ee-add-btn ee-enable-logrotate" @click="onEnableLogRotate">
+                          ＋ 启用日志轮转配置
+                        </button>
                       </div>
-                      <div class="ee-subhead ee-subhead-spaced">按日志覆盖 <code>logs</code></div>
-                      <div class="ee-listen-list">
-                        <div
-                          v-for="(lg, i) in structure.logRotate.logs"
-                          :key="'logrotate-' + lg.path"
-                          class="ee-listen-row"
-                        >
-                          <span class="ee-row-no">{{ i + 1 }}</span>
-                          <input
-                            class="ee-input ee-log-path-input"
-                            :value="lg.path"
-                            :data-path="lg.path"
-                            aria-label="日志路径"
-                            @change="onRenameLogRotateLog"
-                          />
-                          <span class="ee-mini-label">interval</span>
-                          <input
-                            class="ee-input ee-brief-input ee-log-interval-input"
-                            :data-path="lg.path"
-                            data-logrotate-log-field="interval"
-                            :value="lg.interval"
-                            placeholder="1d"
-                            aria-label="日志轮转周期"
-                            @change="onLogRotateLogFieldChange"
-                          />
-                          <span class="ee-mini-label">rotate</span>
-                          <input
-                            class="ee-input ee-brief-input ee-log-rotate-input"
-                            :data-path="lg.path"
-                            data-logrotate-log-field="rotate"
-                            :value="lg.rotate"
-                            placeholder="30"
-                            aria-label="日志保留份数"
-                            @change="onLogRotateLogFieldChange"
-                          />
-                          <label class="ee-toggle" :class="{ on: lg.enable }">
-                            <span>启用</span>
-                            <input
-                              type="checkbox"
-                              class="ee-switch ee-log-enable"
-                              :data-path="lg.path"
-                              data-logrotate-log-field="enable"
-                              :checked="lg.enable"
-                              aria-label="启用日志覆盖"
-                              @change="onLogRotateLogFieldChange"
-                            />
-                          </label>
-                          <label class="ee-toggle" :class="{ on: lg.compress }">
-                            <span>压缩</span>
-                            <input
-                              type="checkbox"
-                              class="ee-switch ee-log-compress"
-                              :data-path="lg.path"
-                              data-logrotate-log-field="compress"
-                              :checked="lg.compress"
-                              aria-label="日志压缩"
-                              @change="onLogRotateLogFieldChange"
-                            />
-                          </label>
-                          <label class="ee-toggle" :class="{ on: lg.compressDelay }">
-                            <span>延迟压缩</span>
-                            <input
-                              type="checkbox"
-                              class="ee-switch ee-log-compress-delay"
-                              :data-path="lg.path"
-                              data-logrotate-log-field="compressDelay"
-                              :checked="lg.compressDelay"
-                              aria-label="日志延迟压缩"
-                              @change="onLogRotateLogFieldChange"
-                            />
-                          </label>
-                          <span class="ee-row-spacer"></span>
-                          <button
-                            type="button"
-                            class="ee-icon-btn danger ee-remove-logrotate-log"
-                            :data-path="lg.path"
-                            title="移除"
-                            aria-label="移除日志覆盖"
-                            @click="onRemoveLogRotateLog(lg.path)"
+                      <template v-else>
+                        <div class="ee-kv-grid">
+                          <label
+                            class="ee-toggle ee-logrotate-enable-toggle"
+                            :class="{ on: structure.logRotate.enable }"
                           >
-                            <StrokeIcon name="trash" :size="12" />
-                          </button>
+                            <span>启用日志轮转 <code>enable</code></span>
+                            <input
+                              type="checkbox"
+                              class="ee-switch ee-logrotate-enable"
+                              data-logrotate-bool="enable"
+                              :checked="structure.logRotate.enable"
+                              aria-label="启用日志轮转"
+                              @change="onLogRotateFieldChange"
+                            />
+                          </label>
+                          <label class="ee-kv-field">
+                            轮转周期 <code>interval</code>
+                            <input
+                              class="ee-input ee-logrotate-interval"
+                              data-logrotate-field="interval"
+                              :value="structure.logRotate.interval"
+                              placeholder="1h"
+                              aria-label="轮转周期"
+                              @change="onLogRotateFieldChange"
+                            />
+                          </label>
+                          <label class="ee-kv-field">
+                            保留份数 <code>rotate</code>
+                            <input
+                              class="ee-input ee-brief-input ee-logrotate-rotate"
+                              data-logrotate-field="rotate"
+                              :value="structure.logRotate.rotate"
+                              placeholder="6"
+                              aria-label="保留份数"
+                              @change="onLogRotateFieldChange"
+                            />
+                          </label>
+                          <label class="ee-toggle" :class="{ on: structure.logRotate.compress }">
+                            <span>压缩 compress</span>
+                            <input
+                              type="checkbox"
+                              class="ee-switch ee-logrotate-compress"
+                              data-logrotate-bool="compress"
+                              :checked="structure.logRotate.compress"
+                              aria-label="压缩"
+                              @change="onLogRotateFieldChange"
+                            />
+                          </label>
+                          <label class="ee-toggle" :class="{ on: structure.logRotate.compressDelay }">
+                            <span>延迟压缩 compress_delay</span>
+                            <input
+                              type="checkbox"
+                              class="ee-switch ee-logrotate-compress-delay"
+                              data-logrotate-bool="compressDelay"
+                              :checked="structure.logRotate.compressDelay"
+                              aria-label="延迟压缩"
+                              @change="onLogRotateFieldChange"
+                            />
+                          </label>
                         </div>
-                        <div v-if="!structure.logRotate.logs.length" class="ee-field-hint ee-listen-empty">
-                          未配置按日志覆盖
+                        <div class="ee-subhead ee-subhead-spaced">按日志覆盖 <code>logs</code></div>
+                        <div class="ee-listen-list">
+                          <div
+                            v-for="(lg, i) in structure.logRotate.logs"
+                            :key="'logrotate-' + lg.path"
+                            class="ee-listen-row"
+                          >
+                            <span class="ee-row-no">{{ i + 1 }}</span>
+                            <input
+                              class="ee-input ee-log-path-input"
+                              :value="lg.path"
+                              :data-path="lg.path"
+                              aria-label="日志路径"
+                              @change="onRenameLogRotateLog"
+                            />
+                            <span class="ee-mini-label">interval</span>
+                            <input
+                              class="ee-input ee-brief-input ee-log-interval-input"
+                              :data-path="lg.path"
+                              data-logrotate-log-field="interval"
+                              :value="lg.interval"
+                              placeholder="1d"
+                              aria-label="日志轮转周期"
+                              @change="onLogRotateLogFieldChange"
+                            />
+                            <span class="ee-mini-label">rotate</span>
+                            <input
+                              class="ee-input ee-brief-input ee-log-rotate-input"
+                              :data-path="lg.path"
+                              data-logrotate-log-field="rotate"
+                              :value="lg.rotate"
+                              placeholder="30"
+                              aria-label="日志保留份数"
+                              @change="onLogRotateLogFieldChange"
+                            />
+                            <label class="ee-toggle" :class="{ on: lg.enable }">
+                              <span>启用</span>
+                              <input
+                                type="checkbox"
+                                class="ee-switch ee-log-enable"
+                                :data-path="lg.path"
+                                data-logrotate-log-field="enable"
+                                :checked="lg.enable"
+                                aria-label="启用日志覆盖"
+                                @change="onLogRotateLogFieldChange"
+                              />
+                            </label>
+                            <label class="ee-toggle" :class="{ on: lg.compress }">
+                              <span>压缩</span>
+                              <input
+                                type="checkbox"
+                                class="ee-switch ee-log-compress"
+                                :data-path="lg.path"
+                                data-logrotate-log-field="compress"
+                                :checked="lg.compress"
+                                aria-label="日志压缩"
+                                @change="onLogRotateLogFieldChange"
+                              />
+                            </label>
+                            <label class="ee-toggle" :class="{ on: lg.compressDelay }">
+                              <span>延迟压缩</span>
+                              <input
+                                type="checkbox"
+                                class="ee-switch ee-log-compress-delay"
+                                :data-path="lg.path"
+                                data-logrotate-log-field="compressDelay"
+                                :checked="lg.compressDelay"
+                                aria-label="日志延迟压缩"
+                                @change="onLogRotateLogFieldChange"
+                              />
+                            </label>
+                            <span class="ee-row-spacer"></span>
+                            <button
+                              type="button"
+                              class="ee-icon-btn danger ee-remove-logrotate-log"
+                              :data-path="lg.path"
+                              title="移除"
+                              aria-label="移除日志覆盖"
+                              @click="onRemoveLogRotateLog(lg.path)"
+                            >
+                              <StrokeIcon name="trash" :size="12" />
+                            </button>
+                          </div>
+                          <div v-if="!structure.logRotate.logs.length" class="ee-field-hint ee-listen-empty">
+                            未配置按日志覆盖
+                          </div>
                         </div>
-                      </div>
-                      <button type="button" class="ee-add-btn ee-add-logrotate-log" @click="onAddLogRotateLog">
-                        ＋ 添加单日志覆盖
-                      </button>
-                    </template>
+                        <button type="button" class="ee-add-btn ee-add-logrotate-log" @click="onAddLogRotateLog">
+                          ＋ 添加单日志覆盖
+                        </button>
+                      </template>
+                    </div>
                   </section>
 
                   <section
                     class="ee-section"
                     data-section="trusted"
-                    :class="{ 'ee-section-flash': highlightSection === 'trusted' }"
+                    :class="{
+                      'ee-section-flash': highlightSection === 'trusted',
+                      collapsed: isSectionCollapsed('trusted'),
+                    }"
                   >
-                    <div class="ee-section-head">
+                    <div
+                      class="ee-section-head"
+                      role="button"
+                      tabindex="0"
+                      :aria-expanded="!isSectionCollapsed('trusted')"
+                      @click="toggleSection('trusted')"
+                      @keydown.enter.prevent="toggleSection('trusted')"
+                      @keydown.space.prevent="toggleSection('trusted')"
+                    >
                       <div>
-                        <h3>受信地址 <code>edge.trusted.addrs</code></h3>
+                        <h3>
+                          <span class="ee-chev" aria-hidden="true">▾</span>受信地址 <code>edge.trusted.addrs</code>
+                        </h3>
                         <p>允许访问 Edge 受信代理接口的来源地址（CIDR）</p>
                       </div>
                       <span class="ee-section-meta">{{ structure.trustedAddrs.length }} 条</span>
                     </div>
-                    <div v-if="structure.trustedAddrs.length" class="ee-listen-list">
-                      <div v-for="(addr, i) in structure.trustedAddrs" :key="'trusted-' + i" class="ee-listen-row">
-                        <span class="ee-row-no">{{ i + 1 }}</span>
-                        <input
-                          class="ee-input ee-trusted-input"
-                          :data-index="i"
-                          :value="addr"
-                          placeholder="0.0.0.0/0"
-                          aria-label="受信地址"
-                          @change="onTrustedAddrChange"
-                        />
-                        <span class="ee-proto-badge">CIDR</span>
-                        <span class="ee-row-spacer"></span>
-                        <button
-                          type="button"
-                          class="ee-icon-btn danger ee-remove-trusted"
-                          :data-index="i"
-                          title="移除"
-                          aria-label="移除受信地址"
-                          @click="onRemoveTrustedAddr(i)"
-                        >
-                          <StrokeIcon name="trash" :size="12" />
-                        </button>
+                    <div class="ee-section-body">
+                      <div v-if="structure.trustedAddrs.length" class="ee-listen-list">
+                        <div v-for="(addr, i) in structure.trustedAddrs" :key="'trusted-' + i" class="ee-listen-row">
+                          <span class="ee-row-no">{{ i + 1 }}</span>
+                          <input
+                            class="ee-input ee-trusted-input"
+                            :data-index="i"
+                            :value="addr"
+                            placeholder="0.0.0.0/0"
+                            aria-label="受信地址"
+                            @change="onTrustedAddrChange"
+                          />
+                          <span class="ee-proto-badge">CIDR</span>
+                          <span class="ee-row-spacer"></span>
+                          <button
+                            type="button"
+                            class="ee-icon-btn danger ee-remove-trusted"
+                            :data-index="i"
+                            title="移除"
+                            aria-label="移除受信地址"
+                            @click="onRemoveTrustedAddr(i)"
+                          >
+                            <StrokeIcon name="trash" :size="12" />
+                          </button>
+                        </div>
                       </div>
+                      <div v-else class="ee-field-hint ee-listen-empty">未配置受信地址</div>
+                      <button type="button" class="ee-add-btn ee-add-trusted" @click="onAddTrustedAddr">
+                        ＋ 添加受信地址
+                      </button>
                     </div>
-                    <div v-else class="ee-field-hint ee-listen-empty">未配置受信地址</div>
-                    <button type="button" class="ee-add-btn ee-add-trusted" @click="onAddTrustedAddr">
-                      ＋ 添加受信地址
-                    </button>
                   </section>
                 </div>
               </template>
@@ -1244,6 +1324,38 @@ const nodeReadTimes = ref<Record<string, string>>({})
 type SectionKey = 'http' | 'admin' | 'stream' | 'plugins' | 'logrotate' | 'trusted'
 const highlightSection = ref<SectionKey | null>(null)
 let highlightTimer: ReturnType<typeof setTimeout> | null = null
+
+// ── 大类卡折叠（edge-env-section-collapse 定稿：方案1 折叠 + 大类卡）──
+/** 可折叠的大类节（admin 仅作定位映射用，不渲染为节） */
+const COLLAPSIBLE_SECTIONS: SectionKey[] = ['http', 'stream', 'plugins', 'logrotate', 'trusted']
+/** 折叠状态：会话内保持（切节点/切 YAML 页签不重置）、不持久化，进页默认全展开 */
+const collapsedSections = ref<Record<SectionKey, boolean>>({
+  http: false,
+  admin: false,
+  stream: false,
+  plugins: false,
+  logrotate: false,
+  trusted: false,
+})
+function isSectionCollapsed(key: SectionKey): boolean {
+  return collapsedSections.value[key] ?? false
+}
+function toggleSection(key: SectionKey) {
+  collapsedSections.value = { ...collapsedSections.value, [key]: !isSectionCollapsed(key) }
+}
+const anySectionExpanded = computed(() => COLLAPSIBLE_SECTIONS.some((k) => !isSectionCollapsed(k)))
+function onToggleAllSections() {
+  // anySectionExpanded=true（当前有展开）→ 全部收起（collapsed=true）；反之全部展开
+  const next = anySectionExpanded.value
+  collapsedSections.value = {
+    http: next,
+    admin: next,
+    stream: next,
+    plugins: next,
+    logrotate: next,
+    trusted: next,
+  }
+}
 const selectedNode = computed(() => nodes.value.find((n: any) => String(n.id) === String(selectedNodeId.value)) || null)
 const structure = computed(() => parseEdgeEnvStructure(editorContent.value, { tolerantModules: isExpert.value }))
 const pluginGroups = computed(() => [
@@ -1700,6 +1812,9 @@ async function onLocateSection(section: SectionKey) {
   if (activeTab.value !== 'form' || !structure.value) {
     activeTab.value = 'form'
     await nextTick()
+  }
+  if (isSectionCollapsed(target)) {
+    collapsedSections.value = { ...collapsedSections.value, [target]: false }
   }
   highlightSection.value = target
   if (highlightTimer) clearTimeout(highlightTimer)
@@ -2847,15 +2962,17 @@ useModalA11y(() => publishProgressVisible.value, closePublishProgress, pubProgre
   overflow-y: auto;
 }
 .ee-section {
-  padding: 8px 0 1px;
-  border: none;
-  border-top: 1px solid var(--border);
-  border-radius: 0;
-  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  overflow: hidden;
   transition: background 0.2s;
 }
 .ee-section:first-child {
-  border-top: none;
+  margin-top: 0;
+}
+.ee-section + .ee-section {
+  margin-top: 10px;
 }
 .ee-section-flash {
   box-shadow: none;
@@ -2874,7 +2991,37 @@ useModalA11y(() => publishProgressVisible.value, closePublishProgress, pubProgre
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 4px;
+  padding: 7px 12px 8px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  user-select: none;
+}
+.ee-section-head:hover h3 {
+  color: var(--accent);
+}
+.ee-chev {
+  display: inline-block;
+  width: 14px;
+  margin-left: -3px;
+  font-size: 11px;
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+.ee-section.collapsed .ee-chev {
+  transform: rotate(-90deg);
+}
+.ee-section-body {
+  padding: 10px 12px 12px;
+}
+.ee-section.collapsed .ee-section-body {
+  display: none;
+}
+.ee-sections-toggle {
+  align-self: center;
+  margin-left: 10px;
+  margin-right: 12px;
+  flex-shrink: 0;
 }
 .ee-section-head h3 {
   font-size: 13px;
@@ -2896,7 +3043,7 @@ useModalA11y(() => publishProgressVisible.value, closePublishProgress, pubProgre
 .ee-section-head p {
   font-size: 11px;
   color: var(--muted);
-  margin-top: 2px;
+  margin-top: 1px;
 }
 .ee-section-meta {
   font-family: var(--font-mono);
@@ -2908,13 +3055,18 @@ useModalA11y(() => publishProgressVisible.value, closePublishProgress, pubProgre
   display: flex;
   align-items: center;
   gap: 6px;
-  margin: 5px 0 3px;
+  margin: 14px 0 3px;
   font-size: 11.5px;
   font-weight: 500;
   color: var(--fg);
 }
+.ee-section-body > .ee-subhead:not(:first-child) {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
 .ee-subhead-spaced {
-  margin-top: 8px;
+  margin-top: 14px;
 }
 .ee-subhead code {
   font-family: var(--font-mono);
@@ -3083,7 +3235,7 @@ useModalA11y(() => publishProgressVisible.value, closePublishProgress, pubProgre
   gap: 4px;
   height: 23px;
   padding: 0 8px;
-  margin-top: 4px;
+  margin-top: 6px;
   border: 1px dashed oklch(56% 0.16 210 / 45%);
   border-radius: var(--radius-md);
   background: transparent;
@@ -3105,7 +3257,7 @@ useModalA11y(() => publishProgressVisible.value, closePublishProgress, pubProgre
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  margin-top: 6px;
+  margin-top: 12px;
   padding: 6px 9px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -3152,7 +3304,7 @@ useModalA11y(() => publishProgressVisible.value, closePublishProgress, pubProgre
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-  margin-top: 4px;
+  margin-top: 0;
 }
 .ee-plugin-group {
   border: 1px solid var(--border);
@@ -3514,7 +3666,7 @@ useModalA11y(() => publishProgressVisible.value, closePublishProgress, pubProgre
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-  margin-top: 4px;
+  margin-top: 0;
 }
 .ee-kv-field {
   display: inline-flex;
