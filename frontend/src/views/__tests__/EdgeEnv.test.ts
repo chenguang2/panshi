@@ -2079,6 +2079,30 @@ unknown_section:
     expect(wrapper.find('.expert-group.collapsed').exists()).toBe(true)
   })
 
+  it('stream.admin.listen 按监听编辑器渲染：对象数组值不再显示 [object Object]', async () => {
+    // 真实节点形态：deploy.stream.admin.listen 为 - addr: unix:… 对象数组
+    // （曾按 string-list 渲染，String({addr}) 把输入框变成 [object Object]）
+    const content = EXPERT_SAMPLE.replace(
+      '  stream:\n    edge:\n      listen:\n        - addr: 0.0.0.0:8880\n',
+      '  stream:\n    edge:\n      listen:\n        - addr: 0.0.0.0:8880\n    admin:\n      listen:\n        - addr: unix:conf/edge_stream_monitor.sock\n',
+    )
+    const { wrapper, vm } = await mountExpert(content)
+    const input = wrapper.find('input[data-target="streamAdmin"][data-index="0"]')
+    expect(input.exists()).toBe(true)
+    expect((input.element as HTMLInputElement).value).toBe('unix:conf/edge_stream_monitor.sock')
+    // 全页任何输入框不得出现 [object Object]
+    const bad = wrapper
+      .findAll('input')
+      .filter((i) => (i.element as HTMLInputElement).value.includes('[object Object]'))
+    expect(bad.length).toBe(0)
+    // 添加/移除走监听编辑（新增默认 unix socket 地址）
+    await wrapper.find('[data-add-listen="streamAdmin"]').trigger('click')
+    expect(vm.editorContent).toContain('unix:logs/edge_stream_monitor.sock')
+    const removeBtn = wrapper.find('button.ee-remove-listen[data-target="streamAdmin"][data-index="0"]')
+    await removeBtn.trigger('click')
+    expect(vm.editorContent).not.toContain('unix:conf/edge_stream_monitor.sock')
+  })
+
   it('专家页模块开关：关闭写 NO 前缀并保留块内容、对应字段被阻止编辑，恢复后还原', async () => {
     const { wrapper, vm } = await mountExpert()
     expect(wrapper.findAll('.expert-module-switch').length).toBe(7)

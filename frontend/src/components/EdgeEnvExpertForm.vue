@@ -331,6 +331,46 @@
                         </button>
                       </template>
 
+                      <!-- 四层管理面监听（deploy.stream.admin.listen：监控 unix socket） -->
+                      <template v-else-if="field.customKey === 'streamAdminListen'">
+                        <div class="ee-listen-list">
+                          <div v-for="(item, i) in structure.streamAdmin" :key="'s-admin-' + i" class="ee-listen-row">
+                            <span class="ee-row-no">{{ i + 1 }}</span>
+                            <input
+                              class="ee-input ee-addr-input"
+                              data-target="streamAdmin"
+                              :data-index="i"
+                              :value="item.addr"
+                              placeholder="unix:logs/edge_stream_monitor.sock"
+                              aria-label="四层管理面监听地址"
+                              @change="onListenAddrChange"
+                            />
+                            <span class="ee-proto-badge">UNIX</span>
+                            <span class="ee-row-spacer"></span>
+                            <button
+                              type="button"
+                              class="ee-icon-btn danger ee-remove-listen"
+                              data-target="streamAdmin"
+                              :data-index="i"
+                              title="移除"
+                              aria-label="移除监听"
+                              @click="onRemoveListen('streamAdmin', i)"
+                            >
+                              <StrokeIcon name="trash" :size="12" />
+                            </button>
+                          </div>
+                          <div v-if="!structure.streamAdmin.length" class="ee-field-hint ee-listen-empty">未配置</div>
+                        </div>
+                        <button
+                          type="button"
+                          class="ee-add-btn"
+                          data-add-listen="streamAdmin"
+                          @click="onAddListen('streamAdmin')"
+                        >
+                          ＋ 添加管理面监听
+                        </button>
+                      </template>
+
                       <!-- 插件开关（专家：布尔/数字优先级/对象提示，支持增删改名） -->
                       <template v-else-if="field.customKey === 'exPlugins' || field.customKey === 'exStreamPlugins'">
                         <div class="ee-listen-list">
@@ -1203,8 +1243,16 @@ function onListenFlagChange(e: Event) {
 function onRemoveListen(target: ListenTarget, index: number) {
   const s = structure.value
   if (!s) return
-  const list = target === 'httpEdge' ? s.httpEdge : target === 'httpAdmin' ? s.httpAdmin : s.streamEdge
-  if (list.length <= 1) {
+  const list =
+    target === 'httpEdge'
+      ? s.httpEdge
+      : target === 'httpAdmin'
+        ? s.httpAdmin
+        : target === 'streamEdge'
+          ? s.streamEdge
+          : s.streamAdmin
+  // streamAdmin 为可选监控 socket，允许清空到未配置；其余监听至少保留一条
+  if (target !== 'streamAdmin' && list.length <= 1) {
     message.warning('至少保留一条监听配置')
     return
   }
@@ -1214,6 +1262,7 @@ const DEFAULT_ADD_ADDR: Record<ListenTarget, string> = {
   httpEdge: '0.0.0.0:8080',
   httpAdmin: '0.0.0.0:16621',
   streamEdge: '0.0.0.0:8881',
+  streamAdmin: 'unix:logs/edge_stream_monitor.sock',
 }
 function onAddListen(target: ListenTarget) {
   apply(addListenEntry(currentEdgeEnv(), target, DEFAULT_ADD_ADDR[target]))

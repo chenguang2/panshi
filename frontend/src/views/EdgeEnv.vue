@@ -1618,6 +1618,7 @@ const DEFAULT_ADD_ADDR: Record<ListenTarget, string> = {
   httpEdge: '0.0.0.0:8080',
   httpAdmin: '0.0.0.0:16621',
   streamEdge: '0.0.0.0:8881',
+  streamAdmin: 'unix:logs/edge_stream_monitor.sock',
 }
 function onAddListen(target: ListenTarget) {
   editorContent.value = addListenEntry(currentEdgeEnv(), target, DEFAULT_ADD_ADDR[target])

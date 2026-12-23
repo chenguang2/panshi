@@ -46,6 +46,8 @@ export interface EdgeEnvStructure {
   httpEdge: EdgeEnvListenItem[]
   httpAdmin: EdgeEnvListenItem[]
   streamEdge: EdgeEnvListenItem[]
+  /** deploy.stream.admin.listen（四层管理 socket，对象数组/字符串形态兼容） */
+  streamAdmin: EdgeEnvListenItem[]
   adminLimit: string | null
   httpPlugins: EdgeEnvPluginSwitch[]
   streamPlugins: EdgeEnvPluginSwitch[]
@@ -55,7 +57,7 @@ export interface EdgeEnvStructure {
   httpCustomInclude: string[]
 }
 
-export type ListenTarget = 'httpEdge' | 'httpAdmin' | 'streamEdge'
+export type ListenTarget = 'httpEdge' | 'httpAdmin' | 'streamEdge' | 'streamAdmin'
 export type PluginGroup = 'ex_plugins' | 'ex_stream_plugins'
 
 export const PLUGIN_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/
@@ -73,6 +75,7 @@ const LISTEN_PATH: Record<ListenTarget, string[]> = {
   httpEdge: ['deploy', 'http', 'edge', 'listen'],
   httpAdmin: ['deploy', 'http', 'admin', 'listen'],
   streamEdge: ['deploy', 'stream', 'edge', 'listen'],
+  streamAdmin: ['deploy', 'stream', 'admin', 'listen'],
 }
 
 interface NodeLoc {
@@ -175,6 +178,7 @@ export function parseEdgeEnvStructure(content: string, opts: ParseEdgeEnvOptions
   }
 
   let streamEdge: EdgeEnvListenItem[] = []
+  let streamAdmin: EdgeEnvListenItem[] = []
   if (deploy.stream !== undefined) {
     if (!isRecord(deploy.stream)) return null
     const streamEdgeObj = deploy.stream.edge
@@ -183,6 +187,16 @@ export function parseEdgeEnvStructure(content: string, opts: ParseEdgeEnvOptions
       const normalized = normalizeListenList(streamEdgeObj.listen)
       if (normalized === null) return null
       streamEdge = normalized
+    }
+    // 四层管理 socket：真实节点为对象数组（- addr: unix:…），Edge 默认写法为裸字符串，两者兼容
+    const streamAdminObj = deploy.stream.admin
+    if (streamAdminObj !== undefined) {
+      if (!isRecord(streamAdminObj)) return null
+      let rawListen: unknown = streamAdminObj.listen
+      if (typeof rawListen === 'string') rawListen = [rawListen]
+      const normalized = normalizeListenList(rawListen)
+      if (normalized === null) return null
+      streamAdmin = normalized
     }
   }
 
@@ -239,6 +253,7 @@ export function parseEdgeEnvStructure(content: string, opts: ParseEdgeEnvOptions
     httpEdge,
     httpAdmin,
     streamEdge,
+    streamAdmin,
     adminLimit,
     httpPlugins,
     streamPlugins,

@@ -596,8 +596,9 @@ export const EDGE_ENV_GROUPS: EdgeEnvGroupDef[] = [
       },
       {
         path: ['deploy', 'stream', 'admin', 'listen'],
-        label: 'admin.listen',
-        type: 'string-list',
+        label: '管理面监听',
+        type: 'custom',
+        customKey: 'streamAdminListen',
         default: 'unix:logs/edge_stream_monitor.sock',
         group: 'stream',
       },

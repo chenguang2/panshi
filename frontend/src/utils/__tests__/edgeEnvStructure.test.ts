@@ -82,11 +82,29 @@ describe('parseEdgeEnvStructure', () => {
       { name: 'gmssl', enabled: true, rawKind: 'boolean' },
     ])
     expect(s!.streamPlugins.map((p) => p.name)).toEqual(['plugin_demo', 'dns_upstream', 'dns_upstream-ww'])
-    expect(s!.streamPlugins.every((p, i) => p.enabled === (i > 0))).toBe(true)
+    expect(s!.streamPlugins.every((p, i) => p.enabled === i > 0)).toBe(true)
+  })
+
+  it('解析 deploy.stream.admin.listen（对象数组 / 字符串 / 缺省）为 streamAdmin 监听列表', () => {
+    const base =
+      'deploy:\n  http:\n    edge:\n      listen:\n        - addr: 0.0.0.0:16610\n    admin:\n      listen:\n        - addr: 0.0.0.0:16620\n  stream:\n    edge:\n      listen:\n        - addr: 0.0.0.0:8880\n'
+    // 对象数组形态（真实节点形态：监控 unix socket）
+    const withObj = parseEdgeEnvStructure(
+      base + '    admin:\n      listen:\n        - addr: unix:conf/edge_stream_monitor.sock\n',
+    )
+    expect(withObj).not.toBeNull()
+    expect(withObj!.streamAdmin.map((x) => x.addr)).toEqual(['unix:conf/edge_stream_monitor.sock'])
+    // 字符串形态（Edge 默认写法）按单条监听兼容
+    const withStr = parseEdgeEnvStructure(base + '    admin:\n      listen: unix:logs/edge_stream_monitor.sock\n')
+    expect(withStr).not.toBeNull()
+    expect(withStr!.streamAdmin.map((x) => x.addr)).toEqual(['unix:logs/edge_stream_monitor.sock'])
+    // 缺省为空
+    expect(parseEdgeEnvStructure(base)!.streamAdmin).toEqual([])
   })
 
   it('接受字符串型监听项，缺失 stream/插件时返回空列表', () => {
-    const content = 'deploy:\n  http:\n    edge:\n      listen:\n        - 0.0.0.0:16610\n    admin:\n      listen:\n        - addr: 0.0.0.0:16620\n'
+    const content =
+      'deploy:\n  http:\n    edge:\n      listen:\n        - 0.0.0.0:16610\n    admin:\n      listen:\n        - addr: 0.0.0.0:16620\n'
     const s = parseEdgeEnvStructure(content)
     expect(s).not.toBeNull()
     expect(s!.httpEdge[0]).toEqual({ addr: '0.0.0.0:16610', ssl: false, udp: false })
@@ -305,7 +323,8 @@ describe('文本级日志轮转编辑', () => {
   })
 
   it('addLogRotateLog 在无 logs 块时创建 logs 块', () => {
-    const base = 'plugin_attr:\n  log_rotate:\n    interval: 1h\n    rotate: 6\n    compress: true\n    compress_delay: true\n'
+    const base =
+      'plugin_attr:\n  log_rotate:\n    interval: 1h\n    rotate: 6\n    compress: true\n    compress_delay: true\n'
     const out = addLogRotateLog(base, 'logs/a.log', '1d', '5')
     expect(out).toContain('    logs:\n      logs/a.log:\n        interval: 1d\n        rotate: 5\n')
   })
@@ -364,11 +383,20 @@ describe('专家模式通用编辑与补全字段', () => {
 
   it('ex_plugins 数字优先级与对象形态解析为高级写法且 enabled 不误判', () => {
     const c = SAMPLE + '\nex_plugins_note: 1\n'
-    const content = c.replace('ex_plugins:\n  plugin_demo: false\n  gmssl: true  # 国密', 'ex_plugins:\n  plugin_demo: 1234\n  gmssl:\n    enable: true\n    priority: 2000')
+    const content = c.replace(
+      'ex_plugins:\n  plugin_demo: false\n  gmssl: true  # 国密',
+      'ex_plugins:\n  plugin_demo: 1234\n  gmssl:\n    enable: true\n    priority: 2000',
+    )
     const s = parseEdgeEnvStructure(content)
     expect(s!.httpPlugins).toEqual([
       { name: 'plugin_demo', enabled: true, rawKind: 'number', priority: '1234', rawDisplay: '1234' },
-      { name: 'gmssl', enabled: true, rawKind: 'object', priority: '2000', rawDisplay: '{"enable":true,"priority":2000}' },
+      {
+        name: 'gmssl',
+        enabled: true,
+        rawKind: 'object',
+        priority: '2000',
+        rawDisplay: '{"enable":true,"priority":2000}',
+      },
     ])
   })
 
@@ -382,7 +410,9 @@ describe('专家模式通用编辑与补全字段', () => {
     const removed = removeEdgeEnvKey(EXTRA_SAMPLE, ['deploy', 'http', 'edge', 'listen'])
     expect(removed).not.toContain('0.0.0.0:50000')
     expect(removed).toContain('0.0.0.0:16620')
-    expect(setEdgeEnvValue('deploy:\n  http:\n    edge: {}\n', ['deploy', 'http', 'edge', 'http2'], 'on')).toContain('http2: on')
+    expect(setEdgeEnvValue('deploy:\n  http:\n    edge: {}\n', ['deploy', 'http', 'edge', 'http2'], 'on')).toContain(
+      'http2: on',
+    )
   })
 
   it('string list 路径增删改（含缺失路径创建）', () => {
@@ -400,15 +430,28 @@ describe('专家模式通用编辑与补全字段', () => {
   })
 
   it('object list 路径（proxy_cache.zones / admin_key）增删改', () => {
-    const added = addObjectListItem(SAMPLE, ['plugin_attr', 'proxy_cache', 'zones'], [
-      ['name', 'cache1'],
-      ['disk_path', '/tmp/cache'],
-      ['disk_size', '1G'],
-    ])
-    expect(added).toContain('  proxy_cache:\n    zones:\n      - name: cache1\n        disk_path: /tmp/cache\n        disk_size: 1G')
+    const added = addObjectListItem(
+      SAMPLE,
+      ['plugin_attr', 'proxy_cache', 'zones'],
+      [
+        ['name', 'cache1'],
+        ['disk_path', '/tmp/cache'],
+        ['disk_size', '1G'],
+      ],
+    )
+    expect(added).toContain(
+      '  proxy_cache:\n    zones:\n      - name: cache1\n        disk_path: /tmp/cache\n        disk_size: 1G',
+    )
     const edited = setObjectListItemField(added, ['plugin_attr', 'proxy_cache', 'zones'], 0, 'disk_size', '2G')
     expect(edited).toContain('        disk_size: 2G')
-    const added2 = addObjectListItem(edited, ['plugin_attr', 'proxy_cache', 'zones'], [['name', 'cache2'], ['memory_size', '50m']])
+    const added2 = addObjectListItem(
+      edited,
+      ['plugin_attr', 'proxy_cache', 'zones'],
+      [
+        ['name', 'cache2'],
+        ['memory_size', '50m'],
+      ],
+    )
     expect(added2).toContain('      - name: cache2\n        memory_size: 50m')
     const removed = removeObjectListItem(added2, ['plugin_attr', 'proxy_cache', 'zones'], 1)
     expect(removed).not.toContain('cache2')
@@ -506,7 +549,6 @@ unknown: keep
   })
 })
 
-
 describe('deploy.http.custom.include 解析与文本级编辑', () => {
   const CUSTOM_SAMPLE = `deploy:
   prefix: edge
@@ -569,7 +611,6 @@ unknown_top: keep
     expect(parseEdgeEnvStructure(empty)!.httpCustomInclude).toEqual([])
   })
 })
-
 
 describe('ex_plugins / ex_stream_plugins 插件条目增删改名', () => {
   const PLUGIN_SAMPLE = `deploy:
