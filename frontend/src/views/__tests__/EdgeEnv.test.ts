@@ -2048,6 +2048,37 @@ unknown_section:
     expect(wrapper.findAll('.expert-group').some((g) => g.classes().includes('collapsed'))).toBe(false)
   })
 
+  // ── 大类卡（edge-env-expert-v3 定稿）：与 edge.env 配置页 v3 同款 ──
+  it('专家分组大类卡：卡片头含标题行+描述第二行，描述不再游离在卡体', async () => {
+    const { wrapper } = await mountExpert()
+    const g = wrapper.find('.expert-group[data-group="deploy-base"]')
+    expect(g.find('.expert-group-head .expert-group-headrow').exists()).toBe(true)
+    const desc = g.find('.expert-group-head .expert-group-desc')
+    expect(desc.exists()).toBe(true)
+    expect(desc.text()).toContain('进程、日志、运行身份与业务名')
+    // 卡体内不再有游离描述行（描述已移入卡片头）
+    expect(g.find('.expert-group-body .expert-group-desc').exists()).toBe(false)
+    // 头条点击折叠语义不变
+    await g.find('.expert-group-head').trigger('click')
+    expect(g.classes()).toContain('collapsed')
+    await g.find('.expert-group-head').trigger('click')
+    expect(g.classes()).not.toContain('collapsed')
+  })
+
+  it('string-list 字段渲染在表格盒内：未配置呈空态提示、盒底有添加行（与监听盒同构）', async () => {
+    const { wrapper } = await mountExpert()
+    const boxes = wrapper.findAll('.expert-list')
+    expect(boxes.length).toBeGreaterThan(0)
+    const box = boxes[0]
+    // 行或空态提示二选一（取决于该字段是否已配置），内容都归盒
+    expect(box.find('.ee-listen-row').exists() || box.find('.expert-list-empty').exists()).toBe(true)
+    expect(box.find('.ee-add-btn').exists()).toBe(true)
+    // 头条收起后 string-list 盒随卡体隐藏（collapsed 语义覆盖全部内容）
+    const head = wrapper.find('.expert-group-head')
+    await head.trigger('click')
+    expect(wrapper.find('.expert-group.collapsed').exists()).toBe(true)
+  })
+
   it('专家页模块开关：关闭写 NO 前缀并保留块内容、对应字段被阻止编辑，恢复后还原', async () => {
     const { wrapper, vm } = await mountExpert()
     expect(wrapper.findAll('.expert-module-switch').length).toBe(7)

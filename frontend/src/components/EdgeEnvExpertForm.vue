@@ -73,14 +73,16 @@
         :class="{ collapsed: isCollapsed(group), 'expert-group-flash': highlightedGroup === group.id }"
       >
         <button type="button" class="expert-group-head" @click="toggleGroup(group)">
-          <span class="expert-group-chev">{{ isCollapsed(group) ? '▸' : '▾' }}</span>
-          <span class="expert-group-title"
-            >{{ group.title }} <code>{{ group.code }}</code></span
-          >
-          <span class="expert-group-count">{{ group.fields.length }} 项</span>
+          <span class="expert-group-headrow">
+            <span class="expert-group-chev">{{ isCollapsed(group) ? '▸' : '▾' }}</span>
+            <span class="expert-group-title"
+              >{{ group.title }} <code>{{ group.code }}</code></span
+            >
+            <span class="expert-group-count">{{ group.fields.length }} 项</span>
+          </span>
+          <span class="expert-group-desc" :title="group.description">{{ group.description }}</span>
         </button>
         <div class="expert-group-body">
-          <div class="expert-group-desc" :title="group.description">{{ group.description }}</div>
           <div v-if="group.id === 'edge-top'" class="expert-risk-banner" data-test="expert-risk-banner">
             <span class="ico">⚠</span>
             <span>
@@ -1550,34 +1552,49 @@ function onRemoveAdminKeyRow(index: number) {
     background: transparent;
   }
 }
+/* 大类卡（edge-env-expert-v3 定稿，与 edge.env 配置页 v3 同款）：
+   .ee-expert 是高度受限的纵向 flex 容器，overflow:hidden 的 flex 子项会失去
+   「内容最小高度」自动保护而被压缩裁切，flex-shrink:0 必须保留（设计页实测缩没教训） */
 .expert-group {
-  padding: 6px 0 8px;
-  border-top: 1px solid var(--border);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  overflow: hidden;
+  flex-shrink: 0;
 }
 .expert-group:first-of-type {
-  border-top: none;
-  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
+.expert-group + .expert-group {
+  margin-top: 10px;
 }
 .expert-group-head {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1px;
   width: 100%;
   text-align: left;
-  background: oklch(98.5% 0.004 250);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 7px 10px;
-  margin-bottom: 6px;
+  background: var(--bg);
+  border: none;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  padding: 7px 12px 8px;
   cursor: pointer;
   font-family: var(--font-body);
   color: var(--fg);
 }
 .expert-group-head:hover {
-  background: oklch(97.5% 0.006 240);
+  background: var(--bg);
 }
-.expert-group.collapsed .expert-group-head {
-  margin-bottom: 0;
+.expert-group-head:hover .expert-group-title {
+  color: var(--accent);
+}
+.expert-group-headrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .expert-group-chev {
   color: var(--muted);
@@ -1607,15 +1624,14 @@ function onRemoveAdminKeyRow(index: number) {
   color: var(--muted);
 }
 .expert-group-body {
-  padding: 0;
+  padding: 10px 12px 12px;
 }
 .expert-group.collapsed .expert-group-body {
   display: none;
 }
 .expert-group-desc {
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--muted);
-  margin: 0 2px 6px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1742,16 +1758,23 @@ function onRemoveAdminKeyRow(index: number) {
   cursor: pointer;
   flex-shrink: 0;
 }
+/* string-list 字段表格盒（edge-env-expert-v3：与 admin.listen/四层监听的监听盒同构） */
 .expert-list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  overflow: hidden;
 }
 .expert-list-input {
-  width: 240px;
+  width: auto;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 .expert-list-empty {
-  padding: 2px 0;
+  padding: 6px 10px;
 }
 .ee-listen-list {
   border: 1px solid var(--border);
@@ -1930,6 +1953,19 @@ function onRemoveAdminKeyRow(index: number) {
   background: var(--accent-bg);
   border-style: solid;
 }
+/* string-list 盒内添加行：收为盒底虚线行（须置于 .ee-add-btn 基座之后——同特异度靠源序取胜） */
+.expert-list .ee-add-btn {
+  border: none;
+  border-top: 1px dashed var(--border);
+  border-radius: 0;
+  margin-top: 0;
+  background: oklch(98.5% 0.004 250);
+  padding-left: 10px;
+}
+.expert-list .ee-add-btn:hover {
+  background: oklch(98.5% 0.004 250);
+  border-style: dashed;
+}
 .ee-link {
   display: inline-flex;
   align-items: center;
@@ -2082,7 +2118,7 @@ function onRemoveAdminKeyRow(index: number) {
   padding: 8px 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  background: oklch(98.5% 0.004 250);
+  background: var(--bg);
 }
 .expert-module-head {
   display: flex;
